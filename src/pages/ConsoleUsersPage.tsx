@@ -33,6 +33,8 @@ type ColumnFilters = {
   created: string
   tasting: string
   plan: string
+  phone: string
+  place: string
   shared: string
 }
 
@@ -42,7 +44,16 @@ const EMPTY_FILTERS: ColumnFilters = {
   created: '',
   tasting: '',
   plan: '',
+  phone: '',
+  place: '',
   shared: '',
+}
+
+function placeText(user: ConsoleUserAccess): string {
+  const city = user.municipio?.trim() ?? ''
+  const uf = user.uf?.trim() ?? ''
+  if (city && uf) return `${city}/${uf}`
+  return city || uf
 }
 
 function sharedMonthText(user: ConsoleUserAccess): string {
@@ -67,6 +78,8 @@ export function ConsoleUsersPage() {
     const created = filters.created.trim().toLowerCase()
     const tasting = filters.tasting.trim().toLowerCase()
     const plan = filters.plan.trim().toLowerCase()
+    const phone = filters.phone.trim().toLowerCase()
+    const place = filters.place.trim().toLowerCase()
     const shared = filters.shared.trim().toLowerCase()
     return rows.filter((user) => {
       const monthText = sharedMonthText(user).toLowerCase()
@@ -76,6 +89,8 @@ export function ConsoleUsersPage() {
         (created.length === 0 || formatDate(user.createdAt).toLowerCase().includes(created)) &&
         (tasting.length === 0 || formatDate(user.tastingEndsAt).toLowerCase().includes(tasting)) &&
         (plan.length === 0 || (user.plan || 'Gratuito').toLowerCase().includes(plan)) &&
+        (phone.length === 0 || (user.phone || '').toLowerCase().includes(phone)) &&
+        (place.length === 0 || placeText(user).toLowerCase().includes(place)) &&
         (shared.length === 0 || monthText.includes(shared))
       )
     })
@@ -272,6 +287,8 @@ export function ConsoleUsersPage() {
               <col className={styles.colWhen} />
               <col className={styles.colWhen} />
               <col className={styles.colPlan} />
+              <col className={styles.colPhone} />
+              <col className={styles.colPlace} />
               <col className={styles.colShared} />
               <col className={styles.colActions} />
             </colgroup>
@@ -303,8 +320,8 @@ export function ConsoleUsersPage() {
                 </th>
                 <th>
                   <input
-                    aria-label="Filtrar degustação"
-                    placeholder="Degustação"
+                    aria-label="Filtrar tributação"
+                    placeholder="Tributação"
                     value={filters.tasting}
                     onChange={(event) => setFilter('tasting', event.target.value)}
                   />
@@ -315,6 +332,22 @@ export function ConsoleUsersPage() {
                     placeholder="Plano"
                     value={filters.plan}
                     onChange={(event) => setFilter('plan', event.target.value)}
+                  />
+                </th>
+                <th>
+                  <input
+                    aria-label="Filtrar celular"
+                    placeholder="Celular"
+                    value={filters.phone}
+                    onChange={(event) => setFilter('phone', event.target.value)}
+                  />
+                </th>
+                <th>
+                  <input
+                    aria-label="Filtrar município"
+                    placeholder="Município/estado"
+                    value={filters.place}
+                    onChange={(event) => setFilter('place', event.target.value)}
                   />
                 </th>
                 <th>
@@ -331,8 +364,10 @@ export function ConsoleUsersPage() {
                 <th>Nome</th>
                 <th>E-mail</th>
                 <th>Cadastro</th>
-                <th>Degustação</th>
+                <th>Tributação</th>
                 <th>Plano</th>
+                <th>Celular</th>
+                <th>Município/estado</th>
                 <th>Tem mês compartilhado</th>
                 <th>Ações</th>
               </tr>
@@ -352,8 +387,10 @@ export function ConsoleUsersPage() {
                       {user.email}
                     </td>
                     <td data-label="Cadastro">{formatDate(user.createdAt)}</td>
-                    <td data-label="Degustação">{formatDate(user.tastingEndsAt)}</td>
+                    <td data-label="Tributação">{formatDate(user.tastingEndsAt)}</td>
                     <td data-label="Plano">{user.plan || 'Gratuito'}</td>
+                    <td data-label="Celular">{user.phone || ''}</td>
+                    <td data-label="Município/estado">{placeText(user)}</td>
                     <td data-label="Tem mês compartilhado">
                       {(user.sharedMonths ?? []).map((ym) => formatCompetence(ym)).join(', ')}
                     </td>

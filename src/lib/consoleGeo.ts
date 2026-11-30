@@ -128,20 +128,13 @@ export function primeiroNome(nome: string): string {
 export function textoDoPin(
   usuario: ConsoleGeoUser,
   textoFixo: string | null | undefined,
-  campos: readonly string[],
+  _campos: readonly string[],
   campoUnico?: string,
 ): string {
   const fixo = textoFixo?.trim()
-  if (fixo) return fixo
-  const nomeCompleto = campos.includes('nome') ? valorCampo(usuario, 'nome') || usuario.nome : ''
-  const nome = nomeCompleto ? primeiroNome(nomeCompleto) : ''
-  const municipio = campos.includes('municipio') ? valorCampo(usuario, 'municipio') : ''
-  const uf = campos.includes('uf') ? valorCampo(usuario, 'uf') : ''
-  const local = [municipio, uf].filter(Boolean).join('/')
-  const texto = [nome, local].filter(Boolean).join(' · ')
-  if (texto) return texto
-  const campo = campoUnico ?? 'nome'
-  const unico = valorCampo(usuario, campo) || usuario.nome
+  if (fixo && semAcento(fixo).toLowerCase() !== 'nome') return fixo
+  const campo = !fixo && campoUnico?.trim() ? campoUnico.trim() : 'nome'
+  const unico = valorCampo(usuario, campo) || (campo === 'nome' ? usuario.nome : '')
   return campo === 'nome' ? primeiroNome(unico) : unico
 }
 

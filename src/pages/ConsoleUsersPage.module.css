@@ -16,12 +16,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-.colName { width: 18%; }
-.colEmail { width: 20%; }
-.colWhen { width: 12%; }
-.colPlan { width: 12%; }
-.colShared { width: 18%; }
-.colActions { width: 8%; }
+.colName { width: 14%; }
+.colEmail { width: 16%; }
+.colWhen { width: 9%; }
+.colPlan { width: 10%; }
+.colPhone { width: 11%; }
+.colPlace { width: 12%; }
+.colShared { width: 12%; }
+.colActions { width: 7%; }
 
 .table th,
 .table td {
