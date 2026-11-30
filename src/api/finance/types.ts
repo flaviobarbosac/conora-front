@@ -1097,6 +1097,9 @@ export type ConsoleUserAccess = {
   inTrial: boolean
   tastingEndsAt: string
   sharedMonths: string[]
+  phone: string | null
+  municipio: string | null
+  uf: string | null
 }
 
 export type JourneyAbandonmentRow = {

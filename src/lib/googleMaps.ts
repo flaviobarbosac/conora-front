@@ -91,6 +91,8 @@ export function createMap(element: HTMLElement): GoogleMap {
   return new maps.Map(element, {
     center: { lat: -14.235, lng: -51.925 },
     zoom: 4,
+    gestureHandling: 'greedy',
+    scrollwheel: true,
     mapTypeControl: false,
     streetViewControl: false,
     fullscreenControl: false,
