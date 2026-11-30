@@ -5,18 +5,22 @@ import { ErrorText, Loading } from '../../components/ui/Feedback'
 import { useAction } from '../../hooks/useAction'
 import { useLoad } from '../../hooks/useLoad'
 import { confirmDestructive } from '../../lib/confirm'
-import { conoraWhatsAppHref } from '../../lib/whatsappLink'
+import { conoraWhatsAppHref, isMobileBrowser, leavesPageForWhatsApp } from '../../lib/whatsappLink'
 import { isNativeApp } from '../../lib/platform'
 import styles from '../page.module.css'
 
 async function openConoraWhatsApp() {
   const issued = await whatsappApi.pairingCode()
-  const href = conoraWhatsAppHref(issued.text, isNativeApp())
-  if (isNativeApp()) {
+  const native = isNativeApp()
+  const href = conoraWhatsAppHref(issued.text, native)
+  if (leavesPageForWhatsApp(native, isMobileBrowser())) {
     window.location.assign(href)
     return
   }
-  window.open(href, '_blank', 'noopener,noreferrer')
+  const opened = window.open(href, '_blank', 'noopener,noreferrer')
+  if (!opened) {
+    window.location.assign(href)
+  }
 }
 
 export function WhatsAppSection({ framed = true }: { framed?: boolean }) {
@@ -49,7 +53,9 @@ export function WhatsAppSection({ framed = true }: { framed?: boolean }) {
         <div className={styles.row}>
           <span className={styles.rowMain}>
             <strong>{link.data.phoneE164}</strong>
-            <span className={styles.rowSub}>Este WhatsApp já está ligado.</span>
+            <span className={styles.rowSub}>
+              Este número está ligado. Para trocar, envie a mensagem pronta pelo outro celular.
+            </span>
           </span>
           <Button variant="ghost" disabled={action.busy} onClick={() => void unlink()}>
             Desvincular
@@ -63,7 +69,7 @@ export function WhatsAppSection({ framed = true }: { framed?: boolean }) {
       )}
       <div className={styles.actions}>
         <Button type="button" disabled={action.busy} onClick={() => void openWhatsApp()}>
-          Abrir WhatsApp
+          {link.data ? 'Trocar número' : 'Abrir WhatsApp'}
         </Button>
       </div>
     </>

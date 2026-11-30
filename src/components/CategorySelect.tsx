@@ -1,6 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { Category } from '../api/finance'
-import { filterCategoryGroups, groupCategories } from '../lib/categoryGroups'
+import {
+  buildCategoryTree,
+  filterCategoryGroups,
+  filterCategoryTree,
+  flattenSelectable,
+  groupCategories,
+  type CategoryTreeNode,
+} from '../lib/categoryGroups'
 import styles from './CategorySelect.module.css'
 
 type Props = {
@@ -17,6 +24,8 @@ type Props = {
   disabled?: boolean
   /** When true the option stays visible but cannot be chosen (free-tier locked categories). */
   isOptionDisabled?: (account: Category) => boolean
+  /** Show the full chart: synthetic accounts and every analytical child inside them. */
+  hierarchy?: boolean
   id?: string
 }
 
@@ -35,6 +44,7 @@ export function CategorySelect({
   required,
   disabled,
   isOptionDisabled,
+  hierarchy = false,
   id,
 }: Props) {
   const inputId = id ?? name
@@ -45,8 +55,13 @@ export function CategorySelect({
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
 
-  const groups = useMemo(() => groupCategories(options, tree), [options, tree])
+  const groups = useMemo(
+    () => (hierarchy ? [] : groupCategories(options, tree)),
+    [hierarchy, options, tree],
+  )
   const filtered = useMemo(() => filterCategoryGroups(groups, query), [groups, query])
+  const treeNodes = useMemo(() => (hierarchy ? buildCategoryTree(options) : []), [hierarchy, options])
+  const filteredTree = useMemo(() => filterCategoryTree(treeNodes, query), [treeNodes, query])
 
   const selected = useMemo(() => options.find((account) => account.id === value) ?? null, [options, value])
   const selectedGroupName = useMemo(() => {
@@ -61,13 +76,19 @@ export function CategorySelect({
     if (emptyLabel) {
       items.push({ kind: 'empty' })
     }
-    for (const group of filtered) {
-      for (const account of group.items) {
-        items.push({ kind: 'account', account, groupName: group.groupName })
+    if (hierarchy) {
+      for (const account of flattenSelectable(filteredTree)) {
+        items.push({ kind: 'account', account, groupName: '' })
+      }
+    } else {
+      for (const group of filtered) {
+        for (const account of group.items) {
+          items.push({ kind: 'account', account, groupName: group.groupName })
+        }
       }
     }
     return items
-  }, [emptyLabel, filtered])
+  }, [emptyLabel, filtered, filteredTree, hierarchy])
 
   useEffect(() => {
     if (!open) {
@@ -95,6 +116,53 @@ export function CategorySelect({
   function selectValue(next: string) {
     onChange(next)
     setOpen(false)
+  }
+
+  function renderTreeNode(node: CategoryTreeNode) {
+    const account = node.account
+    const indent = { paddingLeft: `${16 + node.depth * 14}px` }
+    if (account.level !== 'Analytical') {
+      return (
+        <li key={account.id}>
+          <div className={styles.groupLabel} style={indent}>
+            {account.name}
+          </div>
+          {node.children.length > 0 ? (
+            <ul className={styles.groupItems}>{node.children.map((child) => renderTreeNode(child))}</ul>
+          ) : null}
+        </li>
+      )
+    }
+
+    const index = flatItems.findIndex((item) => item.kind === 'account' && item.account.id === account.id)
+    const selectedOption = account.id === value
+    const active = index === activeIndex
+    const locked = Boolean(isOptionDisabled?.(account))
+    return (
+      <li key={account.id} role="option" aria-selected={selectedOption} aria-disabled={locked}>
+        <button
+          type="button"
+          disabled={locked}
+          title={locked ? 'Liberado nos planos pagos' : undefined}
+          className={[
+            styles.option,
+            selectedOption ? styles.optionSelected : '',
+            active ? styles.optionActive : '',
+            locked ? styles.optionLocked : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          style={indent}
+          onMouseEnter={() => setActiveIndex(index)}
+          onClick={() => {
+            if (!locked) selectValue(account.id)
+          }}
+        >
+          <span>{account.name}</span>
+          {locked ? <span className={styles.optionLockHint}>Liberado nos planos pagos</span> : null}
+        </button>
+      </li>
+    )
   }
 
   function onTriggerKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
@@ -214,13 +282,15 @@ export function CategorySelect({
               </li>
             ) : null}
 
-            {filtered.length === 0 ? (
+            {(hierarchy ? filteredTree.length === 0 : filtered.length === 0) ? (
               <li className={styles.noResults} role="presentation">
                 Nenhuma categoria encontrada.
               </li>
             ) : null}
 
-            {filtered.map((group) => (
+            {hierarchy
+              ? filteredTree.map((node) => renderTreeNode(node))
+              : filtered.map((group) => (
               <li key={group.groupId}>
                 <div className={styles.groupLabel}>{group.groupName}</div>
                 <ul className={styles.groupItems} role="group" aria-label={group.groupName}>

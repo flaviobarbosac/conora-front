@@ -14,7 +14,7 @@ import { useLoad } from './useLoad'
 import { usePlanAccess } from './usePlanAccess'
 import { categoryLabel } from '../lib/categoryLabel'
 import { compareCategorySiblings } from '../lib/categoryOrder'
-import { currentCompetence, shiftCompetence } from '../lib/format'
+import { currentCompetence } from '../lib/format'
 import { hasFullAccess, isFreeLimited } from '../lib/freeTier'
 import {
   aggregateYearMonths,
@@ -64,8 +64,6 @@ export function useRaioXPageController() {
   const monthList = useMemo(() => monthsEndingAt(ym, months), [ym, months])
   const yearNums = useMemo(() => yearsNeededForMonths(monthList), [monthList])
   const yearKey = yearNums.join(',')
-  const previousYm = useMemo(() => shiftCompetence(ym, -1), [ym])
-
   const budget = useLoad(() => budgetsApi.get(ym, scope), [ym, scope])
   const yearsBudget = useLoad(
     () =>
@@ -74,7 +72,6 @@ export function useRaioXPageController() {
         : Promise.all(yearNums.map((year) => budgetsApi.getYear(year, scope))),
     [months, yearKey, scope],
   )
-  const previousCash = useLoad(() => accountsApi.cashBalanceAtEndOfMonth(previousYm), [previousYm])
   const accounts = useLoad(() => categoriesApi.list(undefined, false, false), [])
   const entries = useLoad(
     () => entriesApi.list({ competenceYm: ym, take: 500, scope }),
@@ -130,7 +127,7 @@ export function useRaioXPageController() {
     [byParent],
   )
   const hasLeakage = useMemo(
-    () => rootRows.some((root) => branchHasLeakage(root.id, byParent, planned, actual)),
+    () => rootRows.some((root) => branchHasLeakage(root, byParent, planned, actual)),
     [rootRows, byParent, planned, actual],
   )
 
@@ -300,10 +297,8 @@ export function useRaioXPageController() {
     monthList,
     yearNums,
     yearKey,
-    previousYm,
     budget,
     yearsBudget,
-    previousCash,
     accounts,
     entries,
     bankAccounts,

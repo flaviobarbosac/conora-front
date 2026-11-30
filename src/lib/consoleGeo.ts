@@ -120,6 +120,11 @@ export function valorCampo(usuario: ConsoleGeoUser, campo: string): string {
   return String(valor).trim()
 }
 
+export function primeiroNome(nome: string): string {
+  const parte = nome.trim().split(/\s+/)[0]
+  return parte || nome.trim()
+}
+
 export function textoDoPin(
   usuario: ConsoleGeoUser,
   textoFixo: string | null | undefined,
@@ -128,13 +133,16 @@ export function textoDoPin(
 ): string {
   const fixo = textoFixo?.trim()
   if (fixo) return fixo
-  const nome = campos.includes('nome') ? (valorCampo(usuario, 'nome') || usuario.nome) : ''
+  const nomeCompleto = campos.includes('nome') ? valorCampo(usuario, 'nome') || usuario.nome : ''
+  const nome = nomeCompleto ? primeiroNome(nomeCompleto) : ''
   const municipio = campos.includes('municipio') ? valorCampo(usuario, 'municipio') : ''
   const uf = campos.includes('uf') ? valorCampo(usuario, 'uf') : ''
   const local = [municipio, uf].filter(Boolean).join('/')
   const texto = [nome, local].filter(Boolean).join(' · ')
   if (texto) return texto
-  return valorCampo(usuario, campoUnico ?? 'nome') || usuario.nome
+  const campo = campoUnico ?? 'nome'
+  const unico = valorCampo(usuario, campo) || usuario.nome
+  return campo === 'nome' ? primeiroNome(unico) : unico
 }
 
 export function enderecoGeocode(usuario: ConsoleGeoUser): string {
@@ -160,9 +168,13 @@ export function escaparHtml(valor: string): string {
     .replaceAll("'", '&#39;')
 }
 
+export function textoDoPlano(plano: string | null | undefined): string {
+  return plano?.trim() || 'Gratuito'
+}
+
 export function htmlDoCartao(usuario: ConsoleGeoUser, campos: readonly string[]): string {
   const linhas = campos
-    .filter((campo) => campo !== 'nome' && campo !== 'categoria')
+    .filter((campo) => campo !== 'nome' && campo !== 'categoria' && campo !== 'plano')
     .map((campo) => {
       const valor = valorCampo(usuario, campo)
       if (!valor) return ''
@@ -172,7 +184,8 @@ export function htmlDoCartao(usuario: ConsoleGeoUser, campos: readonly string[])
     .filter(Boolean)
   const profissao = valorCampo(usuario, 'categoria')
   const meio = profissao ? `<div>${escaparHtml(profissao)}</div>` : ''
-  return `<div><strong>${escaparHtml(usuario.nome)}</strong></div>${meio}${linhas.join('')}`
+  const plano = `<div><strong>Plano:</strong> ${escaparHtml(textoDoPlano(usuario.plano))}</div>`
+  return `<div><strong>${escaparHtml(usuario.nome)}</strong></div>${plano}${meio}${linhas.join('')}`
 }
 
 export function chaveLocal(valor: string | null | undefined): string {

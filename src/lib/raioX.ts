@@ -1,5 +1,5 @@
 import type { Budget, BudgetLine, BudgetYear, Category, CategorySection, PatrimonySummary } from '../api/finance'
-import { CASH_FLOW_SECTIONS, PATRIMONY_SECTIONS, isCashFlowSection } from './categoryOrder'
+import { CASH_FLOW_SECTIONS, EXPENSE_SECTIONS, PATRIMONY_SECTIONS, isCashFlowSection } from './categoryOrder'
 import { monthsInclusive, shiftCompetence } from './format'
 
 export type RaioXTotals = { planned: number; actual: number }
@@ -325,6 +325,14 @@ export function discountTotals(budget: Budget): RaioXTotals {
   return sectionPlannedActual(budget, 'Discount')
 }
 
+/** Realizado das seções de despesa: descontos, dívidas, essencial, projetos e social. */
+export function expenseActualTotal(budget: Budget): number {
+  return EXPENSE_SECTIONS.reduce(
+    (sum, section) => sum + sectionPlannedActual(budget, section).actual,
+    0,
+  )
+}
+
 /** Renda gastável = renda − descontos (never negative). */
 export function spendableIncomeBox(budget: Budget): { planned: number; actual: number } {
   const incomePlannedValue = incomePlanned(budget)
@@ -395,7 +403,7 @@ export function yearsNeededForMonths(monthList: string[]): number[] {
   return [...years].sort((a, b) => a - b)
 }
 
-export type RaioXFocus = 'income' | 'discount' | 'spendable' | 'life' | 'patrimony' | null
+export type RaioXFocus = 'income' | 'discount' | 'expenses' | 'spendable' | 'life' | 'patrimony' | null
 
 export function focusSections(focus: RaioXFocus): CategorySection[] {
   switch (focus) {
@@ -403,6 +411,8 @@ export function focusSections(focus: RaioXFocus): CategorySection[] {
       return ['Income']
     case 'discount':
       return ['Discount']
+    case 'expenses':
+      return [...EXPENSE_SECTIONS]
     case 'spendable':
       return ['Income', 'Expense']
     case 'life':

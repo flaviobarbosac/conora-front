@@ -1,43 +1,39 @@
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { familyApi } from '../api/finance'
 import { PageHeader } from '../components/PageHeader'
-import { Button } from '../components/ui/Button'
-import { ErrorText, Loading } from '../components/ui/Feedback'
-import { useAction } from '../hooks/useAction'
-import { showSaveToast } from '../lib/saveToast'
+import { ErrorText } from '../components/ui/Feedback'
 import styles from './pageStyles'
 
 export function OwnerTransferPage() {
   const { token = '' } = useParams()
-  const action = useAction()
+  const started = useRef(false)
+  const [error, setError] = useState<string | null>(token ? null : 'Link inválido.')
+  const [done, setDone] = useState(false)
 
-  async function accept() {
-    if (!token) {
-      action.setError('Link inválido.')
+  useEffect(() => {
+    if (!token || started.current) {
       return
     }
-    if (await action.run(() => familyApi.acceptOwnerTransfer(token))) {
-      showSaveToast('Autorização registrada. O orçamento muda quando o titular cancelar na loja.')
-      window.location.assign('/app/membros')
-    }
-  }
+    started.current = true
+    void familyApi.acceptOwnerTransfer(token).then(
+      () => setDone(true),
+      (caught: unknown) =>
+        setError(caught instanceof Error ? caught.message : 'Não foi possível copiar o orçamento.'),
+    )
+  }, [token])
 
   return (
     <div className={styles.page}>
-      <PageHeader title="Assumir orçamento familiar" backTo={{ to: '/membros', label: '← Membros' }} />
-      <ErrorText message={action.error} />
-      {action.busy ? <Loading /> : null}
+      <PageHeader title="Convite para cuidar do orçamento" backTo={{ to: '/membros', label: '← Membros' }} />
+      <ErrorText message={error} />
       <section className={styles.section}>
+        <p>A partir de hoje, você é a responsável pela manutenção do orçamento.</p>
         <p>
-          Ao autorizar, você aceita assumir a administração. O orçamento do titular, deste mês em diante,
-          passa para você quando ele cancelar a assinatura na loja. Você tem 24 horas depois disso para assinar
-          e o grupo seguir com você.
+          A cópia do orçamento está sendo feita para a sua conta. Você pode fechar esta tela quando quiser.
+          {done ? ' A cópia foi concluída.' : ''}
         </p>
-        <div className={styles.actions}>
-          <Button disabled={action.busy || !token} onClick={() => void accept()}>
-            Autorizar
-          </Button>
-        </div>
+        <p>A assinatura continua com quem paga.</p>
       </section>
     </div>
   )

@@ -14,6 +14,6 @@ export const projectsApi = {
   remove: (id: string) => apiFetch<void>(`/life-projects/${id}`, json('DELETE')),
   contribute: (
     id: string,
-    input: { amount: number; occurredAt: string; accountId: string; categoryId: string; description?: string },
-  ) => apiFetch<unknown>(`/life-projects/${id}/contributions`, json('POST', input)),
+    input: { amount: number; occurredAt: string; accountId: string; categoryId?: string; description?: string },
+  ) => apiFetch<LifeProject>(`/life-projects/${id}/contributions`, json('POST', input)),
 }

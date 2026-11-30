@@ -53,6 +53,8 @@ export const familyApi = {
   cancelOwnerTransfer: () => apiFetch<void>('/family/owner-transfer', json('DELETE')),
   acceptOwnerTransfer: (token: string) =>
     apiFetch<FamilyGroupResponse>(`/family/owner-transfer/${token}/accept`, json('POST')),
+  declineOwnerTransfer: (token: string) =>
+    apiFetch<void>(`/family/owner-transfer/${token}/decline`, json('POST')),
   confirmStoreCancelled: () => apiFetch<void>('/family/owner-transfer/store-cancelled', json('POST')),
   readNotice: (id: string) => apiFetch<void>(`/family/notices/${id}/read`, json('POST')),
 }

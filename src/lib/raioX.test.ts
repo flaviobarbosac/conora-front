@@ -20,6 +20,8 @@ import {
   monthBalanceActual,
   branchHasOpenDebt,
   branchHasUnposted,
+  expenseActualTotal,
+  focusSections,
   spendableIncomeBox,
   sumBranch,
   variationPercent,
@@ -355,6 +357,34 @@ describe('spendableIncomeBox', () => {
       ],
     }
     expect(spendableIncomeBox(budget)).toEqual({ planned: 4500, actual: 3700 })
+  })
+})
+
+describe('expenseActualTotal', () => {
+  it('sums realized discounts, debts, essentials, life projects and social', () => {
+    const budget: Budget = {
+      competenceYm: '2026-11',
+      mode: 'Detailed',
+      totalPlanned: 0,
+      totalActual: 0,
+      projectedExpense: 0,
+      spendableIncome: 0,
+      receivedIncome: 4000,
+      monthResult: 0,
+      incomeSources: [],
+      lines: [],
+      sections: [
+        { section: 'Income', name: 'Renda', plannedAmount: 5000, actualAmount: 4000, percentOfSpendable: null, lines: [] },
+        { section: 'Discount', name: 'Descontos', plannedAmount: 500, actualAmount: 300, percentOfSpendable: null, lines: [] },
+        { section: 'Debt', name: 'Dívidas', plannedAmount: 80, actualAmount: 40, percentOfSpendable: null, lines: [] },
+        { section: 'Essential', name: 'Essencial', plannedAmount: 200, actualAmount: 100, percentOfSpendable: null, lines: [] },
+        { section: 'LifeProject', name: 'Projetos', plannedAmount: 50, actualAmount: 20, percentOfSpendable: null, lines: [] },
+        { section: 'Social', name: 'Social', plannedAmount: 30, actualAmount: 10, percentOfSpendable: null, lines: [] },
+        { section: 'Asset', name: 'Ativo', plannedAmount: 900, actualAmount: 900, percentOfSpendable: null, lines: [] },
+      ],
+    }
+    expect(expenseActualTotal(budget)).toBe(470)
+    expect(focusSections('expenses')).toEqual(['Discount', 'Debt', 'Essential', 'LifeProject', 'Social'])
   })
 })
 

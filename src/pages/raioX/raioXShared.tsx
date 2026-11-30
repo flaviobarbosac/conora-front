@@ -15,7 +15,7 @@ import { useLoad } from '../../hooks/useLoad'
 import {
   categoryLabel,
 } from '../../lib/categoryLabel'
-import { isCashFlowSection } from '../../lib/categoryOrder'
+import { EXPENSE_SECTIONS, isCashFlowSection } from '../../lib/categoryOrder'
 import {
   formatCompetence,
   formatDate,
@@ -118,11 +118,14 @@ export function MoneyDisplay({
 export function TotalsCell({
   totals,
   stock = false,
+  synthetic = false,
   onUnbudgetedClick,
   onActualClick,
 }: {
   totals: RaioXTotals
   stock?: boolean
+  /** Percent colors apply only on synthetic accounts. Analytical rows stay plain. */
+  synthetic?: boolean
   onUnbudgetedClick?: () => void
   onActualClick?: () => void
 }) {
@@ -142,10 +145,10 @@ export function TotalsCell({
   }
 
   const percent = progressPercent(totals)
-  const tone = progressTone(percent, totals)
+  const tone = synthetic ? progressTone(percent, totals) : null
   // No planned base: show 0,0% in the unbudgeted (yellow) tone — same as the product rule.
   const shown = percent === null ? 0 : percent
-  const percentClass = `${styles.raioxPercent} ${toneClass(tone)}`
+  const percentClass = tone ? `${styles.raioxPercent} ${toneClass(tone)}` : styles.raioxPercent
   const actualClass = `${styles.raioxAmount} ${styles.moneyValue}${tone === 'over' ? ` ${styles.negative}` : ''}`
   return (
     <span className={styles.raioxTotals}>
@@ -216,6 +219,25 @@ export function sumYearField(
         continue
       }
       sum += cell[field] ?? 0
+    }
+  }
+  return sum
+}
+
+export function sumYearExpenseActual(years: BudgetYear[], monthList: string[]): number {
+  const wanted = new Set(monthList)
+  let sum = 0
+  for (const year of years) {
+    for (const line of year.lines) {
+      if (!EXPENSE_SECTIONS.includes(line.section)) {
+        continue
+      }
+      for (const cell of line.months) {
+        if (!wanted.has(cell.competenceYm)) {
+          continue
+        }
+        sum += Math.abs(cell.actualAmount)
+      }
     }
   }
   return sum
@@ -292,20 +314,17 @@ export function EntrySubRow({
 }
 
 export function branchHasLeakage(
-  accountId: string,
+  account: { id: string; level: string },
   byParent: Map<string | null, Category[]>,
   planned: Map<string, number>,
   actual: Map<string, number>,
 ): boolean {
-  const children = byParent.get(accountId) ?? []
-  if (children.length === 0) {
-    const pct = progressPercent({
-      planned: planned.get(accountId) ?? 0,
-      actual: actual.get(accountId) ?? 0,
-    })
-    return pct !== null && pct >= 100
+  if (account.level !== 'Analytical') {
+    const pct = progressPercent(sumBranch(account.id, byParent, planned, actual))
+    if (pct !== null && pct > 100) return true
   }
-  return children.some((child) => branchHasLeakage(child.id, byParent, planned, actual))
+  const children = byParent.get(account.id) ?? []
+  return children.some((child) => branchHasLeakage(child, byParent, planned, actual))
 }
 
 export function RaioXAccountBlock({
@@ -360,7 +379,7 @@ export function RaioXAccountBlock({
   }
   const debtIds = openDebtIds ?? new Set<string>()
   const hasEntries = (id: string) => (entriesByAccount.get(id)?.length ?? 0) > 0
-  if (leakageOnly && !branchHasLeakage(account.id, byParent, planned, actual)) {
+  if (leakageOnly && !branchHasLeakage(account, byParent, planned, actual)) {
     return null
   }
   if (debtsOnly && !branchHasOpenDebt(account.id, byParent, debtIds)) {
@@ -373,7 +392,7 @@ export function RaioXAccountBlock({
     if (!isRaioXVisibleAccount(child)) {
       return false
     }
-    if (leakageOnly && !branchHasLeakage(child.id, byParent, planned, actual)) {
+    if (leakageOnly && !branchHasLeakage(child, byParent, planned, actual)) {
       return false
     }
     if (debtsOnly && !branchHasOpenDebt(child.id, byParent, debtIds)) {
@@ -450,6 +469,7 @@ export function RaioXAccountBlock({
         </strong>
         <TotalsCell
           totals={totals}
+          synthetic={account.level !== 'Analytical'}
           onUnbudgetedClick={
             unlocked && account.level === 'Analytical' ? () => onUnbudgetedClick(account.id) : undefined
           }
@@ -517,6 +537,7 @@ export function RaioXHero({
   previousMonthBalance,
   incomeActual,
   discountActual,
+  expenseActual,
   discountForSpendable,
   discountIsPlannedOnly = false,
   monthBalance,
@@ -528,6 +549,7 @@ export function RaioXHero({
   previousMonthBalance: number
   incomeActual: number
   discountActual: number
+  expenseActual: number
   /** Realized discounts only — used for Gastável so planned INSS/IR are not double-counted. */
   discountForSpendable?: number
   discountIsPlannedOnly?: boolean
@@ -549,7 +571,7 @@ export function RaioXHero({
     >
       <div className={`${styles.heroCards} ${styles.heroCardsRaioX}`} aria-label="Indicadores do Raio-X">
         <div className={`${styles.heroCard} ${styles.heroCardStatic}`}>
-          <span>Saldo anterior</span>
+          <span>Saldo inicial</span>
           <strong className={`${styles.moneyValue} ${signedMoneyClass(previousMonthBalance)}`}>
             <MoneyDisplay value={previousMonthBalance} />
           </strong>
@@ -576,6 +598,17 @@ export function RaioXHero({
           </span>
           <strong className={styles.moneyValue}>
             <MoneyDisplay value={discountActual} />
+          </strong>
+        </button>
+        <button
+          type="button"
+          className={`${styles.heroCard} ${styles.heroToneDanger} ${focus === 'expenses' ? styles.heroCardDiscountActive : ''}`}
+          aria-pressed={focus === 'expenses'}
+          onClick={() => onFocus('expenses')}
+        >
+          <span>Total de despesas</span>
+          <strong className={styles.moneyValue}>
+            <MoneyDisplay value={expenseActual} />
           </strong>
         </button>
         <button

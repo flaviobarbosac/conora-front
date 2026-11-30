@@ -82,6 +82,12 @@ export function PatrimonyDetailPage() {
                   {data.categoryName ? ` · ${data.categoryName}` : ''}
                   {data.groupName ? ` · ${data.groupName}` : ''}
                 </span>
+                {data.lifeProjectId ? (
+                  <span className={styles.rowSub}>
+                    Veio do projeto{' '}
+                    <Link to={`/projetos/${data.lifeProjectId}`}>{data.lifeProjectName ?? 'de vida'}</Link>.
+                  </span>
+                ) : null}
               </span>
             </div>
           </section>
