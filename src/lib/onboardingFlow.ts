@@ -19,6 +19,14 @@ export type OnboardingResumeInput = {
 
 export type OnboardingStep = 'profile' | 'account' | 'diagnosis' | 'video'
 
+/** Finished onboarding before the welcome clip was recorded as seen. One catch-up, not a new onboard. */
+export function needsWelcomeVideoCatchUp(input: {
+  onboardingCompleted: boolean
+  welcomeVideoSeen?: boolean | null
+}): boolean {
+  return input.onboardingCompleted && input.welcomeVideoSeen === false
+}
+
 export function resumeOnboardingStep(input: OnboardingResumeInput): OnboardingStep {
   const phoneOk = digitsOnly(input.phone).length >= 10
   if (!phoneOk || !addressReady(input)) return 'profile'

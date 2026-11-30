@@ -30,6 +30,7 @@ export const familyApi = {
   updateJornada: (input: UpdateJornadaInput) =>
     apiFetch<FamilyProfile>('/family/profile/jornada', json('PUT', input)),
   completeOnboarding: () => apiFetch<FamilyProfile>('/family/onboarding/complete', json('POST')),
+  markWelcomeVideoSeen: () => apiFetch<FamilyProfile>('/family/onboarding/welcome-video/seen', json('POST')),
   acknowledgeContract: () => apiFetch<FamilyProfile>('/family/profile/contract-acknowledgment', json('POST')),
   uploadPhoto: (file: Blob, fileName = 'photo.jpg') => {
     const form = new FormData()

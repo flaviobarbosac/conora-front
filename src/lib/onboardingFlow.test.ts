@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ONBOARDING_WALKTHROUGH,
   canCompleteOnboarding,
+  needsWelcomeVideoCatchUp,
   resumeOnboardingStep,
 } from './onboardingFlow'
 
@@ -124,5 +125,11 @@ describe('onboarding walkthrough (ponta a ponta)', () => {
     state = { ...state, hasDiagnostico: true }
     expect(resumeOnboardingStep(state)).toBe('video')
     expect(canCompleteOnboarding(state).ok).toBe(true)
+  })
+
+  it('shows the welcome video once when onboarding was already finished', () => {
+    expect(needsWelcomeVideoCatchUp({ onboardingCompleted: true, welcomeVideoSeen: false })).toBe(true)
+    expect(needsWelcomeVideoCatchUp({ onboardingCompleted: true, welcomeVideoSeen: true })).toBe(false)
+    expect(needsWelcomeVideoCatchUp({ onboardingCompleted: false, welcomeVideoSeen: false })).toBe(false)
   })
 })

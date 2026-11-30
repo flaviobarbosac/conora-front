@@ -534,9 +534,11 @@ export type FamilyProfile = {
   name: string
   email: string
   onboardingCompleted: boolean
+  welcomeVideoSeen?: boolean
   themeId: string
   quietMode: boolean
   emailsEnabled: boolean
+  whatsAppNoticesEnabled?: boolean
   reserveTargetMonths: number
   monthCloseDay: number
   includeAbsoluteValuesInRetrospective: boolean
@@ -584,6 +586,7 @@ export type UserPreferencesInput = {
   budgetAlertPercent?: number
   photoEvolutionEnabled?: boolean
   homeJourneyTimelineEnabled?: boolean
+  whatsAppNoticesEnabled?: boolean
 }
 
 export type FamilyMemberUser = {
@@ -1029,6 +1032,10 @@ export type ConsoleKpis = {
   months: ConsoleMonth[]
   trialUsers: number
   payingUsers: number
+  grantedUsers: number
+  expiredUsers: number
+  lapsedUsers: number
+  blockedUsers: number
 }
 
 export type ConsoleGeoUser = {
@@ -1100,6 +1107,24 @@ export type ConsoleUserAccess = {
   phone: string | null
   municipio: string | null
   uf: string | null
+  accessGroup?: 'trial' | 'subscribed' | 'granted' | 'expired' | 'lapsed' | 'blocked'
+}
+
+export type LiveBroadcastInput = {
+  template: 'convite' | 'confirmacao' | 'lembrete' | 'agora'
+  userIds: string[]
+  eventName: string
+  date?: string
+  time?: string
+  urlSuffix: string
+}
+
+export type LiveBroadcastResult = {
+  targeted: number
+  sent: number
+  skipped: number
+  failed: number
+  detail: string | null
 }
 
 export type JourneyAbandonmentRow = {

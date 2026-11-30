@@ -7,6 +7,12 @@ describe('appLinkRoute', () => {
     expect(appLinkRoute('conora://redefinir-senha?token=XYZ')).toBe('/redefinir-senha?token=XYZ')
   })
 
+  it('maps the app home link to the dashboard', () => {
+    expect(appLinkRoute('https://conora.com.br/app')).toBe('/')
+    expect(appLinkRoute('https://conora.com.br/app/')).toBe('/')
+    expect(appLinkRoute('https://www.conora.com.br/app/')).toBe('/')
+  })
+
   it('maps HTTPS App/Universal Links to in-app routes', () => {
     expect(appLinkRoute('https://conora.com.br/app/validar-email?token=ABC')).toBe(
       '/validar-email?token=ABC',
@@ -18,6 +24,7 @@ describe('appLinkRoute', () => {
 
   it('ignores other hosts, pages and links without token', () => {
     expect(appLinkRoute('https://example.com/app/validar-email?token=ABC')).toBeNull()
+    expect(appLinkRoute('https://conora.com.br/app/login')).toBeNull()
     expect(appLinkRoute('https://conora.com.br/app/orçamento?token=ABC')).toBeNull()
     expect(appLinkRoute('conora://compartilhar')).toBeNull()
     expect(appLinkRoute('conora://validar-email')).toBeNull()

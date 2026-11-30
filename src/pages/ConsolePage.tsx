@@ -129,6 +129,10 @@ const STAT_HINTS = {
     'Ainda na degustação: 7 dias, ou 90 para aluno do curso. Sem plano pago ativo e sem concessão do console. Quem já assinou e o plano venceu não entra.',
   paying:
     'Assinatura própria ativa, ainda dentro do prazo pago. Quem só usa o plano de outra pessoa da família não entra.',
+  granted: 'Acesso liberado pelo console, com ou sem data para acabar. Não é degustação nem plano pago.',
+  expired: 'Já teve plano pago e o prazo acabou. Não entra em degustação nem em pagantes.',
+  lapsed: 'A data da degustação já passou, ainda nos 10 dias seguintes. Não é a degustação encerrada.',
+  blocked: 'Passou dos 10 dias depois da degustação, sem plano e sem concessão. Só a tela de planos.',
   active1: 'Usuários distintos que alteraram algum registro nas últimas 24 horas. Não conta clique.',
   active7: 'Usuários distintos que alteraram algum registro nos últimos 7 dias. Não conta clique.',
   active30: 'Usuários distintos que alteraram algum registro nos últimos 30 dias. Não conta clique.',
@@ -212,14 +216,26 @@ export function ConsolePage({ section }: { section: MetricsSection }) {
 function MethodTab({ data }: { data: ConsoleKpis }) {
   return (
     <div className={styles.stack}>
-      <div className={`${layout.grid3} ${styles.stats}`}>
-        <Stat label="Usuários" value={count(data.accounts)} hint={STAT_HINTS.users} />
-        <Stat label="Em degustação" value={count(data.trialUsers)} note={percent(share(data.trialUsers, data.accounts))} hint={STAT_HINTS.trial} />
-        <Stat label="Pagantes" value={count(data.payingUsers)} note={percent(share(data.payingUsers, data.accounts))} hint={STAT_HINTS.paying} />
-        <Stat label="Com orçamento neste mês" value={count(data.withBudget)} note={percent(share(data.withBudget, data.accounts))} hint={STAT_HINTS.withBudget} />
-        <Stat label="Sem orçamento neste mês" value={count(data.withoutBudget)} note={percent(share(data.withoutBudget, data.accounts))} hint={STAT_HINTS.withoutBudget} />
-        <Stat label="Dentro do teto" value={count(data.budgetWithin)} note={percent(share(data.budgetWithin, data.withBudget))} hint={STAT_HINTS.within} />
-      </div>
+      <section className={styles.group}>
+        <h3 className={styles.groupTitle}>Situação dos usuários</h3>
+        <div className={`${layout.grid3} ${styles.stats}`}>
+          <Stat label="Total de usuários" value={count(data.accounts)} hint={STAT_HINTS.users} tone="total" />
+          <Stat label="Em degustação" value={count(data.trialUsers)} note={percent(share(data.trialUsers, data.accounts))} hint={STAT_HINTS.trial} />
+          <Stat label="Pagantes" value={count(data.payingUsers)} note={percent(share(data.payingUsers, data.accounts))} hint={STAT_HINTS.paying} />
+          <Stat label="Concessão do console" value={count(data.grantedUsers ?? 0)} note={percent(share(data.grantedUsers ?? 0, data.accounts))} hint={STAT_HINTS.granted} />
+          <Stat label="Plano vencido" value={count(data.expiredUsers ?? 0)} note={percent(share(data.expiredUsers ?? 0, data.accounts))} hint={STAT_HINTS.expired} />
+          <Stat label="Degustação vencida" value={count(data.lapsedUsers ?? 0)} note={percent(share(data.lapsedUsers ?? 0, data.accounts))} hint={STAT_HINTS.lapsed} />
+          <Stat label="Degustação encerrada" value={count(data.blockedUsers ?? 0)} note={percent(share(data.blockedUsers ?? 0, data.accounts))} hint={STAT_HINTS.blocked} />
+        </div>
+      </section>
+      <section className={styles.group}>
+        <h3 className={styles.groupTitle}>Orçamento deste mês</h3>
+        <div className={`${layout.grid3} ${styles.stats}`}>
+          <Stat label="Com orçamento neste mês" value={count(data.withBudget)} note={percent(share(data.withBudget, data.accounts))} hint={STAT_HINTS.withBudget} />
+          <Stat label="Sem orçamento neste mês" value={count(data.withoutBudget)} note={percent(share(data.withoutBudget, data.accounts))} hint={STAT_HINTS.withoutBudget} />
+          <Stat label="Dentro do teto" value={count(data.budgetWithin)} note={percent(share(data.budgetWithin, data.withBudget))} hint={STAT_HINTS.within} />
+        </div>
+      </section>
       <div className={styles.board}>
         <Panel title="Jornada do método" hint="Percentual de usuários em cada passo do método. Os passos são independentes: alcançar um não exige ter feito os anteriores.">
           <KpiBarChart points={points(data.journey)} format={percent} />
@@ -462,9 +478,9 @@ function ErrorsTab({ data }: { data: ConsoleKpis }) {
   )
 }
 
-function Stat({ label, value, note, hint }: { label: string; value: string; note?: string; hint?: string }) {
+function Stat({ label, value, note, hint, tone }: { label: string; value: string; note?: string; hint?: string; tone?: 'total' }) {
   return (
-    <div className={layout.stat}>
+    <div className={tone === 'total' ? `${layout.stat} ${styles.statTotal}` : layout.stat}>
       <Tip text={label} hint={hint} />
       <strong>{value}</strong>
       {note ? <span>{note}</span> : null}

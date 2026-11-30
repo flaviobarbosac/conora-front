@@ -37,6 +37,7 @@ type PrefDraft = Omit<UserPreferencesInput, 'themeId'>
 function fromProfile(
   quietMode: boolean,
   emailsEnabled: boolean,
+  whatsAppNoticesEnabled: boolean,
   reserveTargetMonths: number,
   monthCloseDay: number,
   includeAbsoluteValuesInRetrospective: boolean,
@@ -48,6 +49,7 @@ function fromProfile(
   return {
     quietMode,
     emailsEnabled,
+    whatsAppNoticesEnabled,
     reserveTargetMonths,
     monthCloseDay,
     includeAbsoluteValuesInRetrospective,
@@ -81,7 +83,8 @@ export function SettingsPage() {
     if (!profile.data) return
     const next = fromProfile(
       profile.data.quietMode,
-      profile.data.emailsEnabled ?? true,
+      profile.data.emailsEnabled !== false,
+      profile.data.whatsAppNoticesEnabled !== false,
       profile.data.reserveTargetMonths,
       profile.data.monthCloseDay,
       profile.data.includeAbsoluteValuesInRetrospective,
@@ -112,6 +115,7 @@ export function SettingsPage() {
         themeId: theme,
         quietMode: draft.quietMode,
         emailsEnabled: draft.emailsEnabled,
+        whatsAppNoticesEnabled: draft.whatsAppNoticesEnabled,
         reserveTargetMonths: draft.reserveTargetMonths,
         monthCloseDay: draft.monthCloseDay,
         includeAbsoluteValuesInRetrospective: draft.includeAbsoluteValuesInRetrospective,
@@ -238,13 +242,21 @@ export function SettingsPage() {
               onChange={(event) => patch({ quietMode: event.target.checked })}
               description="Desligado: mostra jornadas e celebrações. Ligado: mostra só números."
             />
-            <CheckboxField
-              label="E-mails do Conora"
-              name="emailsEnabled"
-              checked={draft.emailsEnabled}
-              onChange={(event) => patch({ emailsEnabled: event.target.checked })}
-              description="Receber avisos e convites do sistema."
-            />
+            <fieldset className={settingsStyles.commBox}>
+              <legend>Comunicação</legend>
+              <CheckboxField
+                label="Autorizar recebimento de e-mails"
+                name="emailsEnabled"
+                checked={draft.emailsEnabled}
+                onChange={(event) => patch({ emailsEnabled: event.target.checked })}
+              />
+              <CheckboxField
+                label="Autorizar recebimento de mensagens via WhatsApp"
+                name="whatsAppNoticesEnabled"
+                checked={draft.whatsAppNoticesEnabled !== false}
+                onChange={(event) => patch({ whatsAppNoticesEnabled: event.target.checked })}
+              />
+            </fieldset>
             <Field
               className={settingsStyles.shortNumber}
               label="Meta da reserva (meses)"

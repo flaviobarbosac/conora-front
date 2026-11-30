@@ -1,6 +1,7 @@
 import { Navigate, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
 import { lazy, useEffect, useState } from 'react'
 import { familyApi } from './api/finance'
+import { needsWelcomeVideoCatchUp } from './lib/onboardingFlow'
 import { getAccessToken } from './api/client'
 import { listenNativeShare } from './share/receiveShare'
 import { listenAppLinks } from './lib/appLinks'
@@ -98,6 +99,7 @@ function RequireOnboarding() {
   const { session, authReady } = useAuth()
   const [ready, setReady] = useState(false)
   const [needsOnboarding, setNeedsOnboarding] = useState(false)
+  const [needsWelcomeVideo, setNeedsWelcomeVideo] = useState(false)
   const [profileError, setProfileError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
 
@@ -109,6 +111,7 @@ function RequireOnboarding() {
     async function check() {
       if (!session) {
         setNeedsOnboarding(false)
+        setNeedsWelcomeVideo(false)
         setProfileError(null)
         setReady(true)
         return
@@ -118,6 +121,7 @@ function RequireOnboarding() {
         if (!cancelled) {
           setProfileError(null)
           setNeedsOnboarding(!profile.onboardingCompleted)
+          setNeedsWelcomeVideo(needsWelcomeVideoCatchUp(profile))
           setReady(true)
         }
       } catch (caught) {
@@ -127,6 +131,7 @@ function RequireOnboarding() {
         const message = caught instanceof Error ? caught.message : ''
         const expired = !getAccessToken() || /sessão expirada|não autenticado|nao autenticado|não autorizado|unauthorized/i.test(message)
         setNeedsOnboarding(false)
+        setNeedsWelcomeVideo(false)
         setProfileError(expired ? null : message || 'Não foi possível carregar o perfil.')
         setReady(true)
       }
@@ -161,6 +166,9 @@ function RequireOnboarding() {
   }
   if (needsOnboarding) {
     return <Navigate to="/onboarding" replace />
+  }
+  if (needsWelcomeVideo) {
+    return <Navigate to="/onboarding?welcome=1" replace />
   }
   return <Outlet />
 }

@@ -558,6 +558,7 @@ export function IanFloatingChatDisabled() {
       themeId: profile.themeId,
       quietMode: profile.quietMode,
       emailsEnabled: profile.emailsEnabled,
+      whatsAppNoticesEnabled: profile.whatsAppNoticesEnabled !== false,
       reserveTargetMonths: profile.reserveTargetMonths,
       monthCloseDay: profile.monthCloseDay,
       includeAbsoluteValuesInRetrospective: profile.includeAbsoluteValuesInRetrospective,

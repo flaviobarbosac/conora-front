@@ -32,10 +32,19 @@ function pageFromPath(pathname: string): AppLinkPage | null {
   return page && APP_LINK_PAGES.includes(page) ? (page as AppLinkPage) : null
 }
 
-/** Maps conora://… or https://conora.com.br/app/…?token=… to the in-app route. */
+function isAppHome(pathname: string): boolean {
+  return pathname.replace(/\/+$/, '') === '/app'
+}
+
+/** Maps conora://… or https://conora.com.br/app/… to the in-app route. */
 export function appLinkRoute(url: string): string | null {
   try {
     const parsed = new URL(url)
+
+    if (parsed.protocol === 'https:' && APP_LINK_HOSTS.has(parsed.hostname) && isAppHome(parsed.pathname)) {
+      return '/'
+    }
+
     const token = parsed.searchParams.get('token')
     if (!token) return null
 
