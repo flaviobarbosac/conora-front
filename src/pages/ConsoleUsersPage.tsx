@@ -339,9 +339,9 @@ export function ConsoleUsersPage() {
       save.setError('Informe o final do link, como live/organizacao-financeira.')
       return
     }
-    let result: LiveBroadcastResult | null = null
+    const box: { result: LiveBroadcastResult | null } = { result: null }
     const ok = await save.run(async () => {
-      result = await consoleApi.sendLive({
+      box.result = await consoleApi.sendLive({
         template: liveTemplate,
         userIds: filtered.map((user) => user.id),
         eventName: liveName.trim(),
@@ -350,10 +350,10 @@ export function ConsoleUsersPage() {
         urlSuffix: liveSuffix.trim(),
       })
     })
-    if (!ok || !result) return
-    const detail = result.detail ? ` ${result.detail}` : ''
+    if (!ok || !box.result) return
+    const detail = box.result.detail ? ` ${box.result.detail}` : ''
     showSaveToast(
-      `Enviadas: ${result.sent}. Sem autorização ou sem número: ${result.skipped}. Falhas: ${result.failed}.${detail}`,
+      `Enviadas: ${box.result.sent}. Sem autorização ou sem número: ${box.result.skipped}. Falhas: ${box.result.failed}.${detail}`,
       6000,
     )
     setPanel(null)
