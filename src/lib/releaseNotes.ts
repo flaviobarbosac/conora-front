@@ -7,6 +7,17 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.110',
+    date: '30/11/2026',
+    items: [
+      'Em Projetos de vida, ao registrar um pagamento, o valor entra no orçamento e também no patrimônio.',
+      'No Raio-X, o saldo com que o mês terminou passa a ser o saldo inicial do mês seguinte.',
+      'Em Membros, dá para convidar outra pessoa para cuidar da edição do orçamento. Ela aceita pelo e-mail ou pelo QR. Até ela aceitar, nada muda. A assinatura continua com quem paga.',
+      'Ajustamos um detalhe interno da assinatura pela loja. A tela do plano continua igual.',
+      'Liberamos a publicação que estava travada porque o sistema local estava aberto.',
+    ],
+  },
+  {
     version: '26.108',
     date: '18/11/2026',
     items: [
