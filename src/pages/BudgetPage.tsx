@@ -90,6 +90,7 @@ export function BudgetPage() {
       takePendingIntakeId()
       return
     }
+    setBoletoBusy(false)
     const photoChoice = await askIncompletePhoto(intake)
     if (photoChoice === 'clearer') {
       setBoletoError(PHOTO_CLEARER)

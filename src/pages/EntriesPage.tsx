@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   entriesApi,
@@ -225,6 +225,7 @@ export function EntriesPage() {
         takePendingIntakeId()
         return
       }
+      setReceiptBusy(false)
       const photoChoice = await askIncompletePhoto(intake)
       if (photoChoice === 'clearer') {
         setOpenError(PHOTO_CLEARER)
@@ -817,18 +818,20 @@ export function EntriesPage() {
             tree={lookups.categories}
             onDirtyChange={setFormDirty}
             onCancel={() => void closeForm()}
-            onSaved={(saveMode = 'close') => {
+            onSaved={(savedId) => {
               setFormDirty(false)
               setEditing(null)
               setReceiptPrefill(null)
               setReceiptIntakeId(null)
               takePendingIntakeId()
               takePendingShare()
+              setPage(1)
+              if (savedId) {
+                setSavedEntryId(savedId)
+              }
               entries.reload()
               lookups.reloadAccounts()
-              if (saveMode === 'close') {
-                navigate('/lancamentos')
-              }
+              navigate('/lancamentos')
             }}
           />
         )
@@ -880,7 +883,7 @@ type FormProps = {
   tree: Category[]
   onDirtyChange?: (dirty: boolean) => void
   onCancel: () => void
-  onSaved: (mode?: 'close' | 'continue') => void
+  onSaved: (savedId?: string) => void
 }
 
 function matchesEntryType(section: string, type: FormType): boolean {
@@ -935,7 +938,6 @@ function EntryForm({
     () => (openDebts.data ?? []).filter((debt) => debt.categoryId === categoryId),
     [openDebts.data, categoryId],
   )
-  const amountInputRef = useRef<HTMLInputElement | null>(null)
   const action = useAction()
 
   useEffect(() => {
@@ -973,24 +975,6 @@ function EntryForm({
       onDirtyChange?.(true)
     })
   }, [accounts, categories, initial, onDirtyChange, type])
-
-  function focusAmount() {
-    window.requestAnimationFrame(() => {
-      amountInputRef.current?.focus()
-      amountInputRef.current?.select()
-    })
-  }
-
-  const skipDirtyRef = useRef(false)
-
-  function resetForNextEntry() {
-    skipDirtyRef.current = true
-    setAmount('')
-    setDate(todayInput())
-    setDescription('')
-    onDirtyChange?.(false)
-    focusAmount()
-  }
 
   const baseline = {
     type: (initial && isEditableType(initial.type) ? initial.type : 'Expense') as FormType,
@@ -1030,11 +1014,6 @@ function EntryForm({
   }, [lifeIncome, lifeProjectKey])
 
   useEffect(() => {
-    if (skipDirtyRef.current) {
-      skipDirtyRef.current = false
-      onDirtyChange?.(false)
-      return
-    }
     const dirty =
       type !== baseline.type ||
       amount !== baseline.amount ||
@@ -1130,7 +1109,7 @@ function EntryForm({
       }
       if (await action.run(() => entriesApi.update(initial.id, input))) {
         showSaveToast('Lançamento salvo.')
-        onSaved('close')
+        onSaved()
       }
       return
     }
@@ -1151,7 +1130,7 @@ function EntryForm({
       ) {
         showSaveToast('Lançamento salvo.')
         openDebts.reload()
-        onSaved('close')
+        onSaved()
       }
       return
     }
@@ -1168,13 +1147,16 @@ function EntryForm({
       pendingDebtIds,
     }
 
-    if (await action.run(() => entriesApi.create(input))) {
+    let savedId = ''
+    if (
+      await action.run(async () => {
+        const created = await entriesApi.create(input)
+        savedId = created[0]?.id ?? ''
+      })
+    ) {
       showSaveToast('Lançamento salvo.')
-      resetForNextEntry()
-      setAskDebt(false)
-      setSelectedDebtIds([])
       openDebts.reload()
-      onSaved('continue')
+      onSaved(savedId || undefined)
     }
   }
 
@@ -1235,7 +1217,6 @@ function EntryForm({
           required
           value={amount}
           onChange={setAmount}
-          inputRef={amountInputRef}
         />
         <Field label="Data" name="date" type="date" required value={date} onChange={(event) => setDate(event.target.value)} />
         <CategorySelect
