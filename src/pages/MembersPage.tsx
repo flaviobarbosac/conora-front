@@ -154,10 +154,7 @@ export function MembersPage() {
   async function acceptFromQr(token: string, kind: QrKind = 'invite') {
     stopScan()
     if (kind === 'owner') {
-      if (await qrAction.run(() => familyApi.acceptOwnerTransfer(token))) {
-        showSaveToast('Autorização registrada. O orçamento muda quando o titular cancelar na loja.')
-        group.reload()
-      }
+      navigate(`/grupo/owner/${encodeURIComponent(token)}`)
       return
     }
     if (await qrAction.run(() => familyApi.acceptInvite(token))) {
@@ -204,21 +201,16 @@ export function MembersPage() {
   async function transferOwnership(member: FamilyMemberUser) {
     if (
       !(await confirmDestructive(
-        `Pedir para ${member.name} autorizar a administração? Ela escaneia o QR. Nada muda até ela autorizar e você cancelar na loja.`,
-        { title: 'Transferir orçamento', confirmLabel: 'Enviar pedido' },
+        `Um convite será enviado para ${member.name}, por e-mail e por QR. Ela foi escolhida para ser a responsável pela edição do orçamento e precisa aceitar. Até ela aceitar, nada muda. Se ela recusar ou não responder, o orçamento segue como estava. A assinatura continua com quem paga.`,
+        { title: 'Enviar convite', confirmLabel: 'Enviar convite', danger: false },
       ))
     ) {
       return
     }
     if (await rowAction.run(() => familyApi.requestOwnerTransfer(member.usuarioId))) {
-      showSaveToast('Pedido de transferência enviado.')
-      group.reload()
-    }
-  }
-
-  async function confirmStoreCancelled() {
-    if (await rowAction.run(() => familyApi.confirmStoreCancelled())) {
-      showSaveToast('Cancelamento registrado. Os orçamentos deste mês em diante foram para a nova responsável.')
+      showSaveToast(
+        `Convite enviado para ${member.name}. Ela precisa aceitar no e-mail ou no QR. Até lá, o orçamento segue como está. A assinatura continua com quem paga.`,
+      )
       group.reload()
     }
   }
@@ -318,23 +310,9 @@ export function MembersPage() {
             </ul>
             {groupData.pendingOwnerTransfer ? (
               <p className={styles.muted}>
-                A transferência de administração fica disponível do dia 1 ao dia 5. Pendente para{' '}
-                {groupData.pendingOwnerTransfer.toName}.
-                {groupData.pendingOwnerTransfer.isAuthorized
-                  ? ' Autorizada. Cancele a assinatura na loja. Depois do cancelamento, a nova responsável tem 24 horas para assinar.'
-                  : ' Ela precisa autorizar no QR antes de qualquer mudança.'}{' '}
-                {groupData.isBudgetOwner && groupData.pendingOwnerTransfer.isAuthorized ? (
-                  <>
-                    {' '}
-                    <Button
-                      variant="secondary"
-                      disabled={rowAction.busy}
-                      onClick={() => void confirmStoreCancelled()}
-                    >
-                      Já cancelei na loja
-                    </Button>
-                  </>
-                ) : null}
+                Convite enviado para {groupData.pendingOwnerTransfer.toName}. Ela foi convidada para ser a
+                responsável pela edição do orçamento e precisa aceitar no e-mail ou no QR. Se ela recusar ou não
+                responder, nada muda e o orçamento segue como estava. A assinatura continua com quem paga.{' '}
                 {groupData.isBudgetOwner ? (
                   <>
                     {' '}
@@ -346,7 +324,12 @@ export function MembersPage() {
               </p>
             ) : null}
             {transferQr ? (
-              <img src={transferQr} alt="QR para a nova responsável autorizar a administração" width={220} height={220} />
+              <img
+                src={transferQr}
+                alt={`QR do convite para ${groupData?.pendingOwnerTransfer?.toName ?? 'a pessoa convidada'} aceitar a responsabilidade do orçamento`}
+                width={220}
+                height={220}
+              />
             ) : null}
             {hasGroup ? (
               <div className={styles.actions}>

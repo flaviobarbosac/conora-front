@@ -814,8 +814,7 @@ export function EntriesPage() {
             receiptPrefill={mode === 'edit' ? null : receiptPrefill}
             receiptIntakeId={mode === 'edit' ? null : receiptIntakeId}
             accounts={lookups.accounts.map((account) => ({ id: account.id, name: account.name }))}
-            categories={filterAccountOptions.filter((account) => account.level === 'Analytical' && account.isActive)}
-            tree={lookups.categories}
+            categories={lookups.categories}
             onDirtyChange={setFormDirty}
             onCancel={() => void closeForm()}
             onSaved={(savedId) => {
@@ -880,17 +879,9 @@ type FormProps = {
   receiptIntakeId?: string | null
   accounts: { id: string; name: string }[]
   categories: Category[]
-  tree: Category[]
   onDirtyChange?: (dirty: boolean) => void
   onCancel: () => void
   onSaved: (savedId?: string) => void
-}
-
-function matchesEntryType(section: string, type: FormType): boolean {
-  if (type === 'Income') {
-    return section === 'Income' || section === 'LifeProject' || section === 'Asset' || section === 'Liability'
-  }
-  return section === 'Discount' || section === 'Essential' || section === 'Social' || section === 'Debt' || section === 'Asset' || section === 'Liability'
 }
 
 function EntryForm({
@@ -899,7 +890,6 @@ function EntryForm({
   receiptIntakeId,
   accounts,
   categories,
-  tree,
   onDirtyChange,
   onCancel,
   onSaved,
@@ -963,7 +953,7 @@ function EntryForm({
       if (fill.description) {
         setDescription(fill.description)
       }
-      const pool = categories.filter((category) => matchesEntryType(category.section, fill.type ? nextType : type))
+      const pool = categories.filter((category) => category.level === 'Analytical')
       const category = matchByName(fill.categoryName, pool)
       if (category) {
         setCategoryId(category.id)
@@ -974,7 +964,7 @@ function EntryForm({
       }
       onDirtyChange?.(true)
     })
-  }, [accounts, categories, initial, onDirtyChange, type])
+  }, [accounts, categories, initial, onDirtyChange])
 
   const baseline = {
     type: (initial && isEditableType(initial.type) ? initial.type : 'Expense') as FormType,
@@ -988,9 +978,11 @@ function EntryForm({
     categoryId: initial?.categoryId ?? receiptPrefill?.categoryId ?? '',
   }
 
-  const kindCategories = categories.filter((category) => matchesEntryType(category.section, type))
-  const writableKindCategories = kindCategories.filter((category) => isCategoryWritable(plan, category))
-  const noWritableCategories = !editing && kindCategories.length > 0 && writableKindCategories.length === 0
+  const analyticalCategories = categories.filter((category) => category.level === 'Analytical')
+  const noWritableCategories =
+    !editing &&
+    analyticalCategories.length > 0 &&
+    analyticalCategories.every((category) => !isCategoryWritable(plan, category))
   const selectedCategory = categories.find((category) => category.id === categoryId)
   const lifeIncome = type === 'Income' && selectedCategory?.section === 'LifeProject'
   const lifeProjects = (projects.data ?? []).filter((project) => project.categoryId === categoryId)
@@ -1044,7 +1036,12 @@ function EntryForm({
     }
     try {
       const suggestion = await entriesApi.suggestAccount(description.trim())
-      if (suggestion.categoryId && kindCategories.some((category) => category.id === suggestion.categoryId)) {
+      if (
+        suggestion.categoryId &&
+        analyticalCategories.some(
+          (category) => category.id === suggestion.categoryId && isCategoryWritable(plan, category),
+        )
+      ) {
         setCategoryId(suggestion.categoryId)
       }
     } catch {
@@ -1196,7 +1193,6 @@ function EntryForm({
                 return
               }
               setType(option)
-              setCategoryId('')
             }}
           >
             {TYPE_LABEL[option]}
@@ -1224,8 +1220,12 @@ function EntryForm({
           name="categoryId"
           value={categoryId}
           onChange={setCategoryId}
-          options={writableKindCategories}
-          tree={tree}
+          options={categories}
+          tree={categories}
+          hierarchy
+          isOptionDisabled={(account) =>
+            account.level === 'Analytical' && !isCategoryWritable(plan, account)
+          }
           emptyLabel="Selecione a categoria"
         />
         {lifeIncome && lifeProjects.length === 1 ? (

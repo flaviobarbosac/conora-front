@@ -930,8 +930,7 @@
     grid-template-columns: 1fr 1fr;
   }
 .heroCardsRaioX .heroCardStatic:first-child,
-  .heroCardsRaioX .heroCardStatic:last-child,
-  .heroCardsRaioX .heroCardGastavel {
+  .heroCardsRaioX .heroCardStatic:last-child {
     grid-column: 1 / -1;
   }
   .raioxRow {

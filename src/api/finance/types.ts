@@ -263,6 +263,10 @@ export type Budget = {
   spendableIncome: number
   receivedIncome: number
   monthResult: number
+  /** Difference inherited from changes in earlier months. Opening of this month stays zero. */
+  priorEffect?: number
+  /** Own result plus the inherited effect. */
+  sequenceBalance?: number
   incomeSources: BudgetIncomeSource[]
   sections: BudgetSectionBlock[]
   lines: BudgetLine[]
@@ -351,6 +355,8 @@ export type LifeProject = {
   categoryId: string | null
   categoryName: string | null
   horizon: LifeProjectHorizon | null
+  patrimonyItemId?: string | null
+  patrimonyItemName?: string | null
 }
 
 export type LifeProjectInput = {
@@ -373,6 +379,8 @@ export type PatrimonyItem = {
   amount: number
   /** System code of the item's category. Matching never uses the display name. */
   categoryCode?: string | null
+  lifeProjectId?: string | null
+  lifeProjectName?: string | null
 }
 
 export type PatrimonyGroupTotal = {

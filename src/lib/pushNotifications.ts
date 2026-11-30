@@ -77,6 +77,49 @@ async function persistToken(token: string): Promise<void> {
 }
 
 /** Soft-unregister on logout when we still have a stored token. */
+/** Routes a push may open. Anything else is ignored. */
+export function pushRouteFromData(data: Record<string, unknown> | null | undefined): string | null {
+  const route = data?.route
+  if (typeof route !== 'string') {
+    return null
+  }
+  if (
+    route === '/plano' ||
+    route === '/atencao' ||
+    route.startsWith('/atencao?') ||
+    route.startsWith('/raio-x?competenceYm=')
+  ) {
+    return route
+  }
+  return null
+}
+
+/** Opens the attention list when the user taps a budget push. */
+export function listenPushOpens(onRoute: (route: string) => void): () => void {
+  if (!isNativeApp()) {
+    return () => undefined
+  }
+
+  let removed = false
+  let handle: { remove: () => Promise<void> } | null = null
+  void loadPlugin().then(async (PushNotifications) => {
+    if (!PushNotifications || removed) {
+      return
+    }
+    handle = await PushNotifications.addListener('pushNotificationActionPerformed', (event) => {
+      const route = pushRouteFromData(event.notification.data)
+      if (route) {
+        onRoute(route)
+      }
+    })
+  })
+
+  return () => {
+    removed = true
+    void handle?.remove()
+  }
+}
+
 export async function clearPushRegistration(): Promise<void> {
   const token = localStorage.getItem(TOKEN_KEY)
   if (token && getAccessToken()) {

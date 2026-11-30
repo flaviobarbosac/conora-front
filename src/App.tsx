@@ -4,6 +4,7 @@ import { familyApi } from './api/finance'
 import { getAccessToken } from './api/client'
 import { listenNativeShare } from './share/receiveShare'
 import { listenAppLinks } from './lib/appLinks'
+import { listenPushOpens } from './lib/pushNotifications'
 import { guestAuthPath } from './lib/deviceIdentity'
 import { useAuth } from './auth/AuthProvider'
 import { isConsoleOperator } from './auth/consoleAccess'
@@ -35,6 +36,7 @@ import { LoginPage } from './pages/LoginPage'
 import { MembersPage } from './pages/MembersPage'
 import { MarcosPage } from './pages/MarcosPage'
 import { MonthPage } from './pages/MonthPage'
+import { BudgetAttentionPage } from './pages/BudgetAttentionPage'
 import { MorePage } from './pages/MorePage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { OwnerTransferPage } from './pages/OwnerTransferPage'
@@ -169,6 +171,7 @@ export default function App() {
 
   useEffect(() => listenNativeShare(() => navigate('/compartilhar')), [navigate])
   useEffect(() => listenAppLinks((route) => navigate(route)), [navigate])
+  useEffect(() => listenPushOpens((route) => navigate(route)), [navigate])
 
   return (
     <UnsavedChangesProvider>
@@ -197,6 +200,7 @@ export default function App() {
                 <Route path="/lancamentos/extrato" element={<StatementImportPage />} />
                 <Route path="/lancamentos/*" element={<EntriesPage />} />
                 <Route path="/raio-x" element={<RaioXPage />} />
+                <Route path="/atencao" element={<BudgetAttentionPage />} />
                 <Route path="/orcamento" element={<BudgetPage />} />
                 <Route path="/contas" element={<AccountsPage />} />
                 <Route path="/cartoes" element={<AccountsPage />} />

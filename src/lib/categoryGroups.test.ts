@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Category } from '../api/finance'
-import { filterCategoryGroups, groupCategories } from './categoryGroups'
+import { buildCategoryTree, filterCategoryGroups, filterCategoryTree, groupCategories } from './categoryGroups'
 
 function cat(partial: Partial<Category> & Pick<Category, 'id' | 'name' | 'level' | 'section'>): Category {
   return {
@@ -43,6 +43,29 @@ describe('categoryGroups', () => {
     const groups = groupCategories([parent], tree)
     expect(groups[0].groupId).toContain('filter-')
     expect(groups[0].items).toHaveLength(1)
+  })
+
+  it('nests synthetic parents and analytical children', () => {
+    const housing = cat({
+      id: 'h1',
+      name: 'Habitação',
+      level: 'Group',
+      section: 'Essential',
+      parentId: 'p1',
+    })
+    const rent = cat({
+      id: 'r1',
+      name: 'Aluguel',
+      level: 'Analytical',
+      section: 'Essential',
+      parentId: 'h1',
+    })
+    const tree = buildCategoryTree([parent, housing, rent])
+    expect(tree).toHaveLength(1)
+    expect(tree[0].account.name).toBe('Essencial')
+    expect(tree[0].children[0].account.name).toBe('Habitação')
+    expect(tree[0].children[0].children[0].account.name).toBe('Aluguel')
+    expect(filterCategoryTree(tree, 'aluguel')[0].children[0].children).toHaveLength(1)
   })
 
   it('filters by query on group or item', () => {

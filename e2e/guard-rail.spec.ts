@@ -157,6 +157,13 @@ for (const screen of screens) {
       if (!body.includes('Reserva de emergência')) {
         throw new Error('o Raio-X não mostra a Reserva de emergência em Projetos de vida')
       }
+      const totalExpenses = page.getByRole('button', { name: /^Total de despesas/ })
+      await expect(totalExpenses).toBeVisible()
+      await totalExpenses.scrollIntoViewIfNeeded()
+      await settleGuardChrome(page)
+      const summaryBoxes = await page.evaluate(collectGeometry)
+      assertGeometry(surface, 'raio-x-resumo', summaryBoxes)
+      await expectGuardScreenshot(page, surface, 'raio-x-resumo.png')
       const reserve = page.getByLabel('Reserva de emergência')
       await expect(reserve).toBeVisible()
       await reserve.scrollIntoViewIfNeeded()

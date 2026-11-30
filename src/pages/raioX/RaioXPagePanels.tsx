@@ -208,8 +208,8 @@ export function RaioXPeriodLeakageControls({
             />
           </span>
           <span className={styles.leakageText}>
-            <span className={styles.leakageTitle}>Só vazamento (≥ 100%)</span>
-            <span className={styles.leakageHint}>Filtra a árvore de categorias</span>
+            <span className={styles.leakageTitle}>Só vazamento (&gt; 100%)</span>
+            <span className={styles.leakageHint}>Conta sintética acima de 100%</span>
           </span>
         </label>
         <label className={styles.leakageFilter}>
@@ -335,13 +335,12 @@ export function RaioXTreeList({
   )
 }
 
-export function RaioXNoLeakageCelebrate() {
+export function RaioXFilterCelebrate({ messages }: { messages: string[] }) {
+  if (messages.length === 0) {
+    return null
+  }
   return (
-    <section
-      id="raiox-arvore"
-      className={styles.celebrateInline}
-      aria-label="Sem vazamento de orçamento"
-    >
+    <section id="raiox-arvore" className={styles.celebrateInline} aria-label="Parabéns">
       <img
         className={styles.celebrateSymbol}
         src={`${import.meta.env.BASE_URL}brand/simbolo.png`}
@@ -350,9 +349,11 @@ export function RaioXNoLeakageCelebrate() {
         height={72}
       />
       <h2 className={styles.celebrateTitle}>Parabéns</h2>
-      <p className={styles.celebrateMessage}>
-        Nenhuma categoria chegou a 100% do orçamento. Seu mês está no eixo.
-      </p>
+      {messages.map((message) => (
+        <p key={message} className={styles.celebrateMessage}>
+          {message}
+        </p>
+      ))}
     </section>
   )
 }
