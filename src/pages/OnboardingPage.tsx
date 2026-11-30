@@ -19,6 +19,7 @@ import {
 import {
   canCompleteOnboarding,
   digitsOnly,
+  needsWelcomeVideoCatchUp,
   resumeOnboardingStep,
   type OnboardingStep,
 } from '../lib/onboardingFlow'
@@ -111,10 +112,12 @@ export function OnboardingPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const replay = searchParams.get('replay') === '1'
+  const welcomeOnly = searchParams.get('welcome') === '1'
   const profile = useLoad(() => familyApi.profile(), [])
   const accounts = useLoad(() => accountsApi.list(true), [])
   const saveProfile = useAction()
   const complete = useAction()
+  const seen = useAction()
 
   const [step, setStep] = useState<Step>('profile')
   const [phone, setPhone] = useState('')
@@ -234,7 +237,8 @@ export function OnboardingPage() {
         await familyApi.updatePreferences({
           themeId: prefs.themeId,
           quietMode: prefs.quietMode,
-          emailsEnabled: prefs.emailsEnabled ?? true,
+          emailsEnabled: prefs.emailsEnabled !== false,
+          whatsAppNoticesEnabled: prefs.whatsAppNoticesEnabled !== false,
           reserveTargetMonths: prefs.reserveTargetMonths,
           monthCloseDay: prefs.monthCloseDay,
           includeAbsoluteValuesInRetrospective: prefs.includeAbsoluteValuesInRetrospective,
@@ -252,12 +256,43 @@ export function OnboardingPage() {
     navigate('/', { replace: true })
   }
 
+  const catchUp = !replay && !!profile.data && needsWelcomeVideoCatchUp(profile.data)
+
+  async function acknowledgeWelcome() {
+    if (!(await seen.run(() => familyApi.markWelcomeVideoSeen()))) return
+    window.dispatchEvent(new Event('conora:profile-changed'))
+    navigate('/', { replace: true })
+  }
+
   const stepIndex = STEPS.findIndex((s) => s.id === step)
   /** Vídeo rápido is step 4 only — never listed on profile/account/diagnosis. */
   const listSteps = step === 'video' ? STEPS : STEPS.filter((item) => item.id !== 'video')
 
-  if (profile.data?.onboardingCompleted && !replay) {
+  if (welcomeOnly && !replay && !profile.data) {
+    return <Loading />
+  }
+
+  if (profile.data?.onboardingCompleted && !replay && !catchUp) {
     return <Navigate to="/" replace />
+  }
+
+  if (catchUp && profile.data?.onboardingCompleted) {
+    return (
+      <div className={`${styles.page} ${styles.onboarding}`}>
+        <PageHeader title="Bem-vindo ao Conora" kicker="Vídeo rápido" />
+        <section className={styles.section}>
+          <div className={styles.closeRitual}>
+            <WelcomeVideo />
+          </div>
+          <ErrorText message={seen.error} />
+          <div className={styles.formActions}>
+            <Button disabled={seen.busy} onClick={() => void acknowledgeWelcome()}>
+              Continuar
+            </Button>
+          </div>
+        </section>
+      </div>
+    )
   }
 
   return (

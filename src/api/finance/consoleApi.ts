@@ -7,6 +7,8 @@ import type {
   ConsoleKpis,
   ConsoleUserAccess,
   JourneyAbandonmentRow,
+  LiveBroadcastInput,
+  LiveBroadcastResult,
   PlanKind,
 } from './types'
 export const consoleApi = {
@@ -19,6 +21,8 @@ export const consoleApi = {
     apiFetch<{ alterados: number }>('/console/geo/coordenadas', json('POST', itens)),
   abandonment: () => apiFetch<JourneyAbandonmentRow[]>('/console/abandonment'),
   listUsers: () => apiFetch<ConsoleUserAccess[]>('/console/users/registered'),
+  sendLive: (body: LiveBroadcastInput) =>
+    apiFetch<LiveBroadcastResult>('/console/whatsapp/live', json('POST', body)),
   setGrant: (id: string, indefinite: boolean, until: string | null) =>
     apiFetch<ConsoleUserAccess>(`/console/users/${id}/grant`, json('POST', { indefinite, until })),
   assignPlan: (id: string, plan: PlanKind) =>

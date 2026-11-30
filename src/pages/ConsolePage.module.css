@@ -30,6 +30,19 @@
   gap: var(--space-5);
 }
 
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
 .board {
   display: grid;
   gap: var(--space-5);
@@ -94,6 +107,10 @@
 .stats :global(.stat) {
   min-width: 0;
   padding: var(--space-4);
+}
+
+.stats .statTotal {
+  background: color-mix(in srgb, #3d7ec7 14%, var(--surface));
 }
 
 .stats :global(.stat span),

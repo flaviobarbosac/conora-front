@@ -208,7 +208,8 @@ export function AppShell() {
       await familyApi.updatePreferences({
         themeId,
         quietMode: current.quietMode,
-        emailsEnabled: current.emailsEnabled ?? true,
+        emailsEnabled: current.emailsEnabled !== false,
+        whatsAppNoticesEnabled: current.whatsAppNoticesEnabled !== false,
         reserveTargetMonths: current.reserveTargetMonths,
         monthCloseDay: current.monthCloseDay,
         includeAbsoluteValuesInRetrospective: current.includeAbsoluteValuesInRetrospective,

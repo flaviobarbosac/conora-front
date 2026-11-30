@@ -25,6 +25,80 @@
 .colShared { width: 12%; }
 .colActions { width: 7%; }
 
+.planCombo {
+  position: relative;
+  min-width: 0;
+}
+
+.planComboButton {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-align: left;
+  cursor: pointer;
+}
+
+.planComboButton span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.planComboMenu {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.2rem;
+  width: max-content;
+  max-width: 16rem;
+  margin: 0;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  text-align: left;
+}
+
+.planComboMenu label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.planComboMenu input {
+  width: 0.95rem;
+  height: 0.95rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  flex: 0 0 auto;
+}
+
 .table th,
 .table td {
   padding: var(--space-3) var(--space-4);
@@ -47,9 +121,11 @@
   border-bottom: 0;
   padding-bottom: 0.35rem;
   font-weight: var(--weight-regular);
+  vertical-align: bottom;
+  text-align: left;
 }
 
-.table th input {
+.table th input:not([type='checkbox']) {
   box-sizing: border-box;
   display: block;
   width: 100%;
@@ -61,6 +137,7 @@
   font: inherit;
   font-weight: var(--weight-regular);
   letter-spacing: normal;
+  text-align: left;
 }
 
 .table td:first-child {
@@ -90,7 +167,7 @@
 .actions {
   position: relative;
   width: 3.5rem;
-  text-align: right;
+  text-align: left;
 }
 
 .kebab {
@@ -124,7 +201,8 @@
 .menu {
   position: absolute;
   top: calc(100% + 4px);
-  right: 0;
+  left: 0;
+  right: auto;
   z-index: 5;
   min-width: 12rem;
   padding: var(--space-1);
@@ -192,7 +270,7 @@
     background: transparent;
   }
 
-  .table thead th:not(:has(input)) {
+  .table thead th:not(:has(input, .planCombo)) {
     display: none;
   }
 
@@ -233,13 +311,16 @@
   .table tr:hover td,
   .table tr.selected td {
     display: flex;
-    justify-content: space-between;
-    gap: var(--space-3);
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 0.15rem;
     padding: 0.4rem 0;
     border: 0;
     border-bottom: 1px solid var(--border-subtle);
     background: transparent;
     font-weight: var(--weight-regular);
+    text-align: left;
   }
 
   .table td:first-child {
