@@ -10,6 +10,11 @@ on:
         required: false
         type: boolean
         default: true
+      build_number:
+        description: Existing TestFlight build to submit. Empty archives a new one.
+        required: false
+        type: string
+        default: ""
   push:
     tags:
       - "v*"
@@ -37,6 +42,7 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        if: github.event_name != 'workflow_dispatch' || inputs.build_number == ''
         run: npm ci
 
       # Marketing version stays on package.json unless this run is a v* tag.
@@ -50,14 +56,20 @@ jobs:
           else
             MARKETING_VERSION="$(node -p "require('./package.json').version")"
           fi
-          IFS='.' read -r YEAR MINOR PATCH <<< "$MARKETING_VERSION"
-          BASE=$((YEAR * 100000 + MINOR * 1000 + PATCH))
-          BUILD_NUMBER=$((BASE + GITHUB_RUN_NUMBER))
+          EXISTING_BUILD="${{ github.event.inputs.build_number }}"
+          if [ -n "$EXISTING_BUILD" ]; then
+            BUILD_NUMBER="$EXISTING_BUILD"
+          else
+            IFS='.' read -r YEAR MINOR PATCH <<< "$MARKETING_VERSION"
+            BASE=$((YEAR * 100000 + MINOR * 1000 + PATCH))
+            BUILD_NUMBER=$((BASE + GITHUB_RUN_NUMBER))
+          fi
           echo "MARKETING_VERSION=$MARKETING_VERSION" >> "$GITHUB_ENV"
           echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
           echo "Conora ${MARKETING_VERSION} (${BUILD_NUMBER})"
 
       - name: Build web assets
+        if: github.event_name != 'workflow_dispatch' || inputs.build_number == ''
         env:
           VITE_API_URL: https://api.conora.com.br
           VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
@@ -86,12 +98,14 @@ jobs:
           npx cap sync ios
 
       - name: Apply version to the share extension
+        if: github.event_name != 'workflow_dispatch' || inputs.build_number == ''
         run: |
           PLIST="mobile/ios/ShareExtension/Info.plist"
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $MARKETING_VERSION" "$PLIST"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$PLIST"
 
       - name: Install certificate and provisioning profile
+        if: github.event_name != 'workflow_dispatch' || inputs.build_number == ''
         env:
           IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
           IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
@@ -124,6 +138,7 @@ jobs:
           echo "TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
 
       - name: Archive and export IPA
+        if: github.event_name != 'workflow_dispatch' || inputs.build_number == ''
         working-directory: mobile/ios/App
         env:
           # Meta SDK client token (Meta app 1091193193739341 > Settings > Advanced).
@@ -178,6 +193,7 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
 
       - name: Upload to TestFlight
+        if: github.event_name != 'workflow_dispatch' || inputs.build_number == ''
         env:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
@@ -197,7 +213,15 @@ jobs:
         env:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
           MARKETING_VERSION: ${{ env.MARKETING_VERSION }}
           BUILD_NUMBER: ${{ env.BUILD_NUMBER }}
-          WHATS_NEW: "No começo, no passo Vídeo rápido, o vídeo passa no próprio Conora e começa sozinho. Para ver de novo, abra o menu do perfil e toque em Onboarding."
-        run: node scripts/submit-app-store-review.mjs
+          WHATS_NEW: "No iPhone, o vídeo de boas-vindas abre. Ao entrar de novo, quem ainda não viu esse vídeo assiste uma vez. O cadastro não precisa ser refeito."
+        run: |
+          mkdir -p "$HOME/.private_keys"
+          KEY="$HOME/.private_keys/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
+          if [ ! -f "$KEY" ]; then
+            echo -n "$APP_STORE_CONNECT_API_KEY_BASE64" | base64 --decode -o "$KEY"
+          fi
+          export APP_STORE_CONNECT_API_KEY_PATH="$KEY"
+          node scripts/submit-app-store-review.mjs
