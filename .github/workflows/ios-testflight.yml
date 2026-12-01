@@ -181,30 +181,61 @@ jobs:
           """)'
           fi
           # App target: App Store profile. ShareExtension: its own App Store profile.
-          python3 -c 'from pathlib import Path; import os
-p=Path("App.xcodeproj/project.pbxproj"); t=p.read_text()
-# App Release
-s=t.index("504EC3181FED79650016851F /* Release */"); e=t.index("name = Release;", s); b=t[s:e]
-b=b.replace("CODE_SIGN_STYLE = Automatic;","CODE_SIGN_STYLE = Manual;")
-extra=("" if "CODE_SIGN_IDENTITY" in b else "\n\t\t\t\tCODE_SIGN_IDENTITY = \"Apple Distribution\";")+("" if "PROVISIONING_PROFILE_SPECIFIER" in b else "\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = \""+os.environ["PROFILE_NAME"]+"\";")
-b=b.replace("CODE_SIGN_STYLE = Manual;","CODE_SIGN_STYLE = Manual;"+extra,1); t=t[:s]+b+t[e:]
-# ShareExtension Release
-mark="A2SHARE0000000000000052 /* Release */"
-if mark in t:
-  s=t.index(mark); e=t.index("name = Release;", s); b=t[s:e]
-  b=b.replace("CODE_SIGN_STYLE = Automatic;","CODE_SIGN_STYLE = Manual;")
-  for old in ["CODE_SIGN_IDENTITY = \"iPhone Developer\";","CODE_SIGN_IDENTITY = \"Apple Development\";"]:
-    b=b.replace(old,"CODE_SIGN_IDENTITY = \"Apple Distribution\";")
-  if "CODE_SIGN_IDENTITY" not in b:
-    b=b.replace("CODE_SIGN_STYLE = Manual;","CODE_SIGN_STYLE = Manual;\n\t\t\t\tCODE_SIGN_IDENTITY = \"Apple Distribution\";",1)
-  if "PROVISIONING_PROFILE_SPECIFIER" not in b:
-    b=b.replace("CODE_SIGN_STYLE = Manual;","CODE_SIGN_STYLE = Manual;\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = \""+os.environ["SHARE_PROFILE_NAME"]+"\";",1)
-  else:
-    import re
-    b=re.sub(r'PROVISIONING_PROFILE_SPECIFIER = "[^"]*";','PROVISIONING_PROFILE_SPECIFIER = "'+os.environ["SHARE_PROFILE_NAME"]+'";',b)
-  t=t[:s]+b+t[e:]
-t=t.replace("ProvisioningStyle = Automatic;","ProvisioningStyle = Manual;")
-p.write_text(t)'
+          python3 <<'PY'
+          from pathlib import Path
+          import os
+          import re
+
+          p = Path("App.xcodeproj/project.pbxproj")
+          t = p.read_text()
+          # App Release
+          s = t.index("504EC3181FED79650016851F /* Release */")
+          e = t.index("name = Release;", s)
+          b = t[s:e]
+          b = b.replace("CODE_SIGN_STYLE = Automatic;", "CODE_SIGN_STYLE = Manual;")
+          extra = ""
+          if "CODE_SIGN_IDENTITY" not in b:
+              extra += '\n\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";'
+          if "PROVISIONING_PROFILE_SPECIFIER" not in b:
+              extra += '\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "' + os.environ["PROFILE_NAME"] + '";'
+          b = b.replace("CODE_SIGN_STYLE = Manual;", "CODE_SIGN_STYLE = Manual;" + extra, 1)
+          t = t[:s] + b + t[e:]
+          # ShareExtension Release
+          mark = "A2SHARE0000000000000052 /* Release */"
+          if mark in t:
+              s = t.index(mark)
+              e = t.index("name = Release;", s)
+              b = t[s:e]
+              b = b.replace("CODE_SIGN_STYLE = Automatic;", "CODE_SIGN_STYLE = Manual;")
+              for old in [
+                  'CODE_SIGN_IDENTITY = "iPhone Developer";',
+                  'CODE_SIGN_IDENTITY = "Apple Development";',
+              ]:
+                  b = b.replace(old, 'CODE_SIGN_IDENTITY = "Apple Distribution";')
+              if "CODE_SIGN_IDENTITY" not in b:
+                  b = b.replace(
+                      "CODE_SIGN_STYLE = Manual;",
+                      'CODE_SIGN_STYLE = Manual;\n\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";',
+                      1,
+                  )
+              if "PROVISIONING_PROFILE_SPECIFIER" not in b:
+                  b = b.replace(
+                      "CODE_SIGN_STYLE = Manual;",
+                      'CODE_SIGN_STYLE = Manual;\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "'
+                      + os.environ["SHARE_PROFILE_NAME"]
+                      + '";',
+                      1,
+                  )
+              else:
+                  b = re.sub(
+                      r'PROVISIONING_PROFILE_SPECIFIER = "[^"]*";',
+                      'PROVISIONING_PROFILE_SPECIFIER = "' + os.environ["SHARE_PROFILE_NAME"] + '";',
+                      b,
+                  )
+              t = t[:s] + b + t[e:]
+          t = t.replace("ProvisioningStyle = Automatic;", "ProvisioningStyle = Manual;")
+          p.write_text(t)
+          PY
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
             -destination "generic/platform=iOS" \
             -archivePath "$RUNNER_TEMP/Conora.xcarchive" \
