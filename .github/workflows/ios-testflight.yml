@@ -21,15 +21,16 @@ on:
 
 concurrency:
   group: conora-ios-testflight
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   testflight:
-    # Needs a current Xcode (Capacitor plugins). macos-14 fails archive; macos-latest has Xcode 26.x.
-    runs-on: macos-latest
+    # Needs Xcode 26.x (Capacitor). macos-latest (26-arm64) often stays queued for hours
+    # under arm64 capacity limits; macos-26-intel keeps Xcode 26 with a healthier pool.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
         with:
