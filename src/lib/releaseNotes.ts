@@ -12,6 +12,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     items: [
       'No primeiro acesso, o cadastro abre um passo de cada vez, com a logo do Conora na boas-vindas. Não precisa cadastrar conta bancária nessa hora.',
       'Na Central de ajuda, a seção Visão geral traz o vídeo de cerca de cinco minutos com o Ian e a Clara. O atalho fica logo depois de Começar.',
+      'No Raio-X, ao marcar Só vazamento, Dívidas ou Sem lançamento, as categorias da árvore abrem todas de uma vez.',
     ],
   },
   {

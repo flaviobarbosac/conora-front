@@ -310,7 +310,14 @@ export function RaioXPage() {
         months={months}
         treeFilter={treeFilter}
         setMonths={setMonths}
-        onTreeFilter={(choice) => setTreeFilter((current) => nextRaioXTreeFilter(current, choice))}
+        onTreeFilter={(choice) => {
+          const next = nextRaioXTreeFilter(treeFilter, choice)
+          setTreeFilter(next)
+          // Applying any tree filter opens every category so matching branches are fully visible.
+          if (next) {
+            setOpen(new Set(list.map((account) => account.id)))
+          }
+        }}
       />
       <ErrorText
         message={
