@@ -191,7 +191,12 @@ export function RaioXPeriodLeakageControls({
           </button>
         </div>
       </div>
-      <div className={styles.leakageFilterRow} role="radiogroup" aria-label="Filtro da árvore">
+      <div
+        className={styles.leakageFilterRow}
+        role="radiogroup"
+        aria-label="Filtro da árvore"
+        data-guard-ignore
+      >
         <label className={styles.leakageFilter}>
           <span className={styles.leakageCheck}>
             <input
