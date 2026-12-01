@@ -5,16 +5,22 @@ export type Box = { name: string; x: number; y: number; w: number; h: number }
 
 // Official exceptions, never compared:
 // - the version stamp (sidebar/footer text vYEAR.x, marked data-app-version)
-// - the operator Console shortcut (marked data-guard-ignore)
+// - the operator Console shortcut and alerts bell (marked data-guard-ignore)
+// - alerts bell labels still present in older baselines ("Alertas, N não lidos")
 // Screenshots mask the same elements in e2e/guard-rail/screenshot.ts.
 const VERSION_STAMP = /^v\d+(?:\.\d+)*$/
+const ALERTS_BELL = /^Alertas(?:, \d+ não lidos)?(?: #\d+)?$/
 
 export function isVersionStamp(name: string): boolean {
   return VERSION_STAMP.test(name)
 }
 
-function withoutVersionStamp(boxes: Box[]): Box[] {
-  return boxes.filter((box) => !isVersionStamp(box.name))
+export function isAlertsBell(name: string): boolean {
+  return ALERTS_BELL.test(name)
+}
+
+function withoutIgnoredBoxes(boxes: Box[]): Box[] {
+  return boxes.filter((box) => !isVersionStamp(box.name) && !isAlertsBell(box.name))
 }
 
 export function geometryPath(surface: string, screen: string): string {
@@ -36,8 +42,8 @@ export function writeGeometry(file: string, boxes: Box[]): void {
 
 export function diffGeometry(before: Box[], after: Box[]): string[] {
   const problems: string[] = []
-  const prior = new Map(withoutVersionStamp(before).map((box) => [box.name, box]))
-  const next = new Map(withoutVersionStamp(after).map((box) => [box.name, box]))
+  const prior = new Map(withoutIgnoredBoxes(before).map((box) => [box.name, box]))
+  const next = new Map(withoutIgnoredBoxes(after).map((box) => [box.name, box]))
   for (const [name, box] of next) {
     const old = prior.get(name)
     if (!old) {
@@ -67,7 +73,7 @@ export function collectGeometry(): Box[] {
     if (rect.bottom < 0 || rect.top > window.innerHeight || rect.right < 0 || rect.left > window.innerWidth) continue
     if (element.closest('[data-app-version], [data-guard-ignore]')) continue
     const label = (element.getAttribute('aria-label') || element.innerText || '').replace(/\s+/g, ' ').trim()
-    if (!label || /^v\d+(?:\.\d+)*$/.test(label)) continue
+    if (!label || /^v\d+(?:\.\d+)*$/.test(label) || /^Alertas(?:, \d+ não lidos)?(?: #\d+)?$/.test(label)) continue
     const base = label.slice(0, 80)
     const index = (seen.get(base) ?? 0) + 1
     seen.set(base, index)

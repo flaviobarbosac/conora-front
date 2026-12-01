@@ -5,7 +5,7 @@ import { useLoad } from '../hooks/useLoad'
 import { alertTarget } from '../lib/alertTarget'
 import { currentCompetence } from '../lib/format'
 import { severityLabelPt } from '../lib/severityLabel'
-import { toneFromSeverity } from '../lib/severity'
+import { groupAlertsBySeverity, toneFromSeverity } from '../lib/severity'
 import { Badge } from './ui/Feedback'
 import { Icon } from './ui/Icon'
 import styles from './AlertsBell.module.css'
@@ -81,7 +81,7 @@ export function AlertsBell({ peerOpen = false, onOpen }: Props) {
   }
 
   return (
-    <div className={styles.root} ref={rootRef}>
+    <div className={styles.root} ref={rootRef} data-guard-ignore="">
       <button
         type="button"
         className={styles.bellBtn}
@@ -117,36 +117,38 @@ export function AlertsBell({ peerOpen = false, onOpen }: Props) {
           {!alerts.loading && !alerts.error && items.length === 0 ? (
             <p className={styles.empty}>Tudo em ordem nesta competência.</p>
           ) : null}
-          {items.length > 0 ? (
-            <ul className={styles.list}>
-              {items.map((alert) => {
-                const tone = toneFromSeverity(alert.severity)
-                const to = alertTarget(alert, ym)
+          {items.length > 0
+            ? groupAlertsBySeverity(items).map((group) => {
+                const tone = toneFromSeverity(group.severity)
                 return (
-                  <li key={`${alert.code}-${alert.categoryId ?? ''}-${alert.message}`}>
-                    <Link
-                      to={to}
-                      className={styles.item}
-                      role="menuitem"
-                      onClick={() => setOpen(false)}
-                    >
-                      <span className={styles.itemIcon} aria-hidden="true">
-                        <Icon name="alert" size={16} />
-                      </span>
-                      <span className={styles.itemMain}>
-                        <strong>{alert.message}</strong>
-                      </span>
-                      <Badge tone={tone}>
-                        {alert.percent !== null
-                          ? `${Math.round(alert.percent)}%`
-                          : severityLabelPt(alert.severity)}
-                      </Badge>
-                    </Link>
-                  </li>
+                  <section key={group.severity} className={styles.group}>
+                    <h3 className={`${styles.groupTitle} ${styles[`tone_${tone}`]}`}>
+                      {severityLabelPt(group.severity)}
+                    </h3>
+                    <ul className={styles.list}>
+                      {group.items.map((alert) => {
+                        const to = alertTarget(alert, ym)
+                        return (
+                          <li key={`${alert.code}-${alert.categoryId ?? ''}-${alert.message}`}>
+                            <Link to={to} className={styles.item} role="menuitem" onClick={() => setOpen(false)}>
+                              <span className={`${styles.itemIcon} ${styles[`tone_${tone}`]}`} aria-hidden="true">
+                                <Icon name="alert" size={16} />
+                              </span>
+                              <span className={styles.itemMain}>
+                                <strong>{alert.message}</strong>
+                              </span>
+                              <Badge tone={tone}>
+                                {alert.percent !== null ? `${Math.round(alert.percent)}%` : severityLabelPt(alert.severity)}
+                              </Badge>
+                            </Link>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </section>
                 )
-              })}
-            </ul>
-          ) : null}
+              })
+            : null}
         </div>
       ) : null}
     </div>

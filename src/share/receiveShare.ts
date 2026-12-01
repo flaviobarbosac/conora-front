@@ -18,11 +18,23 @@ async function fromShareCache(): Promise<PendingShare | null> {
   return fileToPendingShare(new File([blob], fileName, { type: blob.type || 'image/jpeg' }))
 }
 
+async function finishSendIntent(): Promise<void> {
+  try {
+    const module = (await import('send-intent')) as {
+      SendIntent?: { finish?: () => Promise<void> }
+    }
+    await module.SendIntent?.finish?.()
+  } catch {
+    // Ignore — finish only applies while SendIntentActivity is open.
+  }
+}
+
 async function fromSendIntent(): Promise<PendingShare | null> {
   try {
     const module = (await import('send-intent')) as {
       SendIntent?: {
         checkSendIntentReceived: () => Promise<{ url?: string; title?: string; type?: string }>
+        finish?: () => Promise<void>
       }
     }
     const result = await module.SendIntent?.checkSendIntentReceived()
@@ -32,7 +44,11 @@ async function fromSendIntent(): Promise<PendingShare | null> {
     const response = await fetch(result.url)
     const blob = await response.blob()
     const name = result.title || 'recibo.jpg'
-    return fileToPendingShare(new File([blob], name, { type: result.type || blob.type || 'image/jpeg' }))
+    const share = fileToPendingShare(
+      new File([blob], name, { type: result.type || blob.type || 'image/jpeg' }),
+    )
+    await finishSendIntent()
+    return share
   } catch {
     return null
   }

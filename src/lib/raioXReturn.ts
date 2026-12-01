@@ -1,12 +1,27 @@
 const STORAGE_KEY = 'conora:raiox-return'
 
+export type RaioXTreeFilter = 'leakage' | 'debts' | 'unposted'
+
+const TREE_FILTERS: readonly RaioXTreeFilter[] = ['leakage', 'debts', 'unposted']
+
+export function nextRaioXTreeFilter(current: RaioXTreeFilter | null, choice: RaioXTreeFilter): RaioXTreeFilter | null {
+  return current === choice ? null : choice
+}
+
+function readTreeFilter(parsed: { treeFilter?: unknown; leakageOnly?: unknown }): RaioXTreeFilter | null {
+  if (typeof parsed.treeFilter === 'string' && TREE_FILTERS.includes(parsed.treeFilter as RaioXTreeFilter)) {
+    return parsed.treeFilter as RaioXTreeFilter
+  }
+  return parsed.leakageOnly === true ? 'leakage' : null
+}
+
 export type RaioXReturnState = {
   path: string
   scrollY: number
   openIds: string[]
   competenceYm: string
   months: number
-  leakageOnly: boolean
+  treeFilter: RaioXTreeFilter | null
   /** Analytical account that was clicked — restored into view on return. */
   categoryId?: string
 }
@@ -50,7 +65,7 @@ export function readRaioXReturn(): RaioXReturnState | null {
       openIds: parsed.openIds.filter((id): id is string => typeof id === 'string'),
       competenceYm: parsed.competenceYm,
       months: parsed.months,
-      leakageOnly: Boolean(parsed.leakageOnly),
+      treeFilter: readTreeFilter(parsed),
       categoryId: typeof parsed.categoryId === 'string' ? parsed.categoryId : undefined,
     }
   } catch {

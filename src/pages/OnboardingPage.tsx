@@ -467,7 +467,7 @@ export function OnboardingPage() {
             <WelcomeVideo />
           </div>
           <ul className={styles.onboardVideoPoints} aria-label="O que você vai ver no app">
-            <li>No Início, o círculo tem três jeitos: foto, voz e WhatsApp (e o lápis para lançar na mão).</li>
+            <li>No Início, o círculo tem dois jeitos: foto do comprovante e o lápis para lançar na mão.</li>
             <li>Dá para inativar categoria que não usa.</li>
             <li>O Ian acompanha como narrador adulto da jornada.</li>
           </ul>

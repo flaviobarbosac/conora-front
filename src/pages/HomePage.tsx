@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { dashboardApi, familyApi } from '../api/finance'
+import { dashboardApi, familyApi, gamificationApi } from '../api/finance'
 import { scanReceipt } from '../camera/scanReceipt'
 import { HomeLaunchO } from '../components/HomeLaunchO'
 import { JornadaTimeline } from '../components/JornadaTimeline'
@@ -42,7 +42,9 @@ export function HomePage() {
   const navigate = useNavigate()
   const { plan } = usePlanAccess()
   const profile = useLoad(() => familyApi.profile(), [])
-  const dashboard = useLoad(() => dashboardApi.get(currentCompetence()), [])
+  const ym = currentCompetence()
+  const dashboard = useLoad(() => dashboardApi.get(ym), [])
+  const monthValue = useLoad(() => gamificationApi.monthSummary(ym), [ym])
   const [voiceError, setVoiceError] = useState<string | null>(null)
   const [scanSheetOpen, setScanSheetOpen] = useState(false)
   const name = firstName(profile.data?.name)
@@ -123,6 +125,12 @@ export function HomePage() {
           <Icon name="alert" size={20} />
           <span>{pendingCategories.message}</span>
         </Link>
+      ) : null}
+
+      {monthValue.data?.celebrationMessage ? (
+        <p className={styles.homeMonthValue} role="status">
+          {monthValue.data.celebrationMessage}
+        </p>
       ) : null}
 
       <section className={styles.homeLaunch} aria-label="Lançamento">

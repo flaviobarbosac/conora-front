@@ -8,9 +8,9 @@ export const PHOTO_MANUAL_QUESTION =
   'Não consegui ler tudo nesta foto. Quer preencher o que faltou?'
 
 export const PHOTO_CLEARER =
-  'Sem problema. Manda uma foto mais nítida, com o CNPJ, o nome de quem recebeu, a data e o valor bem visíveis. Aí eu lanço pra você.'
+  'Sem problema. Manda uma foto mais nítida, com o nome de quem recebeu, a data e o valor bem visíveis. Aí eu lanço pra você.'
 
-/** Asks only when CNPJ, supplier, date or amount is missing. Account and category stay on the form. */
+/** Asks only when supplier, date or amount is missing. Account and category stay on the form. */
 export async function askIncompletePhoto(intake: ReceiptIntake): Promise<'ok' | 'fill' | 'clearer'> {
   if ((intake.missingRequired?.length ?? 0) === 0) return 'ok'
   const fill = await confirmDestructive(PHOTO_MANUAL_QUESTION, {
@@ -22,6 +22,14 @@ export async function askIncompletePhoto(intake: ReceiptIntake): Promise<'ok' | 
   if (fill) return 'fill'
   await confirmInfo(PHOTO_CLEARER, { title: 'Foto mais nítida' })
   return 'clearer'
+}
+
+export function isReceiptReadyToPersist(intake: ReceiptIntake): boolean {
+  return (
+    intake.status === 'Ready' &&
+    (intake.missingRequired?.length ?? 0) === 0 &&
+    Boolean(intake.proposedCategoryId || intake.proposedCategoryCode)
+  )
 }
 
 const PENDING_INTAKE_KEY = 'conora.pendingReceiptIntakeId'
@@ -105,14 +113,29 @@ export async function pollReceipt(
   id: string,
   options?: { maxAttempts?: number; intervalMs?: number },
 ): Promise<ReceiptIntake> {
-  const maxAttempts = options?.maxAttempts ?? 40
-  const intervalMs = options?.intervalMs ?? 500
+  const maxAttempts = options?.maxAttempts ?? 60
+  const intervalMs = options?.intervalMs ?? 1000
   let latest = await receiptsApi.get(id)
   for (let i = 0; i < maxAttempts && latest.status === 'Processing'; i++) {
     await new Promise((resolve) => setTimeout(resolve, intervalMs))
     latest = await receiptsApi.get(id)
   }
   return latest
+}
+
+/** Keeps polling while OCR is still running; offers another wait instead of treating as incomplete. */
+export async function pollReceiptSettled(id: string): Promise<ReceiptIntake> {
+  for (;;) {
+    const latest = await pollReceipt(id)
+    if (latest.status !== 'Processing') return latest
+    const retry = await confirmDestructive('Ainda estou lendo a foto.', {
+      title: 'Lendo a foto',
+      confirmLabel: 'Continuar aguardando',
+      cancelLabel: 'Cancelar',
+      danger: false,
+    })
+    if (!retry) return latest
+  }
 }
 
 /** Brief pause so the reading overlay can show the destination color before navigation. */

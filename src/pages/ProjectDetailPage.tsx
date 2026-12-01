@@ -47,6 +47,7 @@ export function ProjectDetailPage() {
   const canWrite = hasFullAccess(plan)
   const project = useLoad(() => projectsApi.get(id), [id])
   const remove = useAction()
+  const [showPayment, setShowPayment] = useState(false)
   const data = project.data
   const horizonLabel = LIFE_HORIZONS.find((item) => item.key === data?.horizon)?.label
 
@@ -127,16 +128,31 @@ export function ProjectDetailPage() {
             </p>
           )}
 
-          {canWrite ? <ProjectPaymentForm projectId={data.id} onPaid={() => project.reload()} /> : null}
-
           {data.isOwner && canWrite ? (
-            <ProjectEditForm key={`${data.id}-${data.categoryId}`} data={data} onSaved={() => project.reload()} />
+            <ProjectEditForm
+              key={`${data.id}-${data.categoryId}`}
+              data={data}
+              onSaved={() => project.reload()}
+              onPay={() => setShowPayment(true)}
+            />
           ) : (
             <section className={styles.section}>
               <h2 className={styles.sectionTitle}>Descrição</h2>
               {data.detailedDescription ? <p>{data.detailedDescription}</p> : <p className={styles.muted}>Sem descrição.</p>}
             </section>
           )}
+
+          {canWrite && !data.isOwner ? (
+            <div className={styles.formActions}>
+              <Button type="button" onClick={() => setShowPayment(true)}>
+                Registrar pagamento
+              </Button>
+            </div>
+          ) : null}
+
+          {canWrite && showPayment ? (
+            <ProjectPaymentForm projectId={data.id} onPaid={() => project.reload()} />
+          ) : null}
 
           <p className={styles.muted}>
             <Link to="/projetos" className={styles.cadastroDetailBack}>
@@ -158,6 +174,10 @@ function ProjectPaymentForm({ projectId, onPaid }: { projectId: string; onPaid: 
   const openAccounts = (accounts.data ?? []).filter((account) => !account.isArchived)
   const isDirty = amount.trim() !== '' || accountId !== ''
   useRegisterDirty(`project-payment:${projectId}`, isDirty)
+
+  useEffect(() => {
+    document.getElementById('registrar-pagamento')?.scrollIntoView({ block: 'start' })
+  }, [])
 
   function clearDraft() {
     setAmount('')
@@ -181,19 +201,32 @@ function ProjectPaymentForm({ projectId, onPaid }: { projectId: string; onPaid: 
         }),
       )
     ) {
-      setAmount('')
+      clearDraft()
       showSaveToast('Pagamento registrado no orçamento e no patrimônio.')
       onPaid()
     }
   }
 
   return (
-    <section className={styles.section}>
+    <section id="registrar-pagamento" className={styles.section}>
       <h2 className={styles.sectionTitle}>Registrar pagamento</h2>
       <form className={styles.form} onSubmit={(event) => void submit(event)}>
         <MoneyField label="Valor (R$)" name="projectPayment" value={amount} onChange={setAmount} required />
-        <Field label="Data" name="projectPaymentDate" type="date" value={occurredAt} onChange={(event) => setOccurredAt(event.target.value)} required />
-        <Select label="Conta de onde sai" name="projectPaymentAccount" value={accountId} onChange={(event) => setAccountId(event.target.value)} required>
+        <Field
+          label="Data"
+          name="projectPaymentDate"
+          type="date"
+          value={occurredAt}
+          onChange={(event) => setOccurredAt(event.target.value)}
+          required
+        />
+        <Select
+          label="Conta de onde sai"
+          name="projectPaymentAccount"
+          value={accountId}
+          onChange={(event) => setAccountId(event.target.value)}
+          required
+        >
           <option value="">Escolha a conta</option>
           {openAccounts.map((account) => (
             <option key={account.id} value={account.id}>
@@ -205,9 +238,6 @@ function ProjectPaymentForm({ projectId, onPaid }: { projectId: string; onPaid: 
           <ErrorText message={pay.error ?? accounts.error} />
         </div>
         <div className={styles.formActions}>
-          <Button type="button" variant="secondary" disabled={pay.busy || !isDirty} onClick={clearDraft}>
-            Cancelar
-          </Button>
           <Button type="submit" disabled={pay.busy || parseMoney(amount) <= 0 || !accountId}>
             Registrar pagamento
           </Button>
@@ -217,7 +247,15 @@ function ProjectPaymentForm({ projectId, onPaid }: { projectId: string; onPaid: 
   )
 }
 
-function ProjectEditForm({ data, onSaved }: { data: LifeProject; onSaved: () => void }) {
+function ProjectEditForm({
+  data,
+  onSaved,
+  onPay,
+}: {
+  data: LifeProject
+  onSaved: () => void
+  onPay: () => void
+}) {
   const family = useLoad(() => familyApi.group(), [])
   const save = useAction()
   const [name, setName] = useState(data.name)
@@ -315,6 +353,9 @@ function ProjectEditForm({ data, onSaved }: { data: LifeProject; onSaved: () => 
         <div className={styles.formActions}>
           <Button type="submit" disabled={save.busy || !isDirty}>
             Salvar projeto
+          </Button>
+          <Button type="button" variant="secondary" onClick={onPay}>
+            Registrar pagamento
           </Button>
         </div>
       </form>

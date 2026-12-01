@@ -96,6 +96,7 @@ jobs:
             exit 1
           fi
           npx cap sync ios
+          node scripts/ensure-ios-share-extension.mjs
 
       - name: Apply version to the share extension
         if: github.event_name != 'workflow_dispatch' || inputs.build_number == ''
@@ -111,17 +112,25 @@ jobs:
           IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
           IOS_KEYCHAIN_PASSWORD: ${{ secrets.IOS_KEYCHAIN_PASSWORD }}
           IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          IOS_SHARE_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_SHARE_PROVISION_PROFILE_BASE64 }}
         run: |
           # distribution.p12 has an empty password. IOS_CERTIFICATE_PASSWORD may be unset.
           if [ -z "$IOS_CERTIFICATE_BASE64" ] || [ -z "$IOS_PROVISION_PROFILE_BASE64" ] || [ -z "$IOS_KEYCHAIN_PASSWORD" ]; then
             echo "Missing iOS signing secrets."
             exit 1
           fi
+          if [ -z "$IOS_SHARE_PROVISION_PROFILE_BASE64" ]; then
+            echo "Missing GitHub secret IOS_SHARE_PROVISION_PROFILE_BASE64 (App ID br.com.conora.app.share)."
+            echo "Without it the Share Extension is not signed for App Store and Galeria→Compartilhar→Conora will not appear on iOS."
+            exit 1
+          fi
           CERT_PATH="$RUNNER_TEMP/build_certificate.p12"
           PP_PATH="$RUNNER_TEMP/profile.mobileprovision"
+          SHARE_PP_PATH="$RUNNER_TEMP/share-profile.mobileprovision"
           KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
           echo -n "$IOS_CERTIFICATE_BASE64" | base64 --decode -o "$CERT_PATH"
           echo -n "$IOS_PROVISION_PROFILE_BASE64" | base64 --decode -o "$PP_PATH"
+          echo -n "$IOS_SHARE_PROVISION_PROFILE_BASE64" | base64 --decode -o "$SHARE_PP_PATH"
           security create-keychain -p "$IOS_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
           security unlock-keychain -p "$IOS_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
@@ -132,9 +141,14 @@ jobs:
           UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/profile.plist")"
           PROFILE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/profile.plist")"
           TEAM_ID="$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$RUNNER_TEMP/profile.plist")"
+          security cms -D -i "$SHARE_PP_PATH" -o "$RUNNER_TEMP/share-profile.plist"
+          SHARE_UUID="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/share-profile.plist")"
+          SHARE_PROFILE_NAME="$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/share-profile.plist")"
           mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
           cp "$PP_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/$UUID.mobileprovision"
+          cp "$SHARE_PP_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/$SHARE_UUID.mobileprovision"
           echo "PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
+          echo "SHARE_PROFILE_NAME=$SHARE_PROFILE_NAME" >> "$GITHUB_ENV"
           echo "TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
 
       - name: Archive and export IPA
@@ -166,9 +180,31 @@ jobs:
           </Scheme>
           """)'
           fi
-          # Command-line signing settings apply to every target, including Swift packages.
-          # The App Store profile belongs only on the App target.
-          python3 -c 'from pathlib import Path; import os; p=Path("App.xcodeproj/project.pbxproj"); t=p.read_text(); s=t.index("504EC3181FED79650016851F /* Release */"); e=t.index("name = Release;", s); b=t[s:e]; b=b.replace("CODE_SIGN_STYLE = Automatic;","CODE_SIGN_STYLE = Manual;"); extra=("" if "CODE_SIGN_IDENTITY" in b else "\n\t\t\t\tCODE_SIGN_IDENTITY = \"Apple Distribution\";")+("" if "PROVISIONING_PROFILE_SPECIFIER" in b else "\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = \""+os.environ["PROFILE_NAME"]+"\";"); b=b.replace("CODE_SIGN_STYLE = Manual;","CODE_SIGN_STYLE = Manual;"+extra,1); t=t[:s]+b+t[e:]; t=t.replace("ProvisioningStyle = Automatic;","ProvisioningStyle = Manual;",1); p.write_text(t)'
+          # App target: App Store profile. ShareExtension: its own App Store profile.
+          python3 -c 'from pathlib import Path; import os
+p=Path("App.xcodeproj/project.pbxproj"); t=p.read_text()
+# App Release
+s=t.index("504EC3181FED79650016851F /* Release */"); e=t.index("name = Release;", s); b=t[s:e]
+b=b.replace("CODE_SIGN_STYLE = Automatic;","CODE_SIGN_STYLE = Manual;")
+extra=("" if "CODE_SIGN_IDENTITY" in b else "\n\t\t\t\tCODE_SIGN_IDENTITY = \"Apple Distribution\";")+("" if "PROVISIONING_PROFILE_SPECIFIER" in b else "\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = \""+os.environ["PROFILE_NAME"]+"\";")
+b=b.replace("CODE_SIGN_STYLE = Manual;","CODE_SIGN_STYLE = Manual;"+extra,1); t=t[:s]+b+t[e:]
+# ShareExtension Release
+mark="A2SHARE0000000000000052 /* Release */"
+if mark in t:
+  s=t.index(mark); e=t.index("name = Release;", s); b=t[s:e]
+  b=b.replace("CODE_SIGN_STYLE = Automatic;","CODE_SIGN_STYLE = Manual;")
+  for old in ["CODE_SIGN_IDENTITY = \"iPhone Developer\";","CODE_SIGN_IDENTITY = \"Apple Development\";"]:
+    b=b.replace(old,"CODE_SIGN_IDENTITY = \"Apple Distribution\";")
+  if "CODE_SIGN_IDENTITY" not in b:
+    b=b.replace("CODE_SIGN_STYLE = Manual;","CODE_SIGN_STYLE = Manual;\n\t\t\t\tCODE_SIGN_IDENTITY = \"Apple Distribution\";",1)
+  if "PROVISIONING_PROFILE_SPECIFIER" not in b:
+    b=b.replace("CODE_SIGN_STYLE = Manual;","CODE_SIGN_STYLE = Manual;\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = \""+os.environ["SHARE_PROFILE_NAME"]+"\";",1)
+  else:
+    import re
+    b=re.sub(r'PROVISIONING_PROFILE_SPECIFIER = "[^"]*";','PROVISIONING_PROFILE_SPECIFIER = "'+os.environ["SHARE_PROFILE_NAME"]+'";',b)
+  t=t[:s]+b+t[e:]
+t=t.replace("ProvisioningStyle = Automatic;","ProvisioningStyle = Manual;")
+p.write_text(t)'
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
             -destination "generic/platform=iOS" \
             -archivePath "$RUNNER_TEMP/Conora.xcarchive" \
@@ -184,7 +220,10 @@ jobs:
             <key>teamID</key><string>'"$TEAM_ID"'</string>
             <key>signingStyle</key><string>manual</string>
             <key>provisioningProfiles</key>
-            <dict><key>br.com.conora.app</key><string>'"$PROFILE_NAME"'</string></dict>
+            <dict>
+              <key>br.com.conora.app</key><string>'"$PROFILE_NAME"'</string>
+              <key>br.com.conora.app.share</key><string>'"$SHARE_PROFILE_NAME"'</string>
+            </dict>
           </dict></plist>
           """)'
           xcodebuild -exportArchive \

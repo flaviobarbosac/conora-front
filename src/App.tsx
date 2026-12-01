@@ -22,6 +22,7 @@ import { ConsoleFeedbackPage } from './pages/ConsoleFeedbackPage'
 import { ConsoleJornadaTiposPage } from './pages/ConsoleJornadaTiposPage'
 import { ConsoleMapPage } from './pages/ConsoleMapPage'
 import { ConsoleUsersPage } from './pages/ConsoleUsersPage'
+import { ConsoleComunicacaoPage } from './pages/ConsoleComunicacaoPage'
 import { ConsolePage } from './pages/ConsolePage'
 import { FeedbackRespostaPage } from './pages/FeedbackRespostaPage'
 import { ApresentacaoPage } from './pages/ApresentacaoPage'
@@ -245,6 +246,7 @@ export default function App() {
                     <Route path="jornada-tipos" element={<ConsoleJornadaTiposPage />} />
                     <Route path="mapa" element={<ConsoleMapPage />} />
                     <Route path="usuarios" element={<ConsoleUsersPage />} />
+                    <Route path="comunicacao" element={<ConsoleComunicacaoPage />} />
                   </Route>
                 </Route>
                 <Route path="/whatsapp" element={<WhatsAppPage />} />

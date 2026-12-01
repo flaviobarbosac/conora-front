@@ -8,6 +8,7 @@ export type ConsoleSectionId =
   | 'jornada-tipos'
   | 'mapa'
   | 'usuarios'
+  | 'comunicacao'
 
 export type ConsoleNavItem = {
   id: ConsoleSectionId
@@ -71,5 +72,11 @@ export const CONSOLE_NAV: ReadonlyArray<ConsoleNavItem> = [
     to: '/console/usuarios',
     label: 'Usuários',
     purpose: 'Quem tem cadastro, do mais recente ao mais antigo.',
+  },
+  {
+    id: 'comunicacao',
+    to: '/console/comunicacao',
+    label: 'Comunicação',
+    purpose: 'Prévia dos e-mails que saem para quem usa o Conora.',
   },
 ]

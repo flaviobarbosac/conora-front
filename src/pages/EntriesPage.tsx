@@ -58,11 +58,12 @@ import { peekPendingShare, setPendingShare, takePendingShare } from '../share/pe
 import { usePlanAccess } from '../hooks/usePlanAccess'
 import {
   askIncompletePhoto,
+  isReceiptReadyToPersist,
   pauseForDestinationCue,
   peekPendingIntakeId,
   PHOTO_CLEARER,
   pickReceiptMedia,
-  pollReceipt,
+  pollReceiptSettled,
   setPendingIntakeId,
   setReceiptRerouteHint,
   takePendingIntakeId,
@@ -209,8 +210,12 @@ export function EntriesPage() {
         const created = await uploadPendingShare(share, channel)
         intakeId = created.id
       }
-      const intake = await pollReceipt(intakeId)
+      const intake = await pollReceiptSettled(intakeId)
       setReadingPurpose(intake.purpose)
+      if (intake.status === 'Processing') {
+        setOpenError('Ainda estou lendo a foto. Tente de novo em instantes.')
+        return
+      }
       if (intake.purpose === 'BudgetBoleto') {
         setReadingRerouted(true)
         setPendingIntakeId(intake.id)
@@ -225,6 +230,14 @@ export function EntriesPage() {
         takePendingIntakeId()
         return
       }
+      if (intake.status === 'Confirmed') {
+        takePendingIntakeId()
+        takePendingShare()
+        showSaveToast('Lançamento gravado.')
+        navigate('/lancamentos')
+        entries.reload()
+        return
+      }
       setReceiptBusy(false)
       const photoChoice = await askIncompletePhoto(intake)
       if (photoChoice === 'clearer') {
@@ -232,23 +245,39 @@ export function EntriesPage() {
         takePendingIntakeId()
         return
       }
-      if (intake.status === 'Confirmed') {
-        takePendingIntakeId()
-        showSaveToast('Lançamento gravado.')
-        navigate('/lancamentos')
-        entries.reload()
-        return
-      }
       if (
         intake.needsClassification ||
         intake.status === 'NeedsClassification' ||
-        (intake.status === 'Ready' && !intake.proposedCategoryId)
+        (intake.status === 'Ready' && !intake.proposedCategoryId && !intake.proposedCategoryCode)
       ) {
         setClassifyRerouteHint(takeReceiptRerouteHint())
         setReceiptIntake(intake)
         setClassifyOpen(true)
         navigate('/lancamentos')
         return
+      }
+      if (isReceiptReadyToPersist(intake)) {
+        try {
+          await receiptsApi.confirm(intake.id, {})
+          takePendingIntakeId()
+          takePendingShare()
+          showSaveToast('Lançamento gravado.')
+          navigate('/lancamentos')
+          entries.reload()
+          return
+        } catch {
+          const latest = await receiptsApi.get(intake.id)
+          if (latest.status === 'Confirmed') {
+            takePendingIntakeId()
+            takePendingShare()
+            showSaveToast('Lançamento gravado.')
+            navigate('/lancamentos')
+            entries.reload()
+            return
+          }
+          applyIntakeToForm(latest)
+          return
+        }
       }
       applyIntakeToForm(intake)
     } catch (error) {
@@ -855,9 +884,41 @@ export function EntriesPage() {
           }
           if (intake.status === 'Confirmed') {
             takePendingIntakeId()
+            takePendingShare()
             showSaveToast('Lançamento gravado.')
             navigate('/lancamentos')
             entries.reload()
+            return
+          }
+          if (isReceiptReadyToPersist(intake)) {
+            void receiptsApi
+              .confirm(intake.id, {
+                amount: draft.amount ?? undefined,
+                occurredAt: draft.occurredAt ?? undefined,
+              })
+              .then(() => {
+                takePendingIntakeId()
+                takePendingShare()
+                showSaveToast('Lançamento gravado.')
+                navigate('/lancamentos')
+                entries.reload()
+              })
+              .catch(async () => {
+                const latest = await receiptsApi.get(intake.id)
+                if (latest.status === 'Confirmed') {
+                  takePendingIntakeId()
+                  takePendingShare()
+                  showSaveToast('Lançamento gravado.')
+                  navigate('/lancamentos')
+                  entries.reload()
+                  return
+                }
+                applyIntakeToForm({
+                  ...latest,
+                  extractedAmount: draft.amount,
+                  extractedOccurredAt: draft.occurredAt ?? latest.extractedOccurredAt,
+                })
+              })
             return
           }
           applyIntakeToForm({

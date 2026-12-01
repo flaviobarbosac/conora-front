@@ -146,10 +146,9 @@ export function TotalsCell({
 
   const percent = progressPercent(totals)
   const tone = synthetic ? progressTone(percent, totals) : null
-  // No planned base: show 0,0% in the unbudgeted (yellow) tone — same as the product rule.
   const shown = percent === null ? 0 : percent
   const percentClass = tone ? `${styles.raioxPercent} ${toneClass(tone)}` : styles.raioxPercent
-  const actualClass = `${styles.raioxAmount} ${styles.moneyValue}${tone === 'over' ? ` ${styles.negative}` : ''}`
+  const actualClass = `${styles.raioxAmount} ${styles.moneyValue}`
   return (
     <span className={styles.raioxTotals}>
       <MoneyDisplay value={totals.planned} className={`${styles.raioxAmount} ${styles.moneyValue}`} />

@@ -33,6 +33,7 @@ const EXTRA_PATHS = [
   { path: '/importar', label: 'Importar' },
   { path: '/mes', label: 'Mês' },
   { path: '/console', label: 'Console' },
+  { path: '/console/comunicacao', label: 'Console · Comunicação' },
   { path: '/console/metodo', label: 'Console · Método' },
   { path: '/console/engajamento', label: 'Console · Engajamento' },
   { path: '/console/tendencias', label: 'Console · Tendências' },

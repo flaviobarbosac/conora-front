@@ -82,19 +82,22 @@ describe('progressPercent', () => {
 })
 
 describe('progressTone', () => {
-  it('marks over 100 as over and up to 100 as ok', () => {
-    expect(progressTone(100)).toBe('ok')
-    expect(progressTone(80)).toBe('ok')
-    expect(progressTone(100.1)).toBe('over')
-  })
-
-  it('marks missing planned amount as unbudgeted', () => {
-    expect(progressTone(null)).toBe('unbudgeted')
+  it('paints the percent yellow whenever planned is zero', () => {
     expect(progressTone(0, { planned: 0, actual: 0 })).toBe('unbudgeted')
     expect(progressTone(null, { planned: 0, actual: 50 })).toBe('unbudgeted')
   })
 
-  it('mutes zero progress when there is a planned base', () => {
+  it('paints the percent red above 100', () => {
+    expect(progressTone(100.1, { planned: 100, actual: 100.1 })).toBe('over')
+  })
+
+  it('paints the percent blue up to 100 when something was posted', () => {
+    expect(progressTone(100, { planned: 100, actual: 100 })).toBe('ok')
+    expect(progressTone(70, { planned: 100, actual: 70 })).toBe('ok')
+    expect(progressTone(80, { planned: 100, actual: 80 })).toBe('ok')
+  })
+
+  it('paints the percent gray when there is a plan and no actual', () => {
     expect(progressTone(0, { planned: 100, actual: 0 })).toBe('muted')
   })
 })
