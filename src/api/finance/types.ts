@@ -1110,8 +1110,10 @@ export type ConsoleUserAccess = {
   accessGroup?: 'trial' | 'subscribed' | 'granted' | 'expired' | 'lapsed' | 'blocked'
 }
 
+export type LiveBroadcastTemplate = 'convite' | 'confirmacao' | 'lembrete' | 'agora'
+
 export type LiveBroadcastInput = {
-  template: 'convite' | 'confirmacao' | 'lembrete' | 'agora'
+  template: LiveBroadcastTemplate
   userIds: string[]
   eventName: string
   date?: string
@@ -1125,6 +1127,36 @@ export type LiveBroadcastResult = {
   skipped: number
   failed: number
   detail: string | null
+}
+
+export type ScheduleLiveBroadcastInput = {
+  templates: LiveBroadcastTemplate[]
+  userIds: string[]
+  accessGroups: string[]
+  eventName: string
+  date?: string
+  time?: string
+  urlSuffix: string
+  scheduledLocal: string
+}
+
+export type LiveBroadcastJob = {
+  id: string
+  templates: LiveBroadcastTemplate[]
+  accessGroups: string[]
+  eventName: string
+  eventDate: string
+  eventTime: string
+  liveUrl: string
+  scheduledLocal: string
+  scheduledAtUtc: string
+  status: 'Scheduled' | 'Sending' | 'Sent' | 'Failed' | 'Cancelled' | string
+  targeted: number
+  sent: number
+  skipped: number
+  failed: number
+  detail: string | null
+  createdAt: string
 }
 
 export type JourneyAbandonmentRow = {
