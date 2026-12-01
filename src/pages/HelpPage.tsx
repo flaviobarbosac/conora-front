@@ -7,6 +7,10 @@ import { useLoad } from '../hooks/useLoad'
 import help from './HelpPage.module.css'
 import styles from './pageStyles'
 
+/** Public S3 MP4 (H.264/AAC, 9:16) — works in iOS WKWebView, Android and web. */
+const OVERVIEW_VIDEO_SRC =
+  'https://conora-media-371664303999.s3.sa-east-1.amazonaws.com/onboarding/ian-clara-historia-9x16.mp4'
+
 const HELP_GROUPS = [
   { id: 'comecar', title: 'Começar', keys: ['onboarding'] },
   {
@@ -177,15 +181,42 @@ export function HelpPage() {
             <nav className={help.index} aria-label="Assuntos da ajuda">
               {groups
                 .filter((group) => group.id === 'comecar' || group.items.length > 0)
-                .map((group) => (
-                  <button key={group.id} type="button" onClick={() => scrollToHelp(group.id)}>
-                    {group.title}
-                  </button>
-                ))}
+                .flatMap((group) => {
+                  const button = (
+                    <button key={group.id} type="button" onClick={() => scrollToHelp(group.id)}>
+                      {group.title}
+                    </button>
+                  )
+                  if (group.id !== 'comecar') return [button]
+                  return [
+                    button,
+                    <button key="visao-geral" type="button" onClick={() => scrollToHelp('visao-geral')}>
+                      Visão geral
+                    </button>,
+                  ]
+                })}
               <button type="button" onClick={() => scrollToHelp('glossario')}>
                 Glossário
               </button>
             </nav>
+          </section>
+
+          <section id="visao-geral" className={`${styles.section} ${help.group}`}>
+            <h2 className={styles.sectionTitle}>Visão geral</h2>
+            <p className={help.lead}>
+              Em cerca de cinco minutos, o Ian e a Clara mostram o Conora de ponta a ponta. Assista no celular, na
+              vertical.
+            </p>
+            <video
+              className={help.overviewVideo}
+              src={OVERVIEW_VIDEO_SRC}
+              controls
+              playsInline
+              preload="metadata"
+              title="Visão geral do Conora"
+            >
+              Seu navegador não reproduz este vídeo.
+            </video>
           </section>
 
           <section id="comecar" className={`${styles.section} ${help.group}`}>

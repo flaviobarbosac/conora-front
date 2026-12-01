@@ -111,11 +111,31 @@ test('fiel da balança: conta nova no Duo, lançamentos, Raio-X, boleto e cadast
     await expect(page.getByRole('heading', { name: 'Bem-vindo ao Conora' })).toBeVisible()
   })
 
-  await test.step('onboarding: telefone, CEP, conta e diagnóstico', async () => {
+  await test.step('onboarding: boas-vindas, dados, diagnóstico e panorama', async () => {
     mark('onboarding')
+    await page.getByRole('button', { name: 'Continuar' }).click()
     await page.getByLabel('Telefone').fill('27999999999')
     await page.getByLabel('CEP').fill('29000000')
     await page.getByRole('button', { name: 'Salvar e continuar' }).click()
+
+    await page.getByRole('radiogroup', { name: /renda fixa/i }).getByText('Sim', { exact: true }).click()
+    await page.getByRole('radiogroup', { name: /parcela de dívida/i }).getByText('Não', { exact: true }).click()
+    await page.getByRole('radiogroup', { name: /patrimônio/i }).getByText('Sim', { exact: true }).click()
+    await page.getByRole('radiogroup', { name: /projeto de vida/i }).getByText('Não', { exact: true }).click()
+    await page.getByRole('button', { name: 'Salvar e continuar' }).click()
+    await expect(page.getByRole('heading', { name: 'Instruções iniciais' })).toBeVisible()
+    await expect(page.locator('[data-onboarding-panel="instructions"]')).toBeVisible()
+    await expect(page.locator('[data-onboarding-video="instructions"]')).toHaveAttribute(
+      'src',
+      /onboarding\/instructions\.mp4/,
+    )
+    await page.getByRole('button', { name: 'Concluir e entrar' }).click()
+    await expect(page.getByRole('button', { name: 'Esconder' })).toBeVisible()
+  })
+
+  await test.step('conta bancária para os lançamentos', async () => {
+    mark('conta')
+    await page.goto('contas')
     await expect(page.getByLabel('Descrição')).toBeVisible()
     await page.getByLabel('Descrição').fill('Conta fiel')
     await expect.poll(async () => page.locator('select[name="bankCode"] option').count()).toBeGreaterThan(1)
@@ -123,15 +143,7 @@ test('fiel da balança: conta nova no Duo, lançamentos, Raio-X, boleto e cadast
     await page.getByLabel('Agência').fill('0001')
     await page.getByLabel('Número da conta').fill('12345')
     await page.getByLabel('Dígito').fill('0')
-    await page.getByRole('button', { name: 'Salvar conta e continuar' }).click()
-
-    await page.getByRole('radiogroup', { name: /renda fixa/i }).getByText('Sim', { exact: true }).click()
-    await page.getByRole('radiogroup', { name: /parcela de dívida/i }).getByText('Não', { exact: true }).click()
-    await page.getByRole('radiogroup', { name: /patrimônio/i }).getByText('Sim', { exact: true }).click()
-    await page.getByRole('radiogroup', { name: /projeto de vida/i }).getByText('Não', { exact: true }).click()
-    await page.getByRole('button', { name: 'Salvar e continuar' }).click()
-    await page.getByRole('button', { name: 'Concluir e entrar' }).click()
-    await expect(page.getByRole('button', { name: 'Esconder' })).toBeVisible()
+    await page.getByRole('button', { name: /salvar/i }).click()
   })
 
   await test.step('plano Duo no setup, sem trial', async () => {
