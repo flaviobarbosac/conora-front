@@ -77,6 +77,6 @@ export const CONSOLE_NAV: ReadonlyArray<ConsoleNavItem> = [
     id: 'comunicacao',
     to: '/console/comunicacao',
     label: 'Comunicação',
-    purpose: 'Prévia dos e-mails que saem para quem usa o Conora.',
+    purpose: 'E-mails do produto e disparo de WhatsApp das lives.',
   },
 ]

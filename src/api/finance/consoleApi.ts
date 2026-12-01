@@ -7,9 +7,9 @@ import type {
   ConsoleKpis,
   ConsoleUserAccess,
   JourneyAbandonmentRow,
-  LiveBroadcastInput,
-  LiveBroadcastResult,
+  LiveBroadcastJob,
   PlanKind,
+  ScheduleLiveBroadcastInput,
 } from './types'
 export type ConsoleEmailKind = {
   key: string
@@ -34,8 +34,11 @@ export const consoleApi = {
   emails: () => apiFetch<ConsoleEmailKind[]>('/console/emails'),
   emailPreview: (key: string) => apiFetch<ConsoleEmailPreview>(`/console/emails/${encodeURIComponent(key)}/preview`),
   listUsers: () => apiFetch<ConsoleUserAccess[]>('/console/users/registered'),
-  sendLive: (body: LiveBroadcastInput) =>
-    apiFetch<LiveBroadcastResult>('/console/whatsapp/live', json('POST', body)),
+  scheduleLive: (body: ScheduleLiveBroadcastInput) =>
+    apiFetch<LiveBroadcastJob>('/console/whatsapp/live/schedule', json('POST', body)),
+  listLiveJobs: () => apiFetch<LiveBroadcastJob[]>('/console/whatsapp/live/jobs'),
+  cancelLiveJob: (id: string) =>
+    apiFetch<LiveBroadcastJob>(`/console/whatsapp/live/jobs/${id}/cancel`, json('POST', {})),
   setGrant: (id: string, indefinite: boolean, until: string | null) =>
     apiFetch<ConsoleUserAccess>(`/console/users/${id}/grant`, json('POST', { indefinite, until })),
   assignPlan: (id: string, plan: PlanKind) =>

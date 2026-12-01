@@ -8,18 +8,13 @@ export type ReleaseNote = {
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
     version: '26.117',
-    date: '01/12/2026',
-    items: [],
-  },
-  {
-    version: '26.116',
-    date: '01/12/2026',
-    items: [],
-  },
-  {
-    version: '26.115',
-    date: '01/12/2026',
-    items: [],
+    date: '02/12/2026',
+    items: [
+      'No iPhone, a extensão de compartilhar volta a funcionar: na Galeria, abra Compartilhar e escolha o Conora.',
+      'Na Central de ajuda, a seção Visão geral traz o vídeo do Ian e da Clara.',
+      'No primeiro acesso, o cadastro abre um passo de cada vez, com a logo do Conora na boas-vindas. Não precisa cadastrar conta bancária nessa hora.',
+      'No Raio-X, ao marcar Só vazamento, Dívidas ou Sem lançamento, as categorias da árvore abrem todas de uma vez.',
+    ],
   },
   {
     version: '26.114',
@@ -38,16 +33,6 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
       'Em Configurações, abra Ritmo. Em Comunicação, você autoriza os e-mails e as mensagens pelo WhatsApp.',
       'No celular, o link conora.com.br/app abre o Conora.',
     ],
-  },
-  {
-    version: '26.112',
-    date: '30/11/2026',
-    items: [],
-  },
-  {
-    version: '26.111',
-    date: '30/11/2026',
-    items: [],
   },
   {
     version: '26.110',
