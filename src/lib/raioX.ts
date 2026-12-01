@@ -155,15 +155,27 @@ export function variationPercent(totals: RaioXTotals): number | null {
   return progressPercent(totals)
 }
 
-/** Yellow unbudgeted when there is no planned amount; otherwise ok / over / muted. */
+/**
+ * Percent color, in order:
+ * yellow when planned is zero, with or without actual,
+ * gray when there is a plan and nothing was posted,
+ * red when the percent is above 100,
+ * blue up to 100.
+ */
 export function progressTone(percent: number | null, totals?: RaioXTotals): ProgressTone {
-  if (percent === null || (totals && Math.abs(totals.planned) <= 0)) {
+  if (totals) {
+    const planned = Math.abs(totals.planned)
+    const actual = Math.abs(totals.actual)
+    if (planned <= 0.001) {
+      return 'unbudgeted'
+    }
+    if (actual <= 0.001) {
+      return 'muted'
+    }
+  } else if (percent === null) {
     return 'unbudgeted'
   }
-  if (percent <= 0 && Math.abs(totals?.actual ?? 0) <= 0) {
-    return 'muted'
-  }
-  return percent > 100 ? 'over' : 'ok'
+  return percent !== null && percent > 100 ? 'over' : 'ok'
 }
 
 /** Prefer analytical lines so group rows are not double-counted. */

@@ -9,11 +9,12 @@ import {
 } from '../components/ReceiptReadingOverlay'
 import {
   askIncompletePhoto,
+  isReceiptReadyToPersist,
   pauseForDestinationCue,
   peekPendingIntakeId,
   PHOTO_CLEARER,
   pickReceiptMedia,
-  pollReceipt,
+  pollReceiptSettled,
   setPendingIntakeId,
   setReceiptRerouteHint,
   takePendingIntakeId,
@@ -76,6 +77,10 @@ export function BudgetPage() {
   const [scanSheetOpen, setScanSheetOpen] = useState(false)
 
   async function finishBoleto(intake: ReceiptIntake) {
+    if (intake.status === 'Processing') {
+      setBoletoError('Ainda estou lendo a foto. Tente de novo em instantes.')
+      return
+    }
     if (intake.purpose === 'Expense') {
       setReadingPurpose('Expense')
       setReadingRerouted(true)
@@ -87,13 +92,6 @@ export function BudgetPage() {
     }
     if (intake.status === 'Failed') {
       setBoletoError(intake.failureReason ?? 'Não foi possível ler o boleto.')
-      takePendingIntakeId()
-      return
-    }
-    setBoletoBusy(false)
-    const photoChoice = await askIncompletePhoto(intake)
-    if (photoChoice === 'clearer') {
-      setBoletoError(PHOTO_CLEARER)
       takePendingIntakeId()
       return
     }
@@ -113,15 +111,58 @@ export function BudgetPage() {
       }
       return
     }
+    setBoletoBusy(false)
+    const photoChoice = await askIncompletePhoto(intake)
+    if (photoChoice === 'clearer') {
+      setBoletoError(PHOTO_CLEARER)
+      takePendingIntakeId()
+      return
+    }
     if (
       intake.needsClassification ||
       intake.status === 'NeedsClassification' ||
-      intake.status === 'Ready'
+      (intake.status === 'Ready' && !intake.proposedCategoryId && !intake.proposedCategoryCode)
     ) {
       setBoletoRerouteHint(takeReceiptRerouteHint())
       setBoletoIntake(intake)
       setBoletoClassifyOpen(true)
       return
+    }
+    if (isReceiptReadyToPersist(intake)) {
+      try {
+        const confirmed = await receiptsApi.confirmBudget(intake.id, {})
+        takePendingIntakeId()
+        showSaveToast(`Despesa a pagar no orçamento de ${formatCompetence(confirmed.competenceYm)}.`)
+        if (confirmed.competenceYm !== ym) {
+          setYm(confirmed.competenceYm)
+        } else {
+          budget.reload()
+          yearData.reload()
+        }
+        return
+      } catch {
+        const latest = await receiptsApi.get(intake.id)
+        if (latest.status === 'Confirmed') {
+          takePendingIntakeId()
+          const competence = latest.budgetCompetenceYm
+          showSaveToast(
+            competence
+              ? `Despesa a pagar no orçamento de ${formatCompetence(competence)}.`
+              : 'Boleto provisionado no orçamento.',
+          )
+          if (competence && competence !== ym) {
+            setYm(competence)
+          } else {
+            budget.reload()
+            yearData.reload()
+          }
+          return
+        }
+        setBoletoRerouteHint(takeReceiptRerouteHint())
+        setBoletoIntake(latest)
+        setBoletoClassifyOpen(true)
+        return
+      }
     }
     setBoletoError('Classifique o boleto para gravar no orçamento.')
   }
@@ -146,7 +187,7 @@ export function BudgetPage() {
         : await pickReceiptMedia()
       resetMobileViewport()
       const created = await receiptsApi.upload(file, file.name || 'boleto.jpg', 'App', 'BudgetBoleto')
-      const intake = await pollReceipt(created.id)
+      const intake = await pollReceiptSettled(created.id)
       setReadingPurpose(intake.purpose)
       await finishBoleto(intake)
     } catch (error) {
@@ -185,7 +226,7 @@ export function BudgetPage() {
         takePendingShare()
         intakeId = created.id
       }
-      const intake = await pollReceipt(intakeId)
+      const intake = await pollReceiptSettled(intakeId)
       setReadingPurpose(intake.purpose)
       await finishBoleto(intake)
     } catch (error) {
@@ -336,6 +377,22 @@ export function BudgetPage() {
             setPendingIntakeId(intake.id)
             setReceiptRerouteHint('to-expense')
             navigate('/lancamentos?novo=1&recibo=1', { replace: true })
+            return
+          }
+          if (intake.status === 'Confirmed') {
+            takePendingIntakeId()
+            const competence = intake.budgetCompetenceYm
+            showSaveToast(
+              competence
+                ? `Despesa a pagar no orçamento de ${formatCompetence(competence)}.`
+                : 'Boleto provisionado no orçamento.',
+            )
+            if (competence && competence !== ym) {
+              setYm(competence)
+            } else {
+              budget.reload()
+              yearData.reload()
+            }
             return
           }
           void receiptsApi

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ONBOARDING_STEP_LABELS,
   ONBOARDING_WALKTHROUGH,
   canCompleteOnboarding,
   needsWelcomeVideoCatchUp,
@@ -15,9 +16,15 @@ const endereco = {
 }
 
 describe('onboarding walkthrough (ponta a ponta)', () => {
-  it('covers telefone, CEP, conta, diagnóstico e vídeo na ordem', () => {
-    const collected = ONBOARDING_WALKTHROUGH.flatMap((s) => s.collects)
-    expect(collected).toEqual([
+  it('covers boas-vindas, dados, diagnóstico e instruções na ordem', () => {
+    expect(ONBOARDING_WALKTHROUGH.map((s) => s.step)).toEqual([
+      'video',
+      'profile',
+      'diagnosis',
+      'instructions',
+    ])
+    expect(ONBOARDING_WALKTHROUGH.flatMap((s) => s.collects)).toEqual([
+      'vídeo de boas-vindas',
       'telefone',
       'CEP',
       'logradouro',
@@ -25,32 +32,44 @@ describe('onboarding walkthrough (ponta a ponta)', () => {
       'bairro',
       'município',
       'UF',
-      'conta bancária',
       'renda fixa',
       'parcela de dívida',
       'patrimônio',
       'projeto de vida',
-      'vídeo de boas-vindas',
-    ])
-    expect(ONBOARDING_WALKTHROUGH.map((s) => s.step)).toEqual([
-      'profile',
-      'account',
-      'diagnosis',
-      'video',
+      'instruções iniciais',
     ])
   })
 
-  it('resumes mid-flow without locking the user out after account failure', () => {
+  it('exposes the four wizard labels in order', () => {
+    expect(Object.values(ONBOARDING_STEP_LABELS)).toEqual([
+      'Vídeo boas-vindas',
+      'Seus dados',
+      'Diagnóstico',
+      'Instruções iniciais',
+    ])
+    expect(ONBOARDING_STEP_LABELS.instructions).not.toBe(ONBOARDING_STEP_LABELS.video)
+  })
+
+  it('resumes mid-flow through the four steps', () => {
     expect(
-      resumeOnboardingStep({ phone: '27999999999', cep: '29000000', ...endereco, hasAccount: false }),
-    ).toBe('account')
+      resumeOnboardingStep({ phone: '27999999999', cep: '29000000', ...endereco, welcomeVideoSeen: false }),
+    ).toBe('video')
+
+    expect(
+      resumeOnboardingStep({
+        phone: null,
+        cep: null,
+        welcomeVideoSeen: true,
+        hasDiagnostico: false,
+      }),
+    ).toBe('profile')
 
     expect(
       resumeOnboardingStep({
         phone: '27999999999',
         cep: '29000000',
         ...endereco,
-        hasAccount: true,
+        welcomeVideoSeen: true,
         hasDiagnostico: false,
       }),
     ).toBe('diagnosis')
@@ -60,29 +79,21 @@ describe('onboarding walkthrough (ponta a ponta)', () => {
         phone: '27999999999',
         cep: '29000000',
         ...endereco,
-        hasAccount: true,
+        welcomeVideoSeen: true,
         hasDiagnostico: true,
       }),
-    ).toBe('video')
+    ).toBe('instructions')
   })
 
-  it('persists contact into the same profile fields (no parallel cadastro)', () => {
-    const profileStep = ONBOARDING_WALKTHROUGH.find((s) => s.step === 'profile')
-    expect(profileStep?.persistsIn).toBe('perfil')
-    const accountStep = ONBOARDING_WALKTHROUGH.find((s) => s.step === 'account')
-    expect(accountStep?.persistsIn).toBe('contas')
-    const diagnosisStep = ONBOARDING_WALKTHROUGH.find((s) => s.step === 'diagnosis')
-    expect(diagnosisStep?.persistsIn).toBe('jornadaDiagnostico')
-  })
-
-  it('only completes when phone, CEP, account and diagnóstico are present', () => {
+  it('only completes when all four gates are satisfied', () => {
     expect(
       canCompleteOnboarding({
         phone: '27999999999',
         cep: '29000-000',
         ...endereco,
-        hasAccount: true,
-        hasDiagnostico: false,
+        welcomeVideoSeen: true,
+        hasDiagnostico: true,
+        instructionsSeen: false,
       }).ok,
     ).toBe(false)
 
@@ -91,8 +102,9 @@ describe('onboarding walkthrough (ponta a ponta)', () => {
         phone: '27999999999',
         cep: '29000-000',
         ...endereco,
-        hasAccount: true,
+        welcomeVideoSeen: true,
         hasDiagnostico: true,
+        instructionsSeen: true,
       }).ok,
     ).toBe(true)
   })
@@ -106,24 +118,23 @@ describe('onboarding walkthrough (ponta a ponta)', () => {
       bairro: '',
       municipio: '',
       uf: '',
-      hasAccount: false,
+      welcomeVideoSeen: false as boolean,
       hasDiagnostico: false,
+      instructionsSeen: false,
     }
+    expect(resumeOnboardingStep(state)).toBe('video')
+
+    state = { ...state, welcomeVideoSeen: true }
     expect(resumeOnboardingStep(state)).toBe('profile')
 
-    state = { ...state, phone: '27988887777', cep: '29100000' }
-    expect(resumeOnboardingStep(state)).toBe('profile')
-
-    state = { ...state, ...endereco, municipio: 'Serra' }
-    expect(resumeOnboardingStep(state)).toBe('account')
-    expect(canCompleteOnboarding(state).ok).toBe(false)
-
-    state = { ...state, hasAccount: true }
+    state = { ...state, phone: '27988887777', cep: '29100000', ...endereco, municipio: 'Serra' }
     expect(resumeOnboardingStep(state)).toBe('diagnosis')
-    expect(canCompleteOnboarding(state).ok).toBe(false)
 
     state = { ...state, hasDiagnostico: true }
-    expect(resumeOnboardingStep(state)).toBe('video')
+    expect(resumeOnboardingStep(state)).toBe('instructions')
+    expect(canCompleteOnboarding(state).ok).toBe(false)
+
+    state = { ...state, instructionsSeen: true }
     expect(canCompleteOnboarding(state).ok).toBe(true)
   })
 

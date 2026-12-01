@@ -11,35 +11,37 @@ const endereco = {
 }
 
 describe('onboarding completion gate', () => {
-  it('blocks when phone, cep or account is missing (card is optional)', () => {
+  it('blocks when video, phone, cep, diagnóstico or instructions is missing', () => {
     expect(
-      canCompleteOnboarding({ phone: null, cep: null, hasAccount: false, hasCard: false }).missing,
-    ).toEqual(['phone', 'cep', 'account', 'diagnostico'])
+      canCompleteOnboarding({ phone: null, cep: null, welcomeVideoSeen: false, hasCard: false }).missing,
+    ).toEqual(['video', 'phone', 'cep', 'diagnostico', 'instructions'])
   })
 
-  it('allows when contact, account and diagnóstico are present without a card', () => {
+  it('allows when all gates are present without a card or account', () => {
     expect(
       canCompleteOnboarding({
         phone: '27999999999',
         cep: '29000-000',
         ...endereco,
-        hasAccount: true,
+        welcomeVideoSeen: true,
         hasCard: false,
         hasDiagnostico: true,
+        instructionsSeen: true,
       }).ok,
     ).toBe(true)
   })
 
-  it('keeps the user able to retry after an account/card failure (gate stays open)', () => {
-    const afterAccountFail = canCompleteOnboarding({
+  it('keeps the user able to retry after leaving instructions incomplete', () => {
+    const afterSkip = canCompleteOnboarding({
       phone: '27999999999',
       cep: '29000000',
       ...endereco,
-      hasAccount: false,
-      hasCard: false,
+      welcomeVideoSeen: true,
+      hasDiagnostico: true,
+      instructionsSeen: false,
     })
-    expect(afterAccountFail.ok).toBe(false)
-    expect(afterAccountFail.missing).toContain('account')
-    expect(afterAccountFail.missing).not.toContain('phone')
+    expect(afterSkip.ok).toBe(false)
+    expect(afterSkip.missing).toContain('instructions')
+    expect(afterSkip.missing).not.toContain('phone')
   })
 })

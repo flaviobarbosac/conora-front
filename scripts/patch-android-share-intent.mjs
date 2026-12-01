@@ -11,24 +11,48 @@ if (!existsSync(manifestPath)) {
 
 let xml = readFileSync(manifestPath, 'utf8')
 
-if (!xml.includes('android.intent.action.SEND')) {
-  xml = xml.replace(
-    '</activity>',
-    `            <intent-filter>
+/** send-intent requires its own activity; MainActivity alone does not consume SEND. */
+const sendIntentActivity = `        <activity
+            android:name="de.mindlib.sendIntent.SendIntentActivity"
+            android:label="@string/app_name"
+            android:exported="true"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:launchMode="singleTask">
+            <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="text/csv" />
+                <data android:mimeType="text/comma-separated-values" />
+                <data android:mimeType="application/x-ofx" />
+                <data android:mimeType="application/ofx" />
+                <data android:mimeType="application/vnd.intu.qfx" />
+            </intent-filter>
+        </activity>
+`
 
-        </activity>`,
-  )
+if (!xml.includes('de.mindlib.sendIntent.SendIntentActivity')) {
+  if (xml.includes('</application>')) {
+    xml = xml.replace('</application>', `${sendIntentActivity}\n    </application>`)
+  } else {
+    console.warn('[patch-android-share-intent] </application> nao encontrado.')
+  }
 }
 
 if (!xml.includes('android.permission.CAMERA')) {
   xml = xml.replace(
     '</manifest>',
     `    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.INTERNET" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>`,
   )
@@ -53,4 +77,4 @@ if (!xml.includes('usesCleartextTraffic')) {
 }
 
 writeFileSync(manifestPath, xml)
-console.log('[patch-android-share-intent] Manifest atualizado')
+console.log('[patch-android-share-intent] Manifest atualizado (SendIntentActivity)')

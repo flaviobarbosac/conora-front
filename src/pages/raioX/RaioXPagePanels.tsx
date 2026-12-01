@@ -1,4 +1,5 @@
 import type { Category, CategorySection, Entry } from '../../api/finance'
+import { type RaioXTreeFilter } from '../../lib/raioXReturn'
 import { ProgressToneLegend } from '../../components/ProgressToneLegend'
 import { compareCategorySiblings } from '../../lib/categoryOrder'
 import pageStyles from '../pageStyles'
@@ -113,22 +114,14 @@ export function RaioXAnchorsNav({
 
 export function RaioXPeriodLeakageControls({
   months,
-  leakageOnly,
-  debtsOnly,
-  unpostedOnly,
+  treeFilter,
   setMonths,
-  setLeakageOnly,
-  setDebtsOnly,
-  setUnpostedOnly,
+  onTreeFilter,
 }: {
   months: number
-  leakageOnly: boolean
-  debtsOnly: boolean
-  unpostedOnly: boolean
+  treeFilter: RaioXTreeFilter | null
   setMonths: (value: number | ((current: number) => number)) => void
-  setLeakageOnly: (value: boolean) => void
-  setDebtsOnly: (value: boolean) => void
-  setUnpostedOnly: (value: boolean) => void
+  onTreeFilter: (choice: RaioXTreeFilter) => void
 }) {
   return (
     <div className={styles.raioxControls} onClick={(event) => event.stopPropagation()}>
@@ -198,13 +191,24 @@ export function RaioXPeriodLeakageControls({
           </button>
         </div>
       </div>
-      <div className={styles.leakageFilterRow}>
+      <div
+        className={styles.leakageFilterRow}
+        role="radiogroup"
+        aria-label="Filtro da árvore"
+        data-guard-ignore
+      >
         <label className={styles.leakageFilter}>
           <span className={styles.leakageCheck}>
             <input
-              type="checkbox"
-              checked={leakageOnly}
-              onChange={(event) => setLeakageOnly(event.target.checked)}
+              type="radio"
+              name="raioxTreeFilter"
+              checked={treeFilter === 'leakage'}
+              onChange={() => onTreeFilter('leakage')}
+              onClick={(event) => {
+                if (treeFilter !== 'leakage') return
+                event.preventDefault()
+                onTreeFilter('leakage')
+              }}
             />
           </span>
           <span className={styles.leakageText}>
@@ -215,9 +219,15 @@ export function RaioXPeriodLeakageControls({
         <label className={styles.leakageFilter}>
           <span className={styles.leakageCheck}>
             <input
-              type="checkbox"
-              checked={debtsOnly}
-              onChange={(event) => setDebtsOnly(event.target.checked)}
+              type="radio"
+              name="raioxTreeFilter"
+              checked={treeFilter === 'debts'}
+              onChange={() => onTreeFilter('debts')}
+              onClick={(event) => {
+                if (treeFilter !== 'debts') return
+                event.preventDefault()
+                onTreeFilter('debts')
+              }}
             />
           </span>
           <span className={styles.leakageText}>
@@ -228,9 +238,15 @@ export function RaioXPeriodLeakageControls({
         <label className={styles.leakageFilter}>
           <span className={styles.leakageCheck}>
             <input
-              type="checkbox"
-              checked={unpostedOnly}
-              onChange={(event) => setUnpostedOnly(event.target.checked)}
+              type="radio"
+              name="raioxTreeFilter"
+              checked={treeFilter === 'unposted'}
+              onChange={() => onTreeFilter('unposted')}
+              onClick={(event) => {
+                if (treeFilter !== 'unposted') return
+                event.preventDefault()
+                onTreeFilter('unposted')
+              }}
             />
           </span>
           <span className={styles.leakageText}>

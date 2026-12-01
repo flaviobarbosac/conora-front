@@ -64,6 +64,11 @@ final class ShareViewController: SLComposeServiceViewController {
 
     @discardableResult
     private func openHost(_ url: URL) -> Bool {
+        // Prefer extensionContext.open; fall back to UIApplication via responder chain.
+        if let context = extensionContext {
+            context.open(url, completionHandler: nil)
+            return true
+        }
         var responder: UIResponder? = self
         while let current = responder {
             if let application = current as? UIApplication {

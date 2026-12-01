@@ -29,7 +29,7 @@ import {
   type RaioXFocus,
 } from '../lib/raioX'
 import { readSharingView } from '../lib/sharingView'
-import { clearRaioXReturn, readRaioXReturn } from '../lib/raioXReturn'
+import { clearRaioXReturn, readRaioXReturn, type RaioXTreeFilter } from '../lib/raioXReturn'
 import {
   MONTHS_MAX,
   MONTHS_MIN,
@@ -57,7 +57,7 @@ export function useRaioXPageController() {
   const [focus, setFocus] = useState<RaioXFocus>(null)
   const [open, setOpen] = useState<Set<string>>(() => new Set())
   const [scope, setScope] = useState<SharingScope>(readSharingView)
-  const [leakageOnly, setLeakageOnly] = useState(false)
+  const [treeFilter, setTreeFilter] = useState<RaioXTreeFilter | null>(null)
   const [treeMenuOpen, setTreeMenuOpen] = useState(false)
   const restoredReturnRef = useRef(false)
 
@@ -210,7 +210,7 @@ export function useRaioXPageController() {
         : MONTHS_MIN
     setYm(saved.competenceYm)
     setMonths(safeMonths)
-    setLeakageOnly(saved.leakageOnly)
+    setTreeFilter(saved.treeFilter)
     const openIds = new Set(saved.openIds)
     if (saved.categoryId) {
       openIds.add(saved.categoryId)
@@ -289,8 +289,8 @@ export function useRaioXPageController() {
     setOpen,
     scope,
     setScope,
-    leakageOnly,
-    setLeakageOnly,
+    treeFilter,
+    setTreeFilter,
     treeMenuOpen,
     setTreeMenuOpen,
     restoredReturnRef,

@@ -108,8 +108,8 @@ jobs:
           npx tsc -b
           npx vite build --mode android
           node scripts/sync-android-google-auth.mjs --mode android
-          node scripts/patch-android-share-intent.mjs
           npx cap sync android
+          node scripts/patch-android-share-intent.mjs
 
       - name: Install upload keystore
         env:

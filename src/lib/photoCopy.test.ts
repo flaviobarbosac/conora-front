@@ -6,7 +6,7 @@ describe('receipt photo copy', () => {
     const source = readFileSync(new URL('./receiptFlow.ts', import.meta.url), 'utf8')
     expect(source).toContain('Não consegui ler tudo nesta foto. Quer preencher o que faltou?')
     expect(source).toContain(
-      'Sem problema. Manda uma foto mais nítida, com o CNPJ, o nome de quem recebeu, a data e o valor bem visíveis. Aí eu lanço pra você.',
+      'Sem problema. Manda uma foto mais nítida, com o nome de quem recebeu, a data e o valor bem visíveis. Aí eu lanço pra você.',
     )
   })
 })

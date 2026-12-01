@@ -130,7 +130,13 @@ if (version && ['WAITING_FOR_REVIEW', 'IN_REVIEW'].includes(version.attributes.a
       process.exit(1)
     }
     console.log(`Canceling the review queued for ${version.attributes.versionString} so ${marketingVersion} can replace it.`)
-    await request('DELETE', `/v1/reviewSubmissions/${submission.id}`)
+    await request('PATCH', `/v1/reviewSubmissions/${submission.id}`, {
+      data: {
+        type: 'reviewSubmissions',
+        id: submission.id,
+        attributes: { submitted: false },
+      },
+    })
   }
 }
 
