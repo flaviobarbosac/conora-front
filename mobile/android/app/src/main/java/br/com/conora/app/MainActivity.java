@@ -3,6 +3,7 @@ package br.com.conora.app;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.webkit.CookieManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import com.facebook.FacebookSdk;
@@ -85,5 +86,11 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
     settings.setBuiltInZoomControls(false);
     settings.setDisplayZoomControls(false);
     settings.setTextZoom(100);
+    // YouTube iframe embed needs third-party cookies + DOM storage inside the WebView.
+    settings.setDomStorageEnabled(true);
+    settings.setMediaPlaybackRequiresUserGesture(true);
+    CookieManager cookies = CookieManager.getInstance();
+    cookies.setAcceptCookie(true);
+    cookies.setAcceptThirdPartyCookies(webView, true);
   }
 }
