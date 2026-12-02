@@ -155,6 +155,26 @@ if (version && ['WAITING_FOR_REVIEW', 'IN_REVIEW'].includes(version.attributes.a
     await request('DELETE', `/v1/appStoreVersionSubmissions/${legacyId}`)
     console.log(`Removed ${version.attributes.versionString} from review (legacy).`)
   }
+
+  // Cancel is async: Apple keeps WAITING_FOR_REVIEW briefly and refuses build changes.
+  const deadline = Date.now() + 10 * 60 * 1000
+  while (Date.now() < deadline) {
+    const refreshed = await request('GET', `/v1/appStoreVersions/${versionId}`)
+    version = refreshed.data
+    const state = version?.attributes?.appStoreState
+    console.log(`App Store ${version?.attributes?.versionString}: ${state} (after cancel)`)
+    if (state && !['WAITING_FOR_REVIEW', 'IN_REVIEW', 'WAITING_FOR_EXPORT_COMPLIANCE'].includes(state)) {
+      break
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10000))
+  }
+  if (['WAITING_FOR_REVIEW', 'IN_REVIEW'].includes(version?.attributes?.appStoreState)) {
+    console.error(
+      `Version ${version.attributes.versionString} is still in review after cancel. ` +
+        'Remove it in App Store Connect and re-run.',
+    )
+    process.exit(1)
+  }
 }
 
 if (version && ['PENDING_DEVELOPER_RELEASE', 'PENDING_APPLE_RELEASE'].includes(version.attributes.appStoreState)) {
@@ -218,9 +238,14 @@ if (versionId) {
   versionId = created.data.id
 }
 
-await request('PATCH', `/v1/appStoreVersions/${versionId}/relationships/build`, {
-  data: { type: 'builds', id: buildId },
-})
+const attached = await tryRequest('GET', `/v1/appStoreVersions/${versionId}/build`)
+if (attached?.data?.id === buildId) {
+  console.log(`Build ${buildNumber} already attached to the App Store version.`)
+} else {
+  await request('PATCH', `/v1/appStoreVersions/${versionId}/relationships/build`, {
+    data: { type: 'builds', id: buildId },
+  })
+}
 
 // "What's New" is required on updates once a version is live; Apple refuses it before that.
 const whatsNew = process.env.WHATS_NEW || 'Melhorias e correções.'
