@@ -6,15 +6,34 @@
   max-width: 52ch;
 }
 
-.overviewVideo {
-  display: block;
-  width: min(100%, 360px);
-  max-height: min(70vh, 640px);
-  margin: var(--space-5) auto 0;
-  aspect-ratio: 9 / 16;
-  object-fit: contain;
-  border-radius: var(--radius-lg);
-  background: #000;
+.search {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.moduleTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.moduleTitleRow .moduleTitle {
+  margin: 0;
+}
+
+.videoBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-full);
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border-subtle));
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  color: var(--primary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
 }
 
 .index {
@@ -143,6 +162,59 @@
   font-size: var(--text-xl);
   line-height: 1;
   margin-top: 2px;
+}
+
+.tutorialLink {
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface);
+  font-size: var(--text-md);
+}
+
+.tutorialLink a {
+  color: var(--primary);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.tutorialLink a:hover {
+  text-decoration: underline;
+}
+
+.tutorialList {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.tutorialCard {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-app);
+  color: inherit;
+  text-decoration: none;
+}
+
+.tutorialCard:hover {
+  border-color: var(--primary);
+}
+
+.tutorialCardTitle {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+}
+
+.tutorialCardBody {
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+  color: var(--text-secondary);
 }
 
 .fields {

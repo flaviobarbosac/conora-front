@@ -29,6 +29,7 @@ import { ApresentacaoPage } from './pages/ApresentacaoPage'
 import { ApresentacaoVariantesPage } from './pages/apresentacao/ApresentacaoVariantesPage'
 import { DiagnosisPage } from './pages/DiagnosisPage'
 import { HelpPage } from './pages/HelpPage'
+import { HelpTutorialPage } from './pages/HelpTutorialPage'
 import { ReleaseNotesPage } from './pages/ReleaseNotesPage'
 import { HomePage } from './pages/HomePage'
 import { ImportPage } from './pages/ImportPage'
@@ -229,6 +230,7 @@ export default function App() {
                 <Route path="/plano/contrato" element={<ContractPage />} />
                 <Route path="/operacao" element={<AdminPage />} />
                 <Route path="/ajuda" element={<HelpPage />} />
+                <Route path="/ajuda/video/:slug" element={<HelpTutorialPage />} />
                 <Route path="/novidades" element={<ReleaseNotesPage />} />
                 <Route path="/perfil" element={<ProfilePage />} />
                 <Route path="/perfil/senha" element={<ChangePasswordPage />} />

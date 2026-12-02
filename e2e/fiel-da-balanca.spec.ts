@@ -127,7 +127,7 @@ test('fiel da balança: conta nova no Duo, lançamentos, Raio-X, boleto e cadast
     await expect(page.locator('[data-onboarding-panel="instructions"]')).toBeVisible()
     await expect(page.locator('[data-onboarding-video="instructions"]')).toHaveAttribute(
       'src',
-      /onboarding\/instructions\.mp4/,
+      /youtube-nocookie\.com\/embed\/aDJJoaIIz-M/,
     )
     await page.getByRole('button', { name: 'Concluir e entrar' }).click()
     await expect(page.getByRole('button', { name: 'Esconder' })).toBeVisible()

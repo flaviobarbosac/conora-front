@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { familyApi } from '../api/finance'
 import { AddressFields } from '../components/AddressFields'
 import { JornadaDiagnosticoWizard } from '../components/JornadaDiagnosticoWizard'
 import { BrandLockup } from '../components/BrandLockup'
 import { PageHeader } from '../components/PageHeader'
+import { YoutubeEmbed } from '../components/YoutubeEmbed'
 import { Button } from '../components/ui/Button'
 import { ErrorText, Loading } from '../components/ui/Feedback'
 import { Field } from '../components/ui/Field'
@@ -28,71 +29,10 @@ import onboardingStyles from './onboarding/onboarding.module.css'
 
 const styles = { ...pageStyles, ...onboardingStyles }
 
-const WELCOME_VIDEO_SRC = `${import.meta.env.BASE_URL}onboarding/welcome.mp4`
-const INSTRUCTIONS_VIDEO_SRC = `${import.meta.env.BASE_URL}onboarding/instructions.mp4`
-
-function AutoplayVideo({
-  src,
-  label,
-  instanceKey,
-  active,
-}: {
-  src: string
-  label: string
-  instanceKey: string
-  active: boolean
-}) {
-  const ref = useRef<HTMLVideoElement>(null)
-
-  useEffect(() => {
-    const video = ref.current
-    if (!video || !active) return
-    let cancelled = false
-
-    const start = () => {
-      if (cancelled) return
-      video.muted = true
-      const playPromise = video.play()
-      if (!playPromise) return
-      void playPromise
-        .then(() => {
-          if (!cancelled) video.muted = false
-        })
-        .catch(() => {
-          if (cancelled) return
-          video.muted = true
-          void video.play().catch(() => undefined)
-        })
-    }
-
-    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) start()
-    else video.addEventListener('loadeddata', start, { once: true })
-
-    return () => {
-      cancelled = true
-      video.pause()
-      video.removeEventListener('loadeddata', start)
-    }
-  }, [src, active])
-
-  return (
-    <video
-      key={instanceKey}
-      ref={ref}
-      className={styles.welcomeVideo}
-      src={src}
-      autoPlay={active}
-      muted
-      controls
-      playsInline
-      preload="auto"
-      data-onboarding-video={instanceKey}
-      aria-label={label}
-    >
-      {label}
-    </video>
-  )
-}
+/** YouTube Short — fase 1 (boas-vindas). */
+const WELCOME_VIDEO_ID = 'YBFYryVE7GA'
+/** YouTube Short — fase 4 (Instruções iniciais). */
+const INSTRUCTIONS_VIDEO_ID = 'aDJJoaIIz-M'
 
 type Step = OnboardingStep
 
@@ -385,11 +325,10 @@ export function OnboardingPage() {
         <PageHeader title="Bem-vindo ao Conora" kicker="Vídeo boas-vindas" />
         <section className={styles.section}>
           <div className={styles.closeRitual}>
-            <AutoplayVideo
-              instanceKey="welcome-catchup"
-              src={WELCOME_VIDEO_SRC}
-              label="Vídeo boas-vindas"
-              active
+            <YoutubeEmbed
+              video={WELCOME_VIDEO_ID}
+              title="Vídeo boas-vindas"
+              data-onboarding-video="welcome-catchup"
             />
           </div>
           <ErrorText message={seen.error} />
@@ -428,11 +367,10 @@ export function OnboardingPage() {
           done={welcomeSeen || !!profile.data?.welcomeVideoSeen}
         >
           <div className={styles.closeRitual}>
-            <AutoplayVideo
-              instanceKey="welcome"
-              src={WELCOME_VIDEO_SRC}
-              label="Vídeo boas-vindas"
-              active={step === 'video'}
+            <YoutubeEmbed
+              video={WELCOME_VIDEO_ID}
+              title="Vídeo boas-vindas"
+              data-onboarding-video="welcome"
             />
           </div>
           <div className={styles.formActions}>
@@ -514,11 +452,10 @@ export function OnboardingPage() {
           done={instructionsSeen}
         >
           <div className={styles.closeRitual}>
-            <AutoplayVideo
-              instanceKey="instructions"
-              src={INSTRUCTIONS_VIDEO_SRC}
-              label="Instruções iniciais"
-              active={step === 'instructions'}
+            <YoutubeEmbed
+              video={INSTRUCTIONS_VIDEO_ID}
+              title="Instruções iniciais"
+              data-onboarding-video="instructions"
             />
           </div>
           <div className={styles.formActions}>
