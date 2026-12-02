@@ -573,17 +573,15 @@ export function AppShell() {
                   <Icon name="list" size={20} />
                   Novidades
                 </Link>
-                {import.meta.env.DEV ? (
-                  <Link
-                    to="/onboarding?replay=1"
-                    className={styles.profileMenuItem}
-                    role="menuitem"
-                    onClick={() => setProfileMenuOpen(false)}
-                  >
-                    <Icon name="goal" size={20} />
-                    Onboarding
-                  </Link>
-                ) : null}
+                <Link
+                  to="/onboarding?replay=1"
+                  className={styles.profileMenuItem}
+                  role="menuitem"
+                  onClick={() => setProfileMenuOpen(false)}
+                >
+                  <Icon name="goal" size={20} />
+                  Onboarding
+                </Link>
                 <button
                   type="button"
                   className={styles.profileMenuItem}

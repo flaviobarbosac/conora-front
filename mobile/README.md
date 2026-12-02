@@ -58,6 +58,8 @@ Compras: `fb_mobile_purchase` / `Subscribe` / `StartTrial` **não** são logados
 
 Sem dados pessoais nos params (App Privacy declara só Interação com o produto e Histórico de compras): nada de e-mail, nome, CPF ou userId — o userId só serve de chave local de deduplicação no `localStorage`.
 
+`getInstallReferrer()` (Android, Play Install Referrer; iOS devolve vazio) alimenta `POST /family/acquisition` uma vez após o login, para a coluna Origem no console.
+
 ## Share Target (galeria → Conora)
 
 Dois caminhos em iOS e Android:

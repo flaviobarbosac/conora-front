@@ -15,7 +15,8 @@ public class ConoraMetaSdkPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ConoraMetaSdkPlugin"
     public let jsName = "ConoraMetaSdk"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "logEvent", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "logEvent", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getInstallReferrer", returnType: CAPPluginReturnPromise)
     ]
 
     /// Set on the main queue once `initializeSDK` ran; read on the main queue only.
@@ -40,6 +41,11 @@ public class ConoraMetaSdkPlugin: CAPPlugin, CAPBridgedPlugin {
                 AppEvents.shared.activateApp()
             }
         }
+    }
+
+    /// Android-only Play Install Referrer. iOS has no equivalent; returns empty.
+    @objc func getInstallReferrer(_ call: CAPPluginCall) {
+        call.resolve(["referrer": ""])
     }
 
     /// Logs one App Event. Params accept strings and numbers only; never send PII.

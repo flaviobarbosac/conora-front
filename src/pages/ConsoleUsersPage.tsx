@@ -45,6 +45,7 @@ type ColumnFilters = {
   created: string
   tasting: string
   groups: AccessGroup[]
+  origin: string
   phone: string
   place: string
   shared: string
@@ -56,9 +57,24 @@ const EMPTY_FILTERS: ColumnFilters = {
   created: '',
   tasting: '',
   groups: [],
+  origin: '',
   phone: '',
   place: '',
   shared: '',
+}
+
+const ORIGIN_LABEL: Record<string, string> = {
+  meta: 'Anúncio Meta',
+  google: 'Google',
+  youtube: 'YouTube',
+  organic: 'Orgânico',
+  unknown: 'Desconhecido',
+}
+
+function originText(user: ConsoleUserAccess): string {
+  const channel = user.acquisitionChannel?.trim().toLowerCase()
+  if (!channel) return '—'
+  return ORIGIN_LABEL[channel] ?? channel
 }
 
 function formatPhone(value: string): string {
@@ -97,17 +113,20 @@ export function ConsoleUsersPage() {
     const created = filters.created.trim().toLowerCase()
     const tasting = filters.tasting.trim().toLowerCase()
     const groups = filters.groups
+    const origin = filters.origin.trim().toLowerCase()
     const phone = filters.phone.trim().toLowerCase()
     const place = filters.place.trim().toLowerCase()
     const shared = filters.shared.trim().toLowerCase()
     return rows.filter((user) => {
       const monthText = sharedMonthText(user).toLowerCase()
+      const originLabel = originText(user).toLowerCase()
       return (
         (name.length === 0 || (user.name || '').toLowerCase().includes(name)) &&
         (email.length === 0 || user.email.toLowerCase().includes(email)) &&
         (created.length === 0 || formatDate(user.createdAt).toLowerCase().includes(created)) &&
         (tasting.length === 0 || formatDate(user.tastingEndsAt).toLowerCase().includes(tasting)) &&
         (groups.length === 0 || (user.accessGroup != null && groups.includes(user.accessGroup))) &&
+        (origin.length === 0 || originLabel.includes(origin) || (user.acquisitionChannel || '').toLowerCase().includes(origin)) &&
         (phone.length === 0 || (user.phone || '').toLowerCase().includes(phone) || formatPhone(user.phone || '').toLowerCase().includes(phone)) &&
         (place.length === 0 || placeText(user).toLowerCase().includes(place)) &&
         (shared.length === 0 || monthText.includes(shared))
@@ -316,6 +335,7 @@ export function ConsoleUsersPage() {
               <col className={styles.colWhen} />
               <col className={styles.colWhen} />
               <col className={styles.colPlan} />
+              <col className={styles.colPlan} />
               <col className={styles.colPhone} />
               <col className={styles.colPlace} />
               <col className={styles.colShared} />
@@ -366,6 +386,14 @@ export function ConsoleUsersPage() {
                 </th>
                 <th>
                   <input
+                    aria-label="Filtrar origem"
+                    placeholder="Origem"
+                    value={filters.origin}
+                    onChange={(event) => setFilter('origin', event.target.value)}
+                  />
+                </th>
+                <th>
+                  <input
                     aria-label="Filtrar celular"
                     placeholder="Celular"
                     value={filters.phone}
@@ -396,6 +424,7 @@ export function ConsoleUsersPage() {
                 <th>Cadastro</th>
                 <th>Tributação</th>
                 <th>Plano</th>
+                <th>Origem</th>
                 <th>Celular</th>
                 <th>município/UF</th>
                 <th>Tem mês compartilhado</th>
@@ -419,6 +448,7 @@ export function ConsoleUsersPage() {
                     <td data-label="Cadastro">{formatDate(user.createdAt)}</td>
                     <td data-label="Tributação">{formatDate(user.tastingEndsAt)}</td>
                     <td data-label="Plano">{user.plan || 'Gratuito'}</td>
+                    <td data-label="Origem">{originText(user)}</td>
                     <td data-label="Celular">{formatPhone(user.phone || '')}</td>
                     <td data-label="município/UF">{placeText(user)}</td>
                     <td data-label="Tem mês compartilhado">

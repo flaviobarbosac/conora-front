@@ -82,6 +82,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void import('../lib/pushNotifications').then(({ ensurePushRegistration }) => {
       void ensurePushRegistration()
     })
+    void import('../lib/acquisitionCapture').then(({ captureAcquisitionOnce, stashWebAcquisitionFromUrl }) => {
+      stashWebAcquisitionFromUrl()
+      void captureAcquisitionOnce()
+    })
   }, [authReady, session])
 
   const applyAuth = useCallback((auth: AuthResponse) => {

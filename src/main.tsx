@@ -20,6 +20,9 @@ async function bootstrapNative(): Promise<void> {
 
 void bootstrapNative()
 installMobileViewportGuard()
+void import('./lib/acquisitionCapture').then(({ stashWebAcquisitionFromUrl }) => {
+  stashWebAcquisitionFromUrl()
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
