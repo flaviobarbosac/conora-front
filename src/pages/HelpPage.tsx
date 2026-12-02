@@ -7,6 +7,7 @@ import { Field } from '../components/ui/Field'
 import { ErrorText, Loading } from '../components/ui/Feedback'
 import { useLoad } from '../hooks/useLoad'
 import { HELP_TUTORIALS, helpTutorialByModule } from '../lib/helpTutorials'
+import { ONBOARDING_INSTRUCTIONS_VIDEO_ID } from '../lib/onboardingVideos'
 import help from './HelpPage.module.css'
 import styles from './pageStyles'
 
@@ -33,7 +34,18 @@ const HELP_GROUPS = [
   },
 ] as const
 
-const SECTION_IDS = new Set(['visao-geral', 'comecar', 'tutoriais', 'glossario', 'dia-a-dia', 'cadastros', 'familia', 'conta', 'outros'])
+const SECTION_IDS = new Set([
+  'visao-geral',
+  'video-resumido',
+  'comecar',
+  'tutoriais',
+  'glossario',
+  'dia-a-dia',
+  'cadastros',
+  'familia',
+  'conta',
+  'outros',
+])
 
 function scrollToHelp(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -220,6 +232,7 @@ export function HelpPage() {
   const indexItems = useMemo(() => {
     const items: { id: string; label: string }[] = [
       { id: 'visao-geral', label: 'Visão geral' },
+      { id: 'video-resumido', label: 'Vídeo resumido' },
       { id: 'comecar', label: 'Começar' },
     ]
     for (const group of groups) {
@@ -269,6 +282,17 @@ export function HelpPage() {
               Em cerca de cinco minutos, o Ian e a Clara mostram o Conora de ponta a ponta.
             </p>
             <YoutubeEmbed video={OVERVIEW_VIDEO_ID} title="Visão geral do Conora" aspect="landscape" />
+          </section>
+
+          <section id="video-resumido" className={`${styles.section} ${help.group}`}>
+            <h2 className={styles.sectionTitle}>Vídeo resumido</h2>
+            <p className={help.lead}>
+              O Ian mostra o fluxo do Conora em um vídeo curto, o mesmo das instruções iniciais.
+            </p>
+            <YoutubeEmbed
+              video={ONBOARDING_INSTRUCTIONS_VIDEO_ID}
+              title="Vídeo resumido do Conora"
+            />
           </section>
 
           <section id="comecar" className={`${styles.section} ${help.group}`}>

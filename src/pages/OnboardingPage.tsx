@@ -23,16 +23,15 @@ import {
   type OnboardingStep,
 } from '../lib/onboardingFlow'
 import { addressReady, formatCep, type AddressDraft } from '../lib/cep'
+import {
+  ONBOARDING_INSTRUCTIONS_VIDEO_ID,
+  ONBOARDING_WELCOME_VIDEO_ID,
+} from '../lib/onboardingVideos'
 import { showSaveToast } from '../lib/saveToast'
 import pageStyles from './pageStyles'
 import onboardingStyles from './onboarding/onboarding.module.css'
 
 const styles = { ...pageStyles, ...onboardingStyles }
-
-/** YouTube Short — fase 1 (boas-vindas). */
-const WELCOME_VIDEO_ID = 'YBFYryVE7GA'
-/** YouTube Short — fase 4 (Instruções iniciais). */
-const INSTRUCTIONS_VIDEO_ID = 'aDJJoaIIz-M'
 
 type Step = OnboardingStep
 
@@ -327,7 +326,7 @@ export function OnboardingPage() {
         <section className={styles.section}>
           <div className={styles.closeRitual}>
             <YoutubeEmbed
-              video={WELCOME_VIDEO_ID}
+              video={ONBOARDING_WELCOME_VIDEO_ID}
               title="Vídeo boas-vindas"
               data-onboarding-video="welcome-catchup"
             />
@@ -369,7 +368,7 @@ export function OnboardingPage() {
         >
           <div className={styles.closeRitual}>
             <YoutubeEmbed
-              video={WELCOME_VIDEO_ID}
+              video={ONBOARDING_WELCOME_VIDEO_ID}
               title="Vídeo boas-vindas"
               data-onboarding-video="welcome"
             />
@@ -454,7 +453,7 @@ export function OnboardingPage() {
         >
           <div className={styles.closeRitual}>
             <YoutubeEmbed
-              video={INSTRUCTIONS_VIDEO_ID}
+              video={ONBOARDING_INSTRUCTIONS_VIDEO_ID}
               title="Instruções iniciais"
               data-onboarding-video="instructions"
             />
