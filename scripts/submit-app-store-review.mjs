@@ -130,13 +130,30 @@ if (version && ['WAITING_FOR_REVIEW', 'IN_REVIEW'].includes(version.attributes.a
       process.exit(1)
     }
     console.log(`Canceling the review queued for ${version.attributes.versionString} so ${marketingVersion} can replace it.`)
-    await request('PATCH', `/v1/reviewSubmissions/${submission.id}`, {
+    // Apple rejects submitted:false (409). Cancel with canceled:true; if that
+    // fails, fall back to the legacy appStoreVersionSubmission DELETE.
+    const canceled = await tryRequest('PATCH', `/v1/reviewSubmissions/${submission.id}`, {
       data: {
         type: 'reviewSubmissions',
         id: submission.id,
-        attributes: { submitted: false },
+        attributes: { canceled: true },
       },
     })
+    if (canceled) continue
+    const legacy = await tryRequest(
+      'GET',
+      `/v1/appStoreVersions/${versionId}/appStoreVersionSubmission`,
+    )
+    const legacyId = legacy?.data?.id
+    if (!legacyId) {
+      console.error(
+        `Could not cancel review for ${version.attributes.versionString}. ` +
+          'Remove it in App Store Connect (App Review → Cancel Submission) and re-run.',
+      )
+      process.exit(1)
+    }
+    await request('DELETE', `/v1/appStoreVersionSubmissions/${legacyId}`)
+    console.log(`Removed ${version.attributes.versionString} from review (legacy).`)
   }
 }
 
