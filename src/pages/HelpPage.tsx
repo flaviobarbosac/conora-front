@@ -18,7 +18,7 @@ const HELP_GROUPS = [
   {
     id: 'dia-a-dia',
     title: 'Dia a dia',
-    keys: ['inicio', 'lancamentos', 'raio-x', 'orcamento', 'diagnostico', 'mes'],
+    keys: ['inicio', 'lancamentos', 'raio-x', 'orcamento', 'diagnostico', 'mes', 'dividas'],
   },
   {
     id: 'cadastros',
@@ -29,7 +29,7 @@ const HELP_GROUPS = [
   {
     id: 'conta',
     title: 'Conta e app',
-    keys: ['plano', 'relatorios', 'ia', 'menu', 'configuracoes', 'whatsapp'],
+    keys: ['plano', 'relatorios', 'ian', 'menu', 'configuracoes', 'whatsapp'],
   },
 ] as const
 
@@ -113,9 +113,13 @@ function ModuleCard({
       {open ? (
         <>
           {tutorial ? (
-            <p className={help.tutorialLink}>
-              <Link to={`/ajuda/video/${tutorial.slug}`}>{tutorial.title}</Link>
-            </p>
+            <div className={help.tutorialCallout}>
+              <Link to={`/ajuda/video/${tutorial.slug}`} className={help.tutorialCta}>
+                <span className={help.tutorialCtaLabel}>Assistir ao vídeo</span>
+                <span className={help.tutorialCtaTitle}>{tutorial.title}</span>
+                <span className={help.tutorialCtaBody}>{tutorial.blurb}</span>
+              </Link>
+            </div>
           ) : null}
           <dl className={help.fields}>
             {module.fields.map((field) => (
@@ -237,8 +241,9 @@ export function HelpPage() {
           <section className={styles.section}>
             <h2 className={styles.sectionTitle}>Como o Conora funciona</h2>
             <p className={help.lead}>
-              Cada pessoa tem a própria conta e os próprios lançamentos. No grupo familiar, algumas telas somam os dois
-              sem misturar o dinheiro de cada um. Escolha um assunto para ir direto ao ponto.
+              Nada do que você cadastra, lança, marca ou fecha escapa ao Conora — e a sua parte é fazer isso. Cada
+              pessoa tem a própria conta e os próprios lançamentos. No grupo familiar, algumas telas somam os dois sem
+              misturar o dinheiro de cada um. Escolha um assunto para ir direto ao ponto.
             </p>
             <div className={help.search}>
               <Field
@@ -309,6 +314,7 @@ export function HelpPage() {
                 {visibleTutorials.map((item) => (
                   <li key={item.slug}>
                     <Link to={`/ajuda/video/${item.slug}`} className={help.tutorialCard}>
+                      <span className={help.tutorialCardLabel}>Assistir ao vídeo</span>
                       <span className={help.tutorialCardTitle}>{item.title}</span>
                       <span className={help.tutorialCardBody}>{item.blurb}</span>
                     </Link>

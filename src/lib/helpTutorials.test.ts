@@ -10,6 +10,7 @@ describe('helpTutorials', () => {
   })
 
   it('maps modules to tutorials', () => {
+    expect(helpTutorialByModule('dividas')?.slug).toBe('dividas')
     expect(helpTutorialByModule('patrimonio')?.slug).toBe('dividas')
     expect(helpTutorialByModule('whatsapp')?.slug).toBe('whatsapp')
     expect(helpTutorialByModule('membros')?.slug).toBe('convidar-conjuge')

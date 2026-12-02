@@ -285,6 +285,7 @@ export function OnboardingPage() {
           monthCloseDay: prefs.monthCloseDay,
           includeAbsoluteValuesInRetrospective: prefs.includeAbsoluteValuesInRetrospective,
           voiceEntryConfirm: prefs.voiceEntryConfirm !== false,
+          voiceEnabled: prefs.voiceEnabled === true,
           budgetAlertPercent: prefs.budgetAlertPercent ?? 70,
           photoEvolutionEnabled: prefs.photoEvolutionEnabled !== false,
           homeJourneyTimelineEnabled: true,

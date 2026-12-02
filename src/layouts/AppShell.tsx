@@ -214,6 +214,7 @@ export function AppShell() {
         monthCloseDay: current.monthCloseDay,
         includeAbsoluteValuesInRetrospective: current.includeAbsoluteValuesInRetrospective,
         voiceEntryConfirm: current.voiceEntryConfirm !== false,
+        voiceEnabled: current.voiceEnabled === true,
         budgetAlertPercent: current.budgetAlertPercent ?? 70,
         photoEvolutionEnabled: current.photoEvolutionEnabled !== false,
         homeJourneyTimelineEnabled: current.homeJourneyTimelineEnabled !== false,

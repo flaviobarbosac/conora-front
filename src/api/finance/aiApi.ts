@@ -8,8 +8,8 @@ import type {
 export const aiApi = {
   ask: (question: string, competenceYm?: string) =>
     apiFetch<AiAnswer>('/ai/ask', json('POST', { question, competenceYm })),
-  voice: (transcript: string, competenceYm?: string, history?: VoiceTurn[]) =>
-    apiFetch<VoiceCommand>('/ai/voice', json('POST', { transcript, competenceYm, history: history ?? [] })),
+  voice: (transcript: string, competenceYm?: string, history?: VoiceTurn[], voice?: string) =>
+    apiFetch<VoiceCommand>('/ai/voice', json('POST', { transcript, competenceYm, history: history ?? [], voice })),
   voiceUser: () => apiFetch<{ name: string; firstName: string }>('/ai/voice/user'),
   suggestCategories: (term: string, type?: string) =>
     apiFetch<{ names: string[] }>('/ai/voice/categories', json('POST', { term, type })),

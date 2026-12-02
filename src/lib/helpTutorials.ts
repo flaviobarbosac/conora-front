@@ -14,7 +14,7 @@ export const HELP_TUTORIALS: readonly HelpTutorial[] = [
     videoId: 'JhqjVyqzKAE',
     title: 'Tutorial: Dívidas',
     blurb: 'Clara mostra como tratar dívidas no Conora.',
-    moduleKey: 'patrimonio',
+    moduleKey: 'dividas',
   },
   {
     slug: 'whatsapp',
@@ -38,5 +38,9 @@ export function helpTutorialBySlug(slug: string | undefined): HelpTutorial | und
 }
 
 export function helpTutorialByModule(moduleKey: string): HelpTutorial | undefined {
-  return HELP_TUTORIALS.find((item) => item.moduleKey === moduleKey)
+  const direct = HELP_TUTORIALS.find((item) => item.moduleKey === moduleKey)
+  if (direct) return direct
+  // Debt video also answers património passivo how-tos.
+  if (moduleKey === 'patrimonio') return HELP_TUTORIALS.find((item) => item.slug === 'dividas')
+  return undefined
 }

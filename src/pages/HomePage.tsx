@@ -98,7 +98,7 @@ export function HomePage() {
 
   function openVoice() {
     setVoiceError(null)
-    if (!isVoiceMicActive(profile.data?.voiceEntryConfirm)) {
+    if (!isVoiceMicActive(profile.data?.voiceEnabled)) {
       return
     }
     window.dispatchEvent(new Event('conora:open-voice'))
@@ -136,7 +136,7 @@ export function HomePage() {
       <section className={styles.homeLaunch} aria-label="Lançamento">
         <HomeLaunchO
           listening={false}
-          voiceEnabled={isVoiceMicActive(profile.data?.voiceEntryConfirm)}
+          voiceEnabled={isVoiceMicActive(profile.data?.voiceEnabled)}
           onScan={openScan}
           onVoice={openVoice}
           onManual={openManual}
