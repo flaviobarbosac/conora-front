@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { youtubeEmbedSrc, youtubeVideoId } from './youtubeEmbed'
+import { YOUTUBE_EMBED_PROXY, youtubeEmbedSrc, youtubeVideoId } from './youtubeEmbed'
 
 describe('youtubeEmbed', () => {
   it('keeps a plain id', () => {
@@ -15,5 +15,13 @@ describe('youtubeEmbed', () => {
     const src = youtubeEmbedSrc('YBFYryVE7GA')
     expect(src).toContain('youtube-nocookie.com/embed/YBFYryVE7GA')
     expect(src).toContain('playsinline=1')
+  })
+
+  it('uses the HTTPS proxy on native to avoid YouTube Error 153', () => {
+    const src = youtubeEmbedSrc('YBFYryVE7GA', { useProxy: true })
+    expect(src.startsWith(`${YOUTUBE_EMBED_PROXY}?`)).toBe(true)
+    expect(src).toContain('v=YBFYryVE7GA')
+    expect(src).toContain('playsinline=1')
+    expect(src).not.toContain('youtube-nocookie.com')
   })
 })

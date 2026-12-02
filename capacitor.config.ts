@@ -16,6 +16,8 @@ const config: CapacitorConfig = {
     androidScheme: 'https',
     // Keep YouTube embed navigations inside the WebView (do not hand off to Safari / Chrome / YouTube app).
     allowNavigation: [
+      'conora.com.br',
+      '*.conora.com.br',
       'youtube.com',
       '*.youtube.com',
       'youtu.be',

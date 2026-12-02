@@ -7,6 +7,13 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.119',
+    date: '02/12/2026',
+    items: [
+      'No iPhone e no Android, os vídeos da Central de ajuda e do primeiro acesso voltam a abrir dentro do Conora.',
+    ],
+  },
+  {
     version: '26.118',
     date: '01/12/2026',
     items: [
