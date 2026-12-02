@@ -1,5 +1,12 @@
+/** Production HTTPS host for the YouTube iframe proxy (avoids Error 153 on iOS). */
+export const YOUTUBE_EMBED_PROXY =
+  'https://conora.com.br/app/youtube-embed.html'
+
 /** Build an in-app YouTube embed URL (web + Capacitor WebView). */
-export function youtubeEmbedSrc(videoId: string): string {
+export function youtubeEmbedSrc(
+  videoId: string,
+  options?: { useProxy?: boolean },
+): string {
   const id = videoId.trim()
   const params = new URLSearchParams({
     playsinline: '1',
@@ -8,6 +15,12 @@ export function youtubeEmbedSrc(videoId: string): string {
     // Keep playback in the iframe; avoid pushing the YouTube app / Safari.
     fs: '1',
   })
+  if (options?.useProxy) {
+    // Capacitor WKWebView omits Referer; YouTube then returns Error 153.
+    // Load our HTTPS page so the nested YouTube iframe gets a valid Referer.
+    params.set('v', id)
+    return `${YOUTUBE_EMBED_PROXY}?${params.toString()}`
+  }
   return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?${params.toString()}`
 }
 

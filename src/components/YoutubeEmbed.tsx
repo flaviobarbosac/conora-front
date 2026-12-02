@@ -1,4 +1,5 @@
 import { youtubeEmbedSrc, youtubeVideoId } from '../lib/youtubeEmbed'
+import { isNativeApp } from '../lib/platform'
 import styles from './YoutubeEmbed.module.css'
 
 type Props = {
@@ -23,7 +24,7 @@ export function YoutubeEmbed({
   aspect = 'portrait',
   'data-onboarding-video': onboardingKey,
 }: Props) {
-  const src = youtubeEmbedSrc(youtubeVideoId(video))
+  const src = youtubeEmbedSrc(youtubeVideoId(video), { useProxy: isNativeApp() })
   const frameClass = aspect === 'landscape' ? styles.frameLandscape : styles.framePortrait
 
   return (
