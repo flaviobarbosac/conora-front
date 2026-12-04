@@ -279,7 +279,9 @@ export function HelpPage() {
           <section id="visao-geral" className={`${styles.section} ${help.group}`}>
             <h2 className={styles.sectionTitle}>Visão geral</h2>
             <p className={help.lead}>
-              Em cerca de cinco minutos, o Ian e a Clara mostram o Conora de ponta a ponta.
+              Em cerca de cinco minutos, o Ian e a Clara mostram o Conora de ponta a ponta. O vídeo cita
+              lançamento por voz; no círculo do Início há dois jeitos: foto do comprovante e lançamento manual,
+              no lápis.
             </p>
             <YoutubeEmbed video={OVERVIEW_VIDEO_ID} title="Visão geral do Conora" aspect="landscape" />
           </section>
