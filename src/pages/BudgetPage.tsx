@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { receiptsApi, type ReceiptIntake } from '../api/finance'
 import { ReceiptClassifyDialog } from '../components/ReceiptClassifyDialog'
@@ -9,6 +9,7 @@ import {
 } from '../components/ReceiptReadingOverlay'
 import {
   askIncompletePhoto,
+  isPickCancelled,
   isReceiptReadyToPersist,
   pauseForDestinationCue,
   peekPendingIntakeId,
@@ -17,6 +18,7 @@ import {
   pollReceiptSettled,
   setPendingIntakeId,
   setReceiptRerouteHint,
+  showPickFailure,
   takePendingIntakeId,
   takeReceiptRerouteHint,
   uploadPendingShare,
@@ -25,6 +27,7 @@ import { peekPendingShare, takePendingShare } from '../share/pendingShare'
 import { resetMobileViewport } from '../lib/resetMobileViewport'
 import { isNativeApp } from '../lib/platform'
 import { scanReceipt, fileFromPending } from '../camera/scanReceipt'
+import { shrinkReceiptFile } from '../lib/receiptImage'
 import { CompetencePicker } from '../components/CompetencePicker'
 import { PageHeader } from '../components/PageHeader'
 import { ScanPurposeSheet, type ScanPurposeChoice } from '../components/ScanPurposeSheet'
@@ -68,6 +71,8 @@ export function BudgetPage() {
   const monthClosed = Boolean(monthStatus.data?.isClosed)
   const canEdit = canEditBudget && !monthClosed
   const [boletoBusy, setBoletoBusy] = useState(false)
+  // State is too slow to stop a second call in the same tick; this keeps one photo from being sent twice.
+  const boletoRunning = useRef(false)
   const [boletoError, setBoletoError] = useState<string | null>(null)
   const [boletoIntake, setBoletoIntake] = useState<ReceiptIntake | null>(null)
   const [boletoClassifyOpen, setBoletoClassifyOpen] = useState(false)
@@ -184,14 +189,15 @@ export function BudgetPage() {
               picture: 'Câmera',
             }),
           )
-        : await pickReceiptMedia()
+        : await shrinkReceiptFile(await pickReceiptMedia())
       resetMobileViewport()
       const created = await receiptsApi.upload(file, file.name || 'boleto.jpg', 'App', 'BudgetBoleto')
       const intake = await pollReceiptSettled(created.id)
       setReadingPurpose(intake.purpose)
       await finishBoleto(intake)
     } catch (error) {
-      setBoletoError(error instanceof Error ? error.message : 'Falha ao enviar a foto.')
+      // Closing the camera or the picker is not an error.
+      setBoletoError(isPickCancelled(error) ? null : error instanceof Error ? error.message : 'Falha ao enviar a foto.')
     } finally {
       setBoletoBusy(false)
       setReadingRerouted(false)
@@ -203,16 +209,17 @@ export function BudgetPage() {
     if (choice === 'cupom') {
       void scanReceipt()
         .then(() => navigate('/lancamentos?novo=1&recibo=1'))
-        .catch(() => undefined)
+        .catch(showPickFailure)
       return
     }
     void runBoletoScan()
   }
 
   async function bootstrapPendingBoleto() {
-    if (boletoBusy) return
+    if (boletoBusy || boletoRunning.current) return
     let intakeId = peekPendingIntakeId()
     if (!intakeId && !peekPendingShare()) return
+    boletoRunning.current = true
     setBoletoBusy(true)
     setReadingPurpose('BudgetBoleto')
     setReadingRerouted(false)
@@ -232,6 +239,7 @@ export function BudgetPage() {
     } catch (error) {
       setBoletoError(error instanceof Error ? error.message : 'Falha ao processar o boleto.')
     } finally {
+      boletoRunning.current = false
       setBoletoBusy(false)
       setReadingRerouted(false)
       resetMobileViewport()

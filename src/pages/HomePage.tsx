@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { dashboardApi, familyApi, gamificationApi } from '../api/finance'
 import { scanReceipt } from '../camera/scanReceipt'
+import { showPickFailure } from '../lib/receiptFlow'
 import { HomeLaunchO } from '../components/HomeLaunchO'
 import { JornadaTimeline } from '../components/JornadaTimeline'
 import { PageHeader } from '../components/PageHeader'
@@ -76,12 +77,12 @@ export function HomePage() {
     if (choice === 'boleto') {
       void scanReceipt({ header: 'Boleto' })
         .then(() => navigate('/orcamento?recibo=1'))
-        .catch(() => undefined)
+        .catch(showPickFailure)
       return
     }
     void scanReceipt()
       .then(() => navigate('/lancamentos?novo=1&recibo=1'))
-      .catch(() => undefined)
+      .catch(showPickFailure)
   }
 
   const journeyAnswers = journeyFromProfile(profile.data?.jornadaDiagnostico)

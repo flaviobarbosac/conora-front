@@ -1,5 +1,5 @@
 import { App } from '@capacitor/app'
-import { fileToPendingShare, setPendingShare, type PendingShare } from './pendingShare'
+import { fileToPendingShare, lightenPendingShare, setPendingShare, type PendingShare } from './pendingShare'
 
 const SHARE_CACHE = 'conora-share'
 
@@ -61,11 +61,11 @@ async function fromIosAppGroup(): Promise<PendingShare | null> {
     if (!result?.found || !result.dataUrl) {
       return null
     }
-    return {
+    return await lightenPendingShare({
       fileName: result.fileName || 'recibo.jpg',
       mimeType: result.mimeType || 'image/jpeg',
       dataUrl: result.dataUrl,
-    }
+    })
   } catch {
     return null
   }

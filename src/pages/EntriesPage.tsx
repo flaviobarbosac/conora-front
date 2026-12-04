@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   entriesApi,
@@ -54,7 +54,7 @@ import { safeRaioXReturnTo } from '../lib/raioXReturn'
 import { readSharingView } from '../lib/sharingView'
 import { takeVoiceDraft, subscribeVoiceFill } from '../lib/voiceDraft'
 import { matchByName, resolveSpokenDate } from '../lib/voiceEntry'
-import { peekPendingShare, setPendingShare, takePendingShare } from '../share/pendingShare'
+import { fileToPendingShare, peekPendingShare, setPendingShare, takePendingShare } from '../share/pendingShare'
 import { usePlanAccess } from '../hooks/usePlanAccess'
 import {
   askIncompletePhoto,
@@ -62,6 +62,7 @@ import {
   pauseForDestinationCue,
   peekPendingIntakeId,
   PHOTO_CLEARER,
+  pickFailureMessage,
   pickReceiptMedia,
   pollReceiptSettled,
   setPendingIntakeId,
@@ -160,6 +161,8 @@ export function EntriesPage() {
   const [formDirty, setFormDirty] = useState(false)
   const [openError, setOpenError] = useState<string | null>(null)
   const [receiptBusy, setReceiptBusy] = useState(false)
+  // State is too slow to stop a second call in the same tick; this keeps one photo from being sent twice.
+  const receiptRunning = useRef(false)
   const [readingPurpose, setReadingPurpose] = useState<'Expense' | 'BudgetBoleto'>('Expense')
   const [readingRerouted, setReadingRerouted] = useState(false)
   const [classifyOpen, setClassifyOpen] = useState(false)
@@ -194,7 +197,8 @@ export function EntriesPage() {
   }
 
   async function bootstrapReceipt(channel: 'App' | 'ShareTarget' = 'App') {
-    if (receiptBusy) return
+    if (receiptBusy || receiptRunning.current) return
+    receiptRunning.current = true
     setReceiptBusy(true)
     setReadingPurpose('Expense')
     setReadingRerouted(false)
@@ -283,6 +287,7 @@ export function EntriesPage() {
     } catch (error) {
       setOpenError(error instanceof Error ? error.message : 'Falha ao processar o recibo.')
     } finally {
+      receiptRunning.current = false
       setReceiptBusy(false)
       setReadingRerouted(false)
       resetMobileViewport()
@@ -778,22 +783,13 @@ export function EntriesPage() {
                         if (isNativeApp()) {
                           await scanReceipt()
                         } else {
-                          const file = await pickReceiptMedia()
-                          const dataUrl = await new Promise<string>((resolve, reject) => {
-                            const reader = new FileReader()
-                            reader.onload = () => resolve(String(reader.result))
-                            reader.onerror = () => reject(new Error('Falha ao ler o arquivo.'))
-                            reader.readAsDataURL(file)
-                          })
-                          setPendingShare({
-                            fileName: file.name || 'recibo.jpg',
-                            mimeType: file.type || 'image/jpeg',
-                            dataUrl,
-                          })
+                          setPendingShare(await fileToPendingShare(await pickReceiptMedia()))
                         }
                         await bootstrapReceipt('App')
-                      } catch {
-                        /* user cancelled camera/file picker */
+                      } catch (error) {
+                        // Closing the camera or the picker is silent; a photo that failed to open is not.
+                        const message = pickFailureMessage(error)
+                        if (message) setOpenError(message)
                       }
                     })()
                   }}

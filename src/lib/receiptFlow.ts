@@ -2,7 +2,10 @@ import { fileFromPending } from '../camera/scanReceipt'
 import { receiptsApi, type ReceiptChannel, type ReceiptIntake, type ReceiptPurpose } from '../api/finance'
 import type { PendingShare } from '../share/pendingShare'
 import { confirmDestructive, confirmInfo } from './confirm'
+import { NOTHING_PICKED, pickFailureMessage } from './receiptPick'
 import { resetMobileViewport } from './resetMobileViewport'
+
+export { isPickCancelled, PHOTO_OPEN_FAILED, pickFailureMessage } from './receiptPick'
 
 export const PHOTO_MANUAL_QUESTION =
   'Não consegui ler tudo nesta foto. Quer preencher o que faltou?'
@@ -82,17 +85,23 @@ export async function uploadPendingShare(
   return intake
 }
 
-/** File picker for JPEG/PNG/WebP/PDF (cupom or boleto). */
+/** For screens without an error line: tells the person the photo did not open, unless they just gave up. */
+export function showPickFailure(error: unknown): void {
+  const message = pickFailureMessage(error)
+  if (message) void confirmInfo(message, { title: 'Foto não enviada' })
+}
+
+/** File picker for JPEG/PNG/WebP/HEIC/PDF (cupom or boleto). */
 export function pickReceiptMedia(): Promise<File> {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input')
     input.type = 'file'
-    input.accept = 'image/jpeg,image/png,image/webp,application/pdf,.pdf'
+    input.accept = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,application/pdf,.pdf'
     input.onchange = () => {
       resetMobileViewport()
       const file = input.files?.[0]
       if (!file) {
-        reject(new Error('Nenhum arquivo selecionado.'))
+        reject(new Error(NOTHING_PICKED))
         return
       }
       resolve(file)
@@ -101,7 +110,7 @@ export function pickReceiptMedia(): Promise<File> {
       'cancel',
       () => {
         resetMobileViewport()
-        reject(new Error('Nenhum arquivo selecionado.'))
+        reject(new Error(NOTHING_PICKED))
       },
       { once: true },
     )
