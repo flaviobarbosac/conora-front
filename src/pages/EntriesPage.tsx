@@ -376,7 +376,11 @@ export function EntriesPage() {
 
     if (searchParams.get('novo') === '1') {
       setEditing(null)
-      goNovo = true
+      // A receipt is still being read. Opening the blank form here saves the file name
+      // and today's date before supplier, amount and date come back.
+      if (!isRecibo) {
+        goNovo = true
+      }
       next.delete('novo')
       changed = true
     }
@@ -384,7 +388,6 @@ export function EntriesPage() {
     if (isRecibo) {
       next.delete('recibo')
       changed = true
-      goNovo = true
       void bootstrapReceipt(searchParams.get('canal') === 'share' ? 'ShareTarget' : 'App')
     }
 
