@@ -24,7 +24,6 @@ import { confirmDestructive } from '../lib/confirm'
 import { formatCompetence, formatDate, todayInput } from '../lib/format'
 import { planSummary } from '../lib/planAccess'
 import { showSaveToast } from '../lib/saveToast'
-import { VOICE_LAUNCH_ENABLED } from '../lib/voiceLaunch'
 import { useTheme } from '../theme/ThemeProvider'
 import pageStyles from './pageStyles'
 import settingsStyles from './settings/settings.module.css'
@@ -42,6 +41,7 @@ function fromProfile(
   monthCloseDay: number,
   includeAbsoluteValuesInRetrospective: boolean,
   voiceEntryConfirm: boolean,
+  voiceEnabled: boolean,
   budgetAlertPercent: number,
   photoEvolutionEnabled: boolean,
   homeJourneyTimelineEnabled: boolean,
@@ -54,6 +54,7 @@ function fromProfile(
     monthCloseDay,
     includeAbsoluteValuesInRetrospective,
     voiceEntryConfirm,
+    voiceEnabled,
     budgetAlertPercent,
     photoEvolutionEnabled,
     homeJourneyTimelineEnabled,
@@ -89,6 +90,7 @@ export function SettingsPage() {
       profile.data.monthCloseDay,
       profile.data.includeAbsoluteValuesInRetrospective,
       profile.data.voiceEntryConfirm !== false,
+      profile.data.voiceEnabled === true,
       profile.data.budgetAlertPercent ?? 70,
       profile.data.photoEvolutionEnabled !== false,
       profile.data.homeJourneyTimelineEnabled !== false,
@@ -120,6 +122,7 @@ export function SettingsPage() {
         monthCloseDay: draft.monthCloseDay,
         includeAbsoluteValuesInRetrospective: draft.includeAbsoluteValuesInRetrospective,
         voiceEntryConfirm: draft.voiceEntryConfirm,
+        voiceEnabled: draft.voiceEnabled === true,
         budgetAlertPercent: draft.budgetAlertPercent,
         photoEvolutionEnabled: draft.photoEvolutionEnabled,
         homeJourneyTimelineEnabled: draft.homeJourneyTimelineEnabled,
@@ -232,7 +235,7 @@ export function SettingsPage() {
           <details className={`${styles.section} ${settingsStyles.accordion}`} id="ritmo">
             <summary>
               <strong>Ritmo</strong>
-              <span>Modo discreto, e-mails, reserva e fechamento.</span>
+              <span>Modo discreto, e-mails, reserva, fechamento e voz.</span>
             </summary>
             <div className={settingsStyles.accordionBody}>
             <CheckboxField
@@ -331,6 +334,22 @@ export function SettingsPage() {
               onChange={(event) => patch({ homeJourneyTimelineEnabled: event.target.checked })}
               description="Desligado fecha a jornada de vez, neste aparelho e nos outros. Para só esconder, com um botão para abrir de novo, use Esconder na tela inicial."
             />
+            <CheckboxField
+              label="Voz no Conora"
+              name="voiceEnabled"
+              checked={draft.voiceEnabled === true}
+              onChange={(event) => patch({ voiceEnabled: event.target.checked })}
+              description="Ligado: arco de voz no Início e conversa com o Ian ou a Clara. Desligado: sem microfone. Nasce desligada."
+            />
+            {draft.voiceEnabled === true ? (
+              <CheckboxField
+                label="Confirmar lançamento por voz"
+                name="voiceEntryConfirm"
+                checked={draft.voiceEntryConfirm !== false}
+                onChange={(event) => patch({ voiceEntryConfirm: event.target.checked })}
+                description="Ligado: o Ian ou a Clara confirma o lançamento antes de gravar. Desligado: o lançamento entra direto."
+              />
+            ) : null}
             </div>
           </details>
 
@@ -349,24 +368,6 @@ export function SettingsPage() {
             />
             </div>
           </details>
-
-          {VOICE_LAUNCH_ENABLED ? (
-            <details className={`${styles.section} ${settingsStyles.accordion}`} id="voz">
-              <summary>
-                <strong>Voz</strong>
-                <span>Confirmação antes de gravar.</span>
-              </summary>
-              <div className={settingsStyles.accordionBody}>
-              <CheckboxField
-                label="Confirmar lançamento por voz"
-                name="voiceEntryConfirm"
-                checked={draft.voiceEntryConfirm}
-                onChange={(event) => patch({ voiceEntryConfirm: event.target.checked })}
-                description="Ligado: microfone no início e o Ian confirma o lançamento antes de gravar. Desligado: sem microfone no painel."
-              />
-              </div>
-            </details>
-          ) : null}
         </form>
       ) : null}
 

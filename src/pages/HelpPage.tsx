@@ -7,6 +7,7 @@ import { Field } from '../components/ui/Field'
 import { ErrorText, Loading } from '../components/ui/Feedback'
 import { useLoad } from '../hooks/useLoad'
 import { HELP_TUTORIALS, helpTutorialByModule } from '../lib/helpTutorials'
+import { ONBOARDING_INSTRUCTIONS_VIDEO_ID } from '../lib/onboardingVideos'
 import help from './HelpPage.module.css'
 import styles from './pageStyles'
 
@@ -18,7 +19,7 @@ const HELP_GROUPS = [
   {
     id: 'dia-a-dia',
     title: 'Dia a dia',
-    keys: ['inicio', 'lancamentos', 'raio-x', 'orcamento', 'diagnostico', 'mes'],
+    keys: ['inicio', 'lancamentos', 'raio-x', 'orcamento', 'diagnostico', 'mes', 'dividas'],
   },
   {
     id: 'cadastros',
@@ -29,11 +30,22 @@ const HELP_GROUPS = [
   {
     id: 'conta',
     title: 'Conta e app',
-    keys: ['plano', 'relatorios', 'ia', 'menu', 'configuracoes', 'whatsapp'],
+    keys: ['plano', 'relatorios', 'ian', 'menu', 'configuracoes', 'whatsapp'],
   },
 ] as const
 
-const SECTION_IDS = new Set(['visao-geral', 'comecar', 'tutoriais', 'glossario', 'dia-a-dia', 'cadastros', 'familia', 'conta', 'outros'])
+const SECTION_IDS = new Set([
+  'visao-geral',
+  'video-resumido',
+  'comecar',
+  'tutoriais',
+  'glossario',
+  'dia-a-dia',
+  'cadastros',
+  'familia',
+  'conta',
+  'outros',
+])
 
 function scrollToHelp(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -113,9 +125,13 @@ function ModuleCard({
       {open ? (
         <>
           {tutorial ? (
-            <p className={help.tutorialLink}>
-              <Link to={`/ajuda/video/${tutorial.slug}`}>{tutorial.title}</Link>
-            </p>
+            <div className={help.tutorialCallout}>
+              <Link to={`/ajuda/video/${tutorial.slug}`} className={help.tutorialCta}>
+                <span className={help.tutorialCtaLabel}>Assistir ao vídeo</span>
+                <span className={help.tutorialCtaTitle}>{tutorial.title}</span>
+                <span className={help.tutorialCtaBody}>{tutorial.blurb}</span>
+              </Link>
+            </div>
           ) : null}
           <dl className={help.fields}>
             {module.fields.map((field) => (
@@ -216,6 +232,7 @@ export function HelpPage() {
   const indexItems = useMemo(() => {
     const items: { id: string; label: string }[] = [
       { id: 'visao-geral', label: 'Visão geral' },
+      { id: 'video-resumido', label: 'Vídeo resumido' },
       { id: 'comecar', label: 'Começar' },
     ]
     for (const group of groups) {
@@ -237,8 +254,9 @@ export function HelpPage() {
           <section className={styles.section}>
             <h2 className={styles.sectionTitle}>Como o Conora funciona</h2>
             <p className={help.lead}>
-              Cada pessoa tem a própria conta e os próprios lançamentos. No grupo familiar, algumas telas somam os dois
-              sem misturar o dinheiro de cada um. Escolha um assunto para ir direto ao ponto.
+              Nada do que você cadastra, lança, marca ou fecha escapa ao Conora — e a sua parte é fazer isso. Cada
+              pessoa tem a própria conta e os próprios lançamentos. No grupo familiar, algumas telas somam os dois sem
+              misturar o dinheiro de cada um. Escolha um assunto para ir direto ao ponto.
             </p>
             <div className={help.search}>
               <Field
@@ -264,6 +282,17 @@ export function HelpPage() {
               Em cerca de cinco minutos, o Ian e a Clara mostram o Conora de ponta a ponta.
             </p>
             <YoutubeEmbed video={OVERVIEW_VIDEO_ID} title="Visão geral do Conora" aspect="landscape" />
+          </section>
+
+          <section id="video-resumido" className={`${styles.section} ${help.group}`}>
+            <h2 className={styles.sectionTitle}>Vídeo resumido</h2>
+            <p className={help.lead}>
+              O Ian mostra o fluxo do Conora em um vídeo curto, o mesmo das instruções iniciais.
+            </p>
+            <YoutubeEmbed
+              video={ONBOARDING_INSTRUCTIONS_VIDEO_ID}
+              title="Vídeo resumido do Conora"
+            />
           </section>
 
           <section id="comecar" className={`${styles.section} ${help.group}`}>
@@ -309,6 +338,7 @@ export function HelpPage() {
                 {visibleTutorials.map((item) => (
                   <li key={item.slug}>
                     <Link to={`/ajuda/video/${item.slug}`} className={help.tutorialCard}>
+                      <span className={help.tutorialCardLabel}>Assistir ao vídeo</span>
                       <span className={help.tutorialCardTitle}>{item.title}</span>
                       <span className={help.tutorialCardBody}>{item.blurb}</span>
                     </Link>

@@ -188,6 +188,10 @@ try {
   ])
   run('frontend-unit', process.execPath, [path.join(root, 'node_modules', 'vitest', 'vitest.mjs'), 'run'])
   const accessToken = signToken(jwtKey, userId())
+  // Voice regression against the running local API (navigate, numbers, help how-to, close-month).
+  run('voice-smoke', process.execPath, [path.join(root, 'scripts', 'voice-smoke.mjs')], {
+    VOICE_SMOKE_TOKEN: accessToken,
+  })
   const baselineDir = path.join(root, 'e2e', 'guard-rail', 'baselines')
   const hasBaseline = existsSync(baselineDir)
     && readdirSync(baselineDir, { recursive: true }).some((name) => String(name).endsWith('.png'))

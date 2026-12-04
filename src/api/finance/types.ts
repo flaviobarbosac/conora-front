@@ -543,6 +543,10 @@ export type FamilyProfile = {
   monthCloseDay: number
   includeAbsoluteValuesInRetrospective: boolean
   voiceEntryConfirm: boolean
+  /** Ian/Clara voice (mic + conversation). Treat missing as false. */
+  voiceEnabled?: boolean
+  /** meta | google | youtube | organic | unknown — set once from install referrer / UTM */
+  acquisitionChannel?: string | null
   hasAppleLogin?: boolean
   budgetAlertPercent?: number
   photoEvolutionEnabled?: boolean
@@ -583,6 +587,7 @@ export type UserPreferencesInput = {
   monthCloseDay: number
   includeAbsoluteValuesInRetrospective: boolean
   voiceEntryConfirm?: boolean
+  voiceEnabled?: boolean
   budgetAlertPercent?: number
   photoEvolutionEnabled?: boolean
   homeJourneyTimelineEnabled?: boolean
@@ -756,8 +761,11 @@ export type VoiceEntryDraft = {
 export type VoiceCommand = {
   intent: VoiceIntent
   route: string | null
+  /** create-entry, create-budget, close-month, repeat-entry, undo-entry, invite-family, exit-app, ... */
   action: string | null
   entry: VoiceEntryDraft | null
+  email?: string | null
+  competenceYm?: string | null
   reply: string
 }
 
@@ -1108,6 +1116,8 @@ export type ConsoleUserAccess = {
   municipio: string | null
   uf: string | null
   accessGroup?: 'trial' | 'subscribed' | 'granted' | 'expired' | 'lapsed' | 'blocked'
+  /** meta | google | youtube | organic | unknown */
+  acquisitionChannel?: string | null
 }
 
 export type LiveBroadcastTemplate = 'convite' | 'confirmacao' | 'lembrete' | 'agora'

@@ -1,5 +1,4 @@
 import type { KeyboardEvent } from 'react'
-import { VOICE_LAUNCH_ENABLED } from '../lib/voiceLaunch'
 import { Icon } from './ui/Icon'
 import pageStyles from '../pages/pageStyles'
 import homeStyles from '../pages/home/home.module.css'
@@ -9,7 +8,7 @@ const styles = { ...pageStyles, ...homeStyles }
 
 type Props = {
   listening?: boolean
-  /** Same control as Settings → confirmar lançamento por voz (only when product mic exists). */
+  /** Settings → Ritmo → Voz no Conora (`isVoiceMicActive(profile.voiceEnabled)`). */
   voiceEnabled?: boolean
   onScan: () => void
   onVoice: () => void
@@ -72,7 +71,7 @@ function onActivate(e: KeyboardEvent, fn: () => void) {
 }
 
 export function HomeLaunchO({ listening = false, voiceEnabled = false, onScan, onVoice, onManual }: Props) {
-  const showVoice = VOICE_LAUNCH_ENABLED && voiceEnabled
+  const showVoice = voiceEnabled
   const arcs = showVoice ? ARCS_WITH_VOICE : ARCS_NO_VOICE
   const scanMid = arcMid(arcs.scan.a0, arcs.scan.a1)
   const voiceMid = arcMid(arcs.voice.a0, arcs.voice.a1)

@@ -7,6 +7,14 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.120',
+    date: '04/12/2026',
+    items: [
+      'A leitura de fotos de recibos e comprovantes ficou mais confiável: fotos grandes, do iPhone (HEIC) e em PDF são lidas e o lançamento sai com fornecedor, CNPJ, valor e data.',
+      'Se a leitura não for possível naquele momento, o Conora avisa com clareza em vez de pedir outra foto.',
+    ],
+  },
+  {
     version: '26.119',
     date: '02/12/2026',
     items: [

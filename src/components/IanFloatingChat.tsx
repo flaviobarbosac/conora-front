@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { aiApi, familyApi, type VoiceTurn } from '../api/finance'
-import { errorMessage, currentCompetence, dateToApi, formatDate, formatMoney } from '../lib/format'
+import { aiApi, entriesApi, familyApi, monthsApi, type VoiceCommand, type VoiceEntryDraft, type VoiceTurn } from '../api/finance'
+import { useAuth } from '../auth/AuthProvider'
+import { errorMessage, currentCompetence, dateToApi, formatCompetence, formatDate, formatMoney } from '../lib/format'
+import { isIosApp, isNativeApp } from '../lib/platform'
 import {
   IAN_MATURITY_CHANGED,
   IAN_VOICE_CHANGED,
@@ -32,7 +34,8 @@ import {
 import { isVoiceRoute } from '../lib/voiceRoutes'
 import { beginVoiceSession, clearVoiceDraft, clearVoiceFill, isCancelPhrase, publishVoiceFill, setVoiceDraft, speechRecognitionAvailable, type VoiceSessionHandle } from '../lib/voiceDraft'
 import { startVoiceVisualizer } from '../lib/voiceVisualizer'
-import { VOICE_LAUNCH_ENABLED } from '../lib/voiceLaunch'
+import { isVoiceMicActive, stripWakeName } from '../lib/voiceLaunch'
+import { loadPendingVoiceAction, savePendingVoiceAction, type PendingVoiceAction } from '../lib/voicePending'
 import { VoiceOscillator } from './VoiceOscillator'
 import styles from './IanFloatingChat.module.css'
 
@@ -116,116 +119,41 @@ function matchCategoryOption(spoken: string, names: string[]): string | null {
   return partial.length === 1 ? partial[0] : null
 }
 
-/** Same product gate as home mic + Settings voice section. */
-const IAN_MIC_ENABLED = VOICE_LAUNCH_ENABLED
+const WAKE_IDLE_MS = 10_000
 
-/**
- * Portrait + "Personagem" face picker on home (header stays compact portrait only).
- * Mic / listen stays off — full voice session lives in IanFloatingChatDisabled for a later revive.
- */
-export function IanFloatingChat() {
-  const { pathname } = useLocation()
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const [, setMaturityTick] = useState(0)
-  const [choosing, setChoosing] = useState(false)
-  const [voiceId, setVoiceId] = useState<IanVoiceId>(() => getIanVoice().id)
+type LastVoiceEntry = { id: string; draft: VoiceEntryDraft }
 
-  useEffect(() => {
-    setAnchor(document.getElementById('conora-voice-center') ?? document.getElementById('conora-voice-header'))
-    setChoosing(false)
-  }, [pathname])
-
-  useEffect(() => {
-    const onMaturity = () => setMaturityTick((n) => n + 1)
-    window.addEventListener(IAN_MATURITY_CHANGED, onMaturity)
-    return () => window.removeEventListener(IAN_MATURITY_CHANGED, onMaturity)
-  }, [])
-
-  useEffect(() => {
-    function onVoice() {
-      setVoiceId(getIanVoice().id)
-    }
-    window.addEventListener(IAN_VOICE_CHANGED, onVoice)
-    return () => window.removeEventListener(IAN_VOICE_CHANGED, onVoice)
-  }, [])
-
-  if (!anchor) {
-    return null
-  }
-
-  const age = getIanAge()
-  const companion = IAN_VOICES.find((voice) => voice.id === voiceId)?.label ?? 'Ian'
-  const compact = anchor.id === 'conora-voice-header'
-
-  function selectVoice(next: IanVoiceId) {
-    setChoosing(false)
-    if (next === voiceId) {
-      return
-    }
-    setVoiceId(next)
-    setIanVoice(next)
-  }
-
-  return createPortal(
-    <div className={`${styles.dock}${compact ? ` ${styles.dockCompact}` : ''}`}>
-      {!compact ? (
-        <>
-          <button
-            type="button"
-            className={styles.voiceChoose}
-            aria-label="Escolher personagem"
-            aria-expanded={choosing}
-            onClick={() => setChoosing((open) => !open)}
-          >
-            Personagem
-          </button>
-          {choosing ? (
-            <div className={styles.bar} role="group" aria-label="Escolher Ian ou Clara">
-              <button
-                type="button"
-                className={voiceId === 'ian' ? styles.pickOn : styles.pick}
-                aria-label="Ian"
-                aria-pressed={voiceId === 'ian'}
-                onClick={() => selectVoice('ian')}
-              >
-                <img className={styles.agentFace} src={ianPortrait('ian')} alt="" />
-              </button>
-              <button
-                type="button"
-                className={voiceId === 'clara' ? styles.pickOn : styles.pick}
-                aria-label="Clara"
-                aria-pressed={voiceId === 'clara'}
-                onClick={() => selectVoice('clara')}
-              >
-                <img className={styles.agentFace} src={ianPortrait('clara')} alt="" />
-              </button>
-            </div>
-          ) : null}
-        </>
-      ) : null}
-      <div
-        className={styles.agent}
-        role="img"
-        aria-label={
-          age === null ? companion : `${companion} · ${age === 0 ? 'bebê' : `${age} anos`}`
-        }
-      >
-        <img className={styles.agentFace} src={ianPortrait(voiceId)} alt="" />
-      </div>
-    </div>,
-    anchor,
-  )
+/** Spoken e-mail ("fulano arroba gmail ponto com") to a plain address, or null. */
+function spokenEmail(text: string): string | null {
+  const joined = foldPhrase(text)
+    .replace(/\s+arroba\s+/g, '@')
+    .replace(/\s+ponto\s+/g, '.')
+    .replace(/\s+/g, '')
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(joined) ? joined : null
 }
 
-/** Full voice session UI — kept for a later revive (exported so the body stays reachable). */
-export function IanFloatingChatDisabled() {
+/**
+ * Ian / Clara. Portrait always; with `voiceEnabled` on the profile it is the full mic session:
+ * wake name ("Ian" / "Clara") or a touch opens one phrase, questions keep the turn open.
+ */
+export function IanFloatingChat() {
   const navigate = useNavigate()
+  const { logout } = useAuth()
   const { pathname } = useLocation()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const [voiceEnabled, setVoiceEnabled] = useState(false)
   const [active, setActive] = useState(false)
   const [choosing, setChoosing] = useState(false)
   const [voiceId, setVoiceId] = useState<IanVoiceId>(() => getIanVoice().id)
+  const voiceIdRef = useRef<IanVoiceId>(voiceId)
+  voiceIdRef.current = voiceId
   const [, setMaturityTick] = useState(0)
+  const touchOpenedRef = useRef(false)
+  const actionRef = useRef<PendingVoiceAction | null>(null)
+  const lastVoiceEntryRef = useRef<LastVoiceEntry | null>(null)
+  const onPhraseRef = useRef<(phrase: string) => void>(() => undefined)
+  const voiceEnabledRef = useRef(false)
+  voiceEnabledRef.current = voiceEnabled
   const [modStatus, setModStatus] = useState<'Lendo dados' | 'registrando' | 'aguarde' | null>(null)
   const [categoryOptions, setCategoryOptions] = useState<string[]>([])
   const [categoryChoice, setCategoryChoice] = useState<string | null>(null)
@@ -253,6 +181,8 @@ export function IanFloatingChatDisabled() {
   const activeRef = useRef(false)
   const micOnRef = useRef(false)
   const openListeningRef = useRef<() => void>(() => undefined)
+  /** Set by the `conora:voice-phrase` test hook so automation works without SpeechRecognition. */
+  const testHookRef = useRef(false)
   const speechOk = speechRecognitionAvailable()
   const spokenNameRef = useRef('')
 
@@ -262,17 +192,51 @@ export function IanFloatingChatDisabled() {
         spokenNameRef.current = user.firstName?.trim() || ''
       })
       .catch(() => undefined)
-    void familyApi.profile()
-      .then((profile) => {
-        confirmRef.current = profile.voiceEntryConfirm !== false
-      })
-      .catch(() => undefined)
+    let alive = true
+    const loadProfile = () => {
+      void familyApi.profile()
+        .then((profile) => {
+          if (!alive) {
+            return
+          }
+          confirmRef.current = profile.voiceEntryConfirm !== false
+          const micActive = isVoiceMicActive(profile.voiceEnabled)
+          setVoiceEnabled(micActive)
+          if (!micActive) {
+            setPendingAction(null)
+          } else if (!actionRef.current) {
+            // A confirm asked before a mic failure / reload is still waiting for its answer.
+            actionRef.current = loadPendingVoiceAction()
+          }
+        })
+        .catch(() => undefined)
+    }
+    loadProfile()
+    window.addEventListener('conora:profile-changed', loadProfile)
+    return () => {
+      alive = false
+      window.removeEventListener('conora:profile-changed', loadProfile)
+    }
   }, [])
+
+  useEffect(() => {
+    if (!voiceEnabled && activeRef.current) {
+      stopSession()
+    }
+  }, [voiceEnabled])
 
   useEffect(() => {
     const refresh = () => setMaturityTick((tick) => tick + 1)
     window.addEventListener(IAN_MATURITY_CHANGED, refresh)
     return () => window.removeEventListener(IAN_MATURITY_CHANGED, refresh)
+  }, [])
+
+  useEffect(() => {
+    function onVoice() {
+      setVoiceId(getIanVoice().id)
+    }
+    window.addEventListener(IAN_VOICE_CHANGED, onVoice)
+    return () => window.removeEventListener(IAN_VOICE_CHANGED, onVoice)
   }, [])
 
   function withName(text: string): string {
@@ -286,6 +250,7 @@ export function IanFloatingChatDisabled() {
 
   useEffect(() => {
     setAnchor(document.getElementById('conora-voice-center') ?? document.getElementById('conora-voice-header'))
+    setChoosing(false)
   }, [pathname])
 
   useEffect(() => {
@@ -326,6 +291,25 @@ export function IanFloatingChatDisabled() {
     return () => window.removeEventListener('conora:open-voice', open)
   }, [])
 
+  // Test hook (localhost UI automation): feeds a phrase through the same path as the mic.
+  useEffect(() => {
+    const onTestPhrase = (event: Event) => {
+      const text = (event as CustomEvent<{ text?: string }>).detail?.text?.trim()
+      if (!text || !voiceEnabledRef.current) {
+        return
+      }
+      testHookRef.current = true
+      openListeningRef.current()
+      if (!activeRef.current) {
+        return
+      }
+      touchOpenedRef.current = true
+      onPhraseRef.current(text)
+    }
+    window.addEventListener('conora:voice-phrase', onTestPhrase)
+    return () => window.removeEventListener('conora:voice-phrase', onTestPhrase)
+  }, [])
+
   useEffect(() => {
     return () => {
       if (idleTimer.current) {
@@ -337,6 +321,12 @@ export function IanFloatingChatDisabled() {
       stopSpeaking()
     }
   }, [])
+
+  /** Sets or clears the pending confirm and mirrors it to sessionStorage (survives a mic failure). */
+  function setPendingAction(action: PendingVoiceAction | null) {
+    actionRef.current = action
+    savePendingVoiceAction(action)
+  }
 
   function stopVisualizerNow() {
     stopVisualizer.current?.()
@@ -350,18 +340,39 @@ export function IanFloatingChatDisabled() {
     }
   }
 
+  /** True while a question is open: review, entry slots, follow-up, category pick or action confirm. */
+  function awaitingAnswer(): boolean {
+    return Boolean(
+      reviewRef.current
+      || pendingRef.current
+      || followUpRef.current
+      || actionRef.current
+      || categoryOptionsRef.current.length > 0,
+    )
+  }
+
   function armIdle() {
     clearIdle()
     if (!activeRef.current || !micOnRef.current) {
       return
     }
+    // Waiting for the name: stay open silently until the user closes the session.
+    if (!awaitingAnswer() && !touchOpenedRef.current) {
+      return
+    }
     idleTimer.current = window.setTimeout(() => {
       void onIdle()
-    }, 10_000)
+    }, WAKE_IDLE_MS)
   }
 
   async function onIdle() {
     if (!activeRef.current || !micOnRef.current || reviewRef.current) {
+      return
+    }
+    if (!awaitingAnswer()) {
+      // Touch window lapsed without a phrase: back to waiting for the name.
+      touchOpenedRef.current = false
+      setModStatusRef.current(null)
       return
     }
     if (idleAsked.current) {
@@ -409,6 +420,9 @@ export function IanFloatingChatDisabled() {
     clearCategoryPick()
     pendingRef.current = null
     reviewRef.current = null
+    // × button, goodbye, voice turned off: the pending confirm is dropped for good.
+    setPendingAction(null)
+    touchOpenedRef.current = false
     setReview(null)
     followUpRef.current = false
     idleAsked.current = false
@@ -422,13 +436,37 @@ export function IanFloatingChatDisabled() {
     stopSpeaking()
   }
 
+  /** Conversation over: keep the mic open, but the next phrase needs the companion name again. */
+  function backToWake() {
+    touchOpenedRef.current = false
+    followUpRef.current = false
+    idleAsked.current = false
+    setPendingAction(null)
+    historyRef.current = []
+    clearIdle()
+  }
+
   function ensureSession() {
     if (sessionRef.current) {
       return
     }
+    // Without SpeechRecognition (common in automation): silent handle so confirms survive.
+    if (!speechRecognitionAvailable()) {
+      sessionRef.current = {
+        pause() {},
+        resume() {},
+        cancel() {
+          sessionRef.current = null
+        },
+        armBarge() {},
+      }
+      return
+    }
     sessionRef.current = beginVoiceSession({
       onActivity: () => {
-        setModStatusRef.current('Lendo dados')
+        if (awaitingAnswer() || touchOpenedRef.current) {
+          setModStatusRef.current('Lendo dados')
+        }
         armIdle()
       },
       onBarge: () => {
@@ -436,37 +474,64 @@ export function IanFloatingChatDisabled() {
         stopSpeaking()
         setModStatusRef.current('Lendo dados')
       },
-      onPhrase: (phrase) => {
-        clearIdle()
-        idleAsked.current = false
-        const turn = ++turnGen.current
-        sessionRef.current?.pause()
-        void (async () => {
-          try {
-            await handleUtterance(phrase)
-          } catch (caught: unknown) {
-            await say(errorMessage(caught))
-          } finally {
-            if (turn === turnGen.current && activeRef.current && micOnRef.current) {
-              setModStatusRef.current(null)
-              sessionRef.current?.resume()
-              armIdle()
-            }
-          }
-        })()
-      },
+      onPhrase: (phrase) => onPhraseRef.current(phrase),
       onError: (message) => {
-        stopSession()
+        // Drop the broken mic handle; keep pending confirms / wake for retry or test hook.
+        sessionRef.current?.cancel()
+        sessionRef.current = null
+        micOnRef.current = false
+        stopVisualizerNow()
         void speakPt(message)
       },
     })
   }
 
+  /** Wake-name gate, then the normal turn. Always called through onPhraseRef so state is fresh. */
+  function onPhrase(raw: string) {
+    let phrase = raw
+    if (!awaitingAnswer()) {
+      const stripped = stripWakeName(raw, voiceIdRef.current)
+      if (stripped === null && !touchOpenedRef.current) {
+        // Ambient phrase, not for us: keep listening for the name.
+        setModStatusRef.current(null)
+        sessionRef.current?.resume()
+        return
+      }
+      phrase = stripped ?? raw
+    }
+    // The touch window is used up by this phrase; handlers reopen it when they expect one without the name.
+    touchOpenedRef.current = false
+    clearIdle()
+    idleAsked.current = false
+    const turn = ++turnGen.current
+    sessionRef.current?.pause()
+    void (async () => {
+      try {
+        if (!phrase.trim()) {
+          // Only the name was said: one phrase without the name.
+          touchOpenedRef.current = true
+          await say('Pode falar.')
+        } else {
+          await handleUtterance(phrase)
+        }
+      } catch (caught: unknown) {
+        await say(errorMessage(caught))
+      } finally {
+        if (turn === turnGen.current && activeRef.current && micOnRef.current) {
+          setModStatusRef.current(null)
+          sessionRef.current?.resume()
+          armIdle()
+        }
+      }
+    })()
+  }
+  onPhraseRef.current = onPhrase
+
   function startMic() {
-    if (!IAN_MIC_ENABLED) {
+    if (!voiceEnabledRef.current) {
       return
     }
-    if (!speechOk) {
+    if (!speechOk && !testHookRef.current) {
       void speakPt('Este navegador não liberou o microfone.')
       return
     }
@@ -563,6 +628,7 @@ export function IanFloatingChatDisabled() {
       monthCloseDay: profile.monthCloseDay,
       includeAbsoluteValuesInRetrospective: profile.includeAbsoluteValuesInRetrospective,
       voiceEntryConfirm: enabled,
+      voiceEnabled: profile.voiceEnabled === true,
       budgetAlertPercent: profile.budgetAlertPercent ?? 70,
       photoEvolutionEnabled: profile.photoEvolutionEnabled !== false,
       homeJourneyTimelineEnabled: profile.homeJourneyTimelineEnabled !== false,
@@ -643,7 +709,8 @@ export function IanFloatingChatDisabled() {
 
   async function commitPending(entry: SpokenEntry) {
     const epoch = entryEpoch.current
-    const result = await commitVoiceEntry(toDraft(entry), () => setModStatusRef.current('registrando'))
+    const draft = toDraft(entry)
+    const result = await commitVoiceEntry(draft, () => setModStatusRef.current('registrando'))
     if (epoch !== entryEpoch.current || !activeRef.current) {
       return
     }
@@ -659,7 +726,10 @@ export function IanFloatingChatDisabled() {
       return
     }
     if (result.status === 'saved') {
-    clearVoiceFill()
+      clearVoiceFill()
+      if (draft.kind !== 'budget' && result.id) {
+        lastVoiceEntryRef.current = { id: result.id, draft: { ...draft } }
+      }
       window.dispatchEvent(new CustomEvent('conora:voice-saved', { detail: { id: result.id } }))
       await offerMore('Gravei.')
       return
@@ -677,6 +747,134 @@ export function IanFloatingChatDisabled() {
     idleAsked.current = false
     const text = done.trim()
     await say(text ? `${text} ${question}` : question)
+  }
+
+  async function exitApp(reply: string) {
+    await say(reply || 'Encerrando.')
+    stopSession()
+    if (isNativeApp() && !isIosApp()) {
+      const { App } = await import('@capacitor/app')
+      await App.exitApp()
+      return
+    }
+    await logout()
+    navigate('/login', { replace: true })
+  }
+
+  async function closeMonth(ym: string) {
+    const gaps = await monthsApi.unpaid(ym)
+    if (gaps.length > 0) {
+      navigate(`/mes?competenceYm=${ym}`)
+      await say('Há dívidas sem marcar neste mês. Marque na tela e feche por lá.')
+      return
+    }
+    try {
+      await monthsApi.close(ym, [])
+    } catch (caught: unknown) {
+      navigate(`/mes?competenceYm=${ym}`)
+      await say(`${errorMessage(caught)} Confira na tela do mês.`)
+      return
+    }
+    await offerMore(`Mês de ${formatCompetence(ym)} fechado.`)
+  }
+
+  async function repeatEntry() {
+    const last = lastVoiceEntryRef.current
+    if (!last) {
+      await say('Não há lançamento recente por voz.')
+      return
+    }
+    const result = await commitVoiceEntry({ ...last.draft }, () => setModStatusRef.current('registrando'))
+    if (result.status === 'saved') {
+      lastVoiceEntryRef.current = { id: result.id, draft: last.draft }
+      window.dispatchEvent(new CustomEvent('conora:voice-saved', { detail: { id: result.id } }))
+      await offerMore('Repeti o lançamento.')
+      return
+    }
+    await say(result.status === 'needs-form' ? 'Não consegui repetir: falta a conta bancária.' : result.message)
+  }
+
+  async function undoEntry() {
+    const last = lastVoiceEntryRef.current
+    if (!last) {
+      await say('Não há lançamento por voz para desfazer.')
+      return
+    }
+    setModStatusRef.current('registrando')
+    await entriesApi.remove(last.id)
+    lastVoiceEntryRef.current = null
+    window.dispatchEvent(new CustomEvent('conora:voice-saved', { detail: { id: last.id } }))
+    await offerMore('Desfiz o último lançamento por voz.')
+  }
+
+  /** Runs the new voice actions. Returns false when the action is an entry/budget (handled by the caller). */
+  async function runVoiceAction(command: VoiceCommand, reply: string): Promise<boolean> {
+    switch (command.action) {
+      case 'exit-app':
+        await exitApp(reply)
+        return true
+      case 'close-month': {
+        const ym = command.competenceYm?.trim() || currentCompetence()
+        setPendingAction({ kind: 'close-month', ym })
+        await say(reply || `Fechar o mês de ${formatCompetence(ym)}? Confirma?`)
+        return true
+      }
+      case 'repeat-entry':
+        await repeatEntry()
+        return true
+      case 'undo-entry':
+        await undoEntry()
+        return true
+      case 'invite-family': {
+        const email = command.email?.trim()
+        if (email) {
+          setPendingAction({ kind: 'invite-family', email })
+          await say(`Convidar ${email} para a família. Confirma?`)
+        } else {
+          setPendingAction({ kind: 'invite-email' })
+          await say(reply || 'Qual o e-mail da pessoa que você quer convidar?')
+        }
+        return true
+      }
+      default:
+        return false
+    }
+  }
+
+  /** Answer to a pending confirm / e-mail question from runVoiceAction. */
+  async function answerAction(spoken: string) {
+    const action = actionRef.current
+    if (!action) {
+      return
+    }
+    if (isNoPhrase(spoken) || isCancelPhrase(spoken)) {
+      setPendingAction(null)
+      await say('Certo, não vou fazer isso.')
+      backToWake()
+      return
+    }
+    if (action.kind === 'invite-email') {
+      const email = spokenEmail(spoken)
+      if (!email) {
+        await say('Não entendi o e-mail. Fale de novo ou diga cancelar.')
+        return
+      }
+      setPendingAction({ kind: 'invite-family', email })
+      await say(`Convidar ${email} para a família. Confirma?`)
+      return
+    }
+    if (!isYesPhrase(spoken)) {
+      await say('Diga sim para confirmar ou não para cancelar.')
+      return
+    }
+    // Confirmed: clear before running so success or failure never leaves a stale confirm behind.
+    setPendingAction(null)
+    if (action.kind === 'close-month') {
+      await closeMonth(action.ym)
+      return
+    }
+    await familyApi.invite(action.email)
+    await offerMore(`Convite enviado para ${action.email}.`)
   }
 
   async function handleUtterance(text: string) {
@@ -703,7 +901,7 @@ export function IanFloatingChatDisabled() {
         setReview(null)
         dropEntry()
         await say('Lançamento cancelado.')
-        stopSession()
+        backToWake()
         return
       }
       if (/^corrig/.test(folded)) {
@@ -721,15 +919,21 @@ export function IanFloatingChatDisabled() {
       return
     }
 
+    if (actionRef.current) {
+      await answerAction(spoken)
+      return
+    }
+
     if (followUpRef.current) {
       followUpRef.current = false
       idleAsked.current = false
       if (isDonePhrase(spoken)) {
         await say('Certo.')
-        stopSession()
+        backToWake()
         return
       }
       if (isYesPhrase(spoken)) {
+        touchOpenedRef.current = true
         await say('Pode falar.')
         return
       }
@@ -756,7 +960,7 @@ export function IanFloatingChatDisabled() {
     if (isCancelPhrase(spoken)) {
       dropEntry()
       await say('Lançamento cancelado.')
-      stopSession()
+      backToWake()
       return
     }
     if (pendingRef.current && !looksLikeNavigation(spoken)) {
@@ -775,7 +979,7 @@ export function IanFloatingChatDisabled() {
     }
     pendingRef.current = null
 
-    const command = await aiApi.voice(spoken, currentCompetence(), prior)
+    const command = await aiApi.voice(spoken, currentCompetence(), prior, voiceIdRef.current)
     if (!activeRef.current) {
       return
     }
@@ -785,9 +989,20 @@ export function IanFloatingChatDisabled() {
       stopSession()
       return
     }
+    if (command.intent === 'action' && command.action && await runVoiceAction(command, reply)) {
+      return
+    }
     if (command.intent === 'navigate' && isVoiceRoute(command.route)) {
       navigate(command.route)
       await offerMore(command.reply || 'Abrindo a tela.')
+      return
+    }
+    if (command.intent === 'ask' && isVoiceRoute(command.route)) {
+      navigate(command.route)
+    }
+    if (foldPhrase(reply).includes('so posso ajudar com a sua conta')) {
+      // Off-topic / scope reply: answer only, no follow-up question.
+      await say(reply)
       return
     }
     if (command.intent === 'action' && command.action === 'create-budget' && command.entry) {
@@ -822,11 +1037,17 @@ export function IanFloatingChatDisabled() {
     })
   }
 
+  /** Touch / open-voice event: listens for one phrase that does not need the name. */
   function openListening() {
-    if (!IAN_MIC_ENABLED) {
+    if (!voiceEnabledRef.current) {
       return
     }
+    touchOpenedRef.current = true
     if (activeRef.current && micOnRef.current) {
+      stopSpeaking()
+      setModStatusRef.current(null)
+      sessionRef.current?.resume()
+      armIdle()
       return
     }
     activeRef.current = true
@@ -858,21 +1079,25 @@ export function IanFloatingChatDisabled() {
   }
 
   const compact = anchor.id === 'conora-voice-header'
+  const age = getIanAge()
+  const companion = IAN_VOICES.find((voice) => voice.id === voiceId)?.label ?? 'Ian'
 
   return (
     <>
     {createPortal(
     <div className={`${active ? styles.dockOpen : styles.dock}${compact ? ` ${styles.dockCompact}` : ''}`}>
-      <button
-        type="button"
-        className={styles.voiceChoose}
-        aria-label="Escolher personagem"
-        aria-expanded={choosing}
-        onClick={() => setChoosing((open) => !open)}
-      >
-        Personagem
-      </button>
-      {choosing ? (
+      {!compact ? (
+        <button
+          type="button"
+          className={styles.voiceChoose}
+          aria-label="Escolher personagem"
+          aria-expanded={choosing}
+          onClick={() => setChoosing((open) => !open)}
+        >
+          Personagem
+        </button>
+      ) : null}
+      {!compact && choosing ? (
         <div className={styles.bar} role="group" aria-label="Escolher Ian ou Clara">
           <button
             type="button"
@@ -899,39 +1124,31 @@ export function IanFloatingChatDisabled() {
           ×
         </button>
       ) : null}
-      <button
-        type="button"
-        className={active ? styles.agentOn : styles.agent}
-        aria-label={IAN_MIC_ENABLED ? 'Falar com o Ian' : 'Modo de voz do Ian indisponível'}
-        aria-pressed={active}
-        aria-disabled={!IAN_MIC_ENABLED}
-        disabled={!IAN_MIC_ENABLED}
-        title={IAN_MIC_ENABLED ? undefined : 'Modo de voz do Ian indisponível'}
-        onClick={(event) => {
-          if (!IAN_MIC_ENABLED) {
-            return
-          }
-          if (compact || event.detail === 0) {
-            openListening()
-          }
-        }}
-        onDoubleClick={() => {
-          if (!IAN_MIC_ENABLED) {
-            return
-          }
-          if (!compact) {
-            openListening()
-          }
-        }}
-      >
-        <img className={styles.agentFace} src={ianPortrait(voiceId)} alt="" />
-        {active ? (
-          <span className={styles.agentMod}>
-            {modStatus ? <span className={styles.modStatus}>{modStatus}</span> : null}
-            <VoiceOscillator levelsRef={levelsRef} compact tone="cursor" />
-          </span>
-        ) : null}
-      </button>
+      {voiceEnabled ? (
+        <button
+          type="button"
+          className={active ? styles.agentOn : styles.agent}
+          aria-label={`Falar com ${companion}`}
+          aria-pressed={active}
+          onClick={openListening}
+        >
+          <img className={styles.agentFace} src={ianPortrait(voiceId)} alt="" />
+          {active ? (
+            <span className={styles.agentMod}>
+              {modStatus ? <span className={styles.modStatus}>{modStatus}</span> : null}
+              <VoiceOscillator levelsRef={levelsRef} compact tone="cursor" />
+            </span>
+          ) : null}
+        </button>
+      ) : (
+        <div
+          className={styles.agent}
+          role="img"
+          aria-label={age === null ? companion : `${companion} · ${age === 0 ? 'bebê' : `${age} anos`}`}
+        >
+          <img className={styles.agentFace} src={ianPortrait(voiceId)} alt="" />
+        </div>
+      )}
     </div>,
     anchor,
     )}
