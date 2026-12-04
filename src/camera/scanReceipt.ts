@@ -1,6 +1,7 @@
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera'
 import { resetMobileViewport } from '../lib/resetMobileViewport'
-import { setPendingShare, type PendingShare } from '../share/pendingShare'
+import { RECEIPT_MAX_EDGE } from '../lib/receiptImage'
+import { lightenPendingShare, setPendingShare, type PendingShare } from '../share/pendingShare'
 
 export type ScanReceiptLabels = {
   header?: string
@@ -11,7 +12,11 @@ export type ScanReceiptLabels = {
 export async function scanReceipt(labels?: ScanReceiptLabels): Promise<PendingShare> {
   try {
     const photo = await Camera.getPhoto({
-      quality: 80,
+      quality: 90,
+      // Enough pixels for small print without a multi-megabyte photo; upright whatever way the phone was held.
+      width: RECEIPT_MAX_EDGE,
+      height: RECEIPT_MAX_EDGE,
+      correctOrientation: true,
       resultType: CameraResultType.DataUrl,
       source: CameraSource.Prompt,
       promptLabelHeader: labels?.header ?? 'Escanear foto',
@@ -21,12 +26,12 @@ export async function scanReceipt(labels?: ScanReceiptLabels): Promise<PendingSh
     if (!photo.dataUrl) {
       throw new Error('Nenhuma imagem selecionada.')
     }
-    const mime = photo.format === 'png' ? 'image/png' : 'image/jpeg'
-    const share: PendingShare = {
+    const mime = photo.format === 'png' ? 'image/png' : photo.format === 'heic' ? 'image/heic' : 'image/jpeg'
+    const share = await lightenPendingShare({
       fileName: `recibo.${photo.format || 'jpg'}`,
       mimeType: mime,
       dataUrl: photo.dataUrl,
-    }
+    })
     setPendingShare(share)
     return share
   } finally {
