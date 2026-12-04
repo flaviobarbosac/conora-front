@@ -7,6 +7,13 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.122',
+    date: '04/12/2026',
+    items: [
+      'Na Central de ajuda, saíram as mensagens de gráfico de pizza, limite de cartão, conta de destino, Insert e o toque no meio do Raio-X. O vídeo de visão geral deixa claro que o lançamento é por foto ou no lápis.',
+    ],
+  },
+  {
     version: '26.121',
     date: '04/12/2026',
     items: [
