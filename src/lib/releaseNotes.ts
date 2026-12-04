@@ -7,6 +7,13 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.121',
+    date: '04/12/2026',
+    items: [
+      'Ao fotografar um comprovante, o lançamento espera a leitura. Fornecedor, valor e data entram quando a foto volta, em vez do nome do arquivo e da data de hoje.',
+    ],
+  },
+  {
     version: '26.120',
     date: '04/12/2026',
     items: [
