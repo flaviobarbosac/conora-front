@@ -7,6 +7,16 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.123',
+    date: '05/12/2026',
+    items: [
+      'No Início, ao falar com o Ian ou a Clara, em Ouvir dá para escolher Desligado, Ao tocar ou Sempre. Em Responder, Falando ou Por escrito.',
+      'No celular, ao fechar o mês dentro do orçamento ou ao confirmar a assinatura, o Conora pode pedir uma avaliação na loja.',
+      'No iPhone, o Conora aparece em português.',
+      'No Plano, saíram as menções a cartão de crédito e a frase das quatro categorias grátis.',
+    ],
+  },
+  {
     version: '26.122',
     date: '04/12/2026',
     items: [

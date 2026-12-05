@@ -36,6 +36,16 @@ import { beginVoiceSession, clearVoiceDraft, clearVoiceFill, isCancelPhrase, pub
 import { startVoiceVisualizer } from '../lib/voiceVisualizer'
 import { isVoiceMicActive, stripWakeName } from '../lib/voiceLaunch'
 import { loadPendingVoiceAction, savePendingVoiceAction, type PendingVoiceAction } from '../lib/voicePending'
+import {
+  COMPANION_LISTEN_MODES,
+  WAKE_MODE_IDLE_MS,
+  afterConversation,
+  canCompanionListen,
+  parseCompanionControl,
+  setCompanionMuted,
+  setListenMode,
+} from '../lib/companionPrefs'
+import { useCompanionPrefs } from '../hooks/useCompanionPrefs'
 import { VoiceOscillator } from './VoiceOscillator'
 import styles from './IanFloatingChat.module.css'
 
@@ -132,9 +142,15 @@ function spokenEmail(text: string): string | null {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(joined) ? joined : null
 }
 
+/** Caption on screen long enough to read: about 60 ms per character, 4 to 15 seconds. */
+function captionMs(text: string): number {
+  return Math.min(15_000, Math.max(4_000, text.length * 60))
+}
+
 /**
- * Ian / Clara. Portrait always; with `voiceEnabled` on the profile it is the full mic session:
- * wake name ("Ian" / "Clara") or a touch opens one phrase, questions keep the turn open.
+ * Ian / Clara. Portrait always; with `voiceEnabled` on the profile it is the full mic session,
+ * narrowed on this device by the listen mode (off, tap, wake) and the mute switch.
+ * A touch opens one conversation; in wake mode the name ("Ian" / "Clara") also opens one.
  */
 export function IanFloatingChat() {
   const navigate = useNavigate()
@@ -142,6 +158,17 @@ export function IanFloatingChat() {
   const { pathname } = useLocation()
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [voiceEnabled, setVoiceEnabled] = useState(false)
+  const { listenMode, muted } = useCompanionPrefs()
+  const listenModeRef = useRef(listenMode)
+  listenModeRef.current = listenMode
+  const mutedRef = useRef(muted)
+  mutedRef.current = muted
+  const listenAllowed = canCompanionListen(voiceEnabled, listenMode)
+  const listenAllowedRef = useRef(listenAllowed)
+  listenAllowedRef.current = listenAllowed
+  const [caption, setCaption] = useState<string | null>(null)
+  const captionTimer = useRef<number | null>(null)
+  const wakeTimer = useRef<number | null>(null)
   const [active, setActive] = useState(false)
   const [choosing, setChoosing] = useState(false)
   const [voiceId, setVoiceId] = useState<IanVoiceId>(() => getIanVoice().id)
@@ -152,13 +179,13 @@ export function IanFloatingChat() {
   const actionRef = useRef<PendingVoiceAction | null>(null)
   const lastVoiceEntryRef = useRef<LastVoiceEntry | null>(null)
   const onPhraseRef = useRef<(phrase: string) => void>(() => undefined)
-  const voiceEnabledRef = useRef(false)
-  voiceEnabledRef.current = voiceEnabled
   const [modStatus, setModStatus] = useState<'Lendo dados' | 'registrando' | 'aguarde' | null>(null)
   const [categoryOptions, setCategoryOptions] = useState<string[]>([])
   const [categoryChoice, setCategoryChoice] = useState<string | null>(null)
   const [categoryBox, setCategoryBox] = useState<{ left: number; top: number } | null>(null)
   const categoryPopRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [menuBox, setMenuBox] = useState<{ left: number; top: number; below: boolean } | null>(null)
   const categoryOptionsRef = useRef<string[]>([])
   const categoryChoiceRef = useRef<string | null>(null)
   const setModStatusRef = useRef(setModStatus)
@@ -220,10 +247,30 @@ export function IanFloatingChat() {
   }, [])
 
   useEffect(() => {
-    if (!voiceEnabled && activeRef.current) {
+    if (!listenAllowed && activeRef.current) {
       stopSession()
     }
-  }, [voiceEnabled])
+  }, [listenAllowed])
+
+  // Leaving the screen (other app, locked phone, closed tab) always releases the mic.
+  useEffect(() => {
+    const release = () => {
+      if (activeRef.current) {
+        stopSession()
+      }
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        release()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('pagehide', release)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('pagehide', release)
+    }
+  }, [])
 
   useEffect(() => {
     const refresh = () => setMaturityTick((tick) => tick + 1)
@@ -285,6 +332,48 @@ export function IanFloatingChat() {
     }
   }, [anchor, categoryOptions])
 
+  // The companion menu lives on the page (the home circle clips its own children): above the
+  // portrait when there is room, otherwise below it. A touch outside closes it.
+  useEffect(() => {
+    // Closed: nothing to place (the menu only renders while choosing).
+    if (!anchor || !choosing) {
+      return
+    }
+    const place = () => {
+      const rect = anchor.getBoundingClientRect()
+      const menu = menuRef.current
+      const halfW = (menu?.offsetWidth ?? 240) / 2
+      const height = menu?.offsetHeight ?? 200
+      const margin = 8
+      const left = Math.min(window.innerWidth - halfW - margin, Math.max(halfW + margin, rect.left + rect.width / 2))
+      const below = rect.top - height - margin < margin
+      const top = below ? rect.bottom + margin : rect.top - margin
+      setMenuBox((current) =>
+        current && current.below === below && Math.abs(current.left - left) < 1 && Math.abs(current.top - top) < 1
+          ? current
+          : { left, top, below },
+      )
+    }
+    const closeOutside = (event: PointerEvent) => {
+      const target = event.target as Node | null
+      if (target && (menuRef.current?.contains(target) || anchor.contains(target))) {
+        return
+      }
+      setChoosing(false)
+    }
+    place()
+    const frame = window.requestAnimationFrame(place)
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    document.addEventListener('pointerdown', closeOutside)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+      document.removeEventListener('pointerdown', closeOutside)
+    }
+  }, [anchor, choosing])
+
   useEffect(() => {
     const open = () => openListeningRef.current()
     window.addEventListener('conora:open-voice', open)
@@ -295,7 +384,7 @@ export function IanFloatingChat() {
   useEffect(() => {
     const onTestPhrase = (event: Event) => {
       const text = (event as CustomEvent<{ text?: string }>).detail?.text?.trim()
-      if (!text || !voiceEnabledRef.current) {
+      if (!text || !listenAllowedRef.current) {
         return
       }
       testHookRef.current = true
@@ -314,6 +403,12 @@ export function IanFloatingChat() {
     return () => {
       if (idleTimer.current) {
         window.clearTimeout(idleTimer.current)
+      }
+      if (wakeTimer.current) {
+        window.clearTimeout(wakeTimer.current)
+      }
+      if (captionTimer.current) {
+        window.clearTimeout(captionTimer.current)
       }
       activeRef.current = false
       sessionRef.current?.cancel()
@@ -340,6 +435,47 @@ export function IanFloatingChat() {
     }
   }
 
+  function clearWakeTimer() {
+    if (wakeTimer.current) {
+      window.clearTimeout(wakeTimer.current)
+      wakeTimer.current = null
+    }
+  }
+
+  /** Wake mode: the mic closes by itself when nobody calls the companion for a while. */
+  function armWakeTimer() {
+    if (wakeTimer.current) {
+      return
+    }
+    wakeTimer.current = window.setTimeout(() => {
+      wakeTimer.current = null
+      if (activeRef.current && !awaitingAnswer() && !touchOpenedRef.current) {
+        stopSession()
+      }
+    }, WAKE_MODE_IDLE_MS)
+  }
+
+  /** Muted reply: shown as text beside the portrait instead of spoken. */
+  function showCaption(text: string) {
+    if (captionTimer.current) {
+      window.clearTimeout(captionTimer.current)
+    }
+    setCaption(text)
+    captionTimer.current = window.setTimeout(() => {
+      captionTimer.current = null
+      setCaption(null)
+    }, captionMs(text))
+  }
+
+  /** Spoken line outside a conversation turn (greeting, mic error), muted-aware. */
+  function voiceOut(text: string, voice?: IanVoiceId): Promise<void> {
+    if (mutedRef.current) {
+      showCaption(text)
+      return Promise.resolve()
+    }
+    return speakPt(text, voice)
+  }
+
   /** True while a question is open: review, entry slots, follow-up, category pick or action confirm. */
   function awaitingAnswer(): boolean {
     return Boolean(
@@ -356,8 +492,13 @@ export function IanFloatingChat() {
     if (!activeRef.current || !micOnRef.current) {
       return
     }
-    // Waiting for the name: stay open silently until the user closes the session.
+    // Waiting for the name (wake mode): open until closed or until the wake timer lapses.
     if (!awaitingAnswer() && !touchOpenedRef.current) {
+      if (afterConversation(listenModeRef.current) === 'wake') {
+        armWakeTimer()
+      } else {
+        stopSession()
+      }
       return
     }
     idleTimer.current = window.setTimeout(() => {
@@ -370,9 +511,14 @@ export function IanFloatingChat() {
       return
     }
     if (!awaitingAnswer()) {
-      // Touch window lapsed without a phrase: back to waiting for the name.
+      // Touch window lapsed without a phrase: tap mode releases the mic, wake mode waits for the name.
       touchOpenedRef.current = false
       setModStatusRef.current(null)
+      if (afterConversation(listenModeRef.current) === 'close') {
+        stopSession()
+      } else {
+        armWakeTimer()
+      }
       return
     }
     if (idleAsked.current) {
@@ -427,6 +573,7 @@ export function IanFloatingChat() {
     followUpRef.current = false
     idleAsked.current = false
     clearIdle()
+    clearWakeTimer()
     historyRef.current = []
     turnGen.current += 1
     sessionRef.current?.cancel()
@@ -436,11 +583,17 @@ export function IanFloatingChat() {
     stopSpeaking()
   }
 
-  /** Conversation over: keep the mic open, but the next phrase needs the companion name again. */
+  /**
+   * Conversation over. The turn's armIdle then releases the mic (tap mode) or waits for the
+   * companion name again (wake mode).
+   */
   function backToWake() {
     touchOpenedRef.current = false
     followUpRef.current = false
     idleAsked.current = false
+    // The interview of an unfinished entry ends with the conversation; the form draft stays.
+    pendingRef.current = null
+    clearCategoryPick()
     setPendingAction(null)
     historyRef.current = []
     clearIdle()
@@ -481,7 +634,7 @@ export function IanFloatingChat() {
         sessionRef.current = null
         micOnRef.current = false
         stopVisualizerNow()
-        void speakPt(message)
+        void voiceOut(message)
       },
     })
   }
@@ -502,6 +655,7 @@ export function IanFloatingChat() {
     // The touch window is used up by this phrase; handlers reopen it when they expect one without the name.
     touchOpenedRef.current = false
     clearIdle()
+    clearWakeTimer()
     idleAsked.current = false
     const turn = ++turnGen.current
     sessionRef.current?.pause()
@@ -528,11 +682,11 @@ export function IanFloatingChat() {
   onPhraseRef.current = onPhrase
 
   function startMic() {
-    if (!voiceEnabledRef.current) {
+    if (!listenAllowedRef.current) {
       return
     }
     if (!speechOk && !testHookRef.current) {
-      void speakPt('Este navegador não liberou o microfone.')
+      void voiceOut('Este navegador não liberou o microfone.')
       return
     }
     stopSpeaking()
@@ -562,6 +716,11 @@ export function IanFloatingChat() {
     const turn = turnGen.current
     const voiced = withName(text)
     remember('assistant', voiced)
+    if (mutedRef.current) {
+      showCaption(voiced)
+      sessionRef.current?.pause()
+      return
+    }
     setModStatusRef.current('aguarde')
     sessionRef.current?.armBarge(voiced)
     await speakPt(voiced)
@@ -887,6 +1046,20 @@ export function IanFloatingChat() {
     remember('user', spoken)
     const folded = foldPhrase(spoken)
 
+    const control = parseCompanionControl(spoken)
+    if (control === 'stop-listening') {
+      await say('Certo, parei de ouvir.')
+      stopSession()
+      return
+    }
+    if (control === 'mute' || control === 'unmute') {
+      const mute = control === 'mute'
+      mutedRef.current = mute
+      setCompanionMuted(mute)
+      await say(mute ? 'Certo, vou responder por escrito.' : 'Certo, voltei a falar.')
+      return
+    }
+
     if (/\b(desabilitar|desligar|desativar)\b/.test(folded) && /\bconfirmac/.test(folded)) {
       await setVoiceConfirm(false)
       return
@@ -1039,7 +1212,7 @@ export function IanFloatingChat() {
 
   /** Touch / open-voice event: listens for one phrase that does not need the name. */
   function openListening() {
-    if (!voiceEnabledRef.current) {
+    if (!listenAllowedRef.current) {
       return
     }
     touchOpenedRef.current = true
@@ -1071,7 +1244,30 @@ export function IanFloatingChat() {
       return
     }
     const name = spokenNameRef.current
-    void speakPt(name ? `Olá, ${name}. Eu sou o ${label}.` : `Olá, eu sou o ${label}.`, next)
+    void voiceOut(name ? `Olá, ${name}. Eu sou o ${label}.` : `Olá, eu sou o ${label}.`, next)
+  }
+
+  function selectListenMode(mode: typeof listenMode) {
+    listenModeRef.current = mode
+    setListenMode(mode)
+    if (!activeRef.current) {
+      return
+    }
+    if (mode === 'off') {
+      stopSession()
+    } else if (mode === 'tap' && !awaitingAnswer() && !touchOpenedRef.current) {
+      // Was waiting for the name: tap mode does not keep the mic open.
+      stopSession()
+    }
+  }
+
+  function toggleMuted() {
+    const next = !mutedRef.current
+    mutedRef.current = next
+    setCompanionMuted(next)
+    if (next) {
+      stopSpeaking()
+    }
   }
 
   if (!anchor) {
@@ -1097,34 +1293,12 @@ export function IanFloatingChat() {
           Personagem
         </button>
       ) : null}
-      {!compact && choosing ? (
-        <div className={styles.bar} role="group" aria-label="Escolher Ian ou Clara">
-          <button
-            type="button"
-            className={voiceId === 'ian' ? styles.pickOn : styles.pick}
-            aria-label="Ian"
-            aria-pressed={voiceId === 'ian'}
-            onClick={() => selectVoice('ian')}
-          >
-            <img className={styles.agentFace} src={ianPortrait('ian')} alt="" />
-          </button>
-          <button
-            type="button"
-            className={voiceId === 'clara' ? styles.pickOn : styles.pick}
-            aria-label="Clara"
-            aria-pressed={voiceId === 'clara'}
-            onClick={() => selectVoice('clara')}
-          >
-            <img className={styles.agentFace} src={ianPortrait('clara')} alt="" />
-          </button>
-        </div>
-      ) : null}
       {active ? (
-        <button type="button" className={styles.close} aria-label="Fechar" onClick={stopSession}>
+        <button type="button" className={styles.close} aria-label="Parar de ouvir" onClick={stopSession}>
           ×
         </button>
       ) : null}
-      {voiceEnabled ? (
+      {listenAllowed ? (
         <button
           type="button"
           className={active ? styles.agentOn : styles.agent}
@@ -1152,6 +1326,90 @@ export function IanFloatingChat() {
     </div>,
     anchor,
     )}
+    {!compact && choosing && menuBox
+      ? createPortal(
+        <div
+          ref={menuRef}
+          className={menuBox.below ? styles.menuBelow : styles.menu}
+          style={{ left: menuBox.left, top: menuBox.top }}
+          role="dialog"
+          aria-label="Personagem"
+        >
+        <div className={styles.faces} role="group" aria-label="Escolher Ian ou Clara">
+          <button
+            type="button"
+            className={voiceId === 'ian' ? styles.pickOn : styles.pick}
+            aria-label="Ian"
+            aria-pressed={voiceId === 'ian'}
+            onClick={() => selectVoice('ian')}
+          >
+            <img className={styles.agentFace} src={ianPortrait('ian')} alt="" />
+          </button>
+          <button
+            type="button"
+            className={voiceId === 'clara' ? styles.pickOn : styles.pick}
+            aria-label="Clara"
+            aria-pressed={voiceId === 'clara'}
+            onClick={() => selectVoice('clara')}
+          >
+            <img className={styles.agentFace} src={ianPortrait('clara')} alt="" />
+          </button>
+        </div>
+        {voiceEnabled ? (
+          <>
+            <p className={styles.menuLabel} id="companion-listen-label">Ouvir</p>
+            <div className={styles.segments} role="radiogroup" aria-labelledby="companion-listen-label">
+              {COMPANION_LISTEN_MODES.map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={listenMode === mode.id}
+                  className={listenMode === mode.id ? styles.segmentOn : styles.segment}
+                  onClick={() => selectListenMode(mode.id)}
+                >
+                  {mode.label}
+                </button>
+              ))}
+            </div>
+            <p className={styles.menuLabel} id="companion-reply-label">Responder</p>
+            <div className={styles.segments} role="radiogroup" aria-labelledby="companion-reply-label">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!muted}
+                className={!muted ? styles.segmentOn : styles.segment}
+                onClick={() => (muted ? toggleMuted() : undefined)}
+              >
+                Falando
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={muted}
+                className={muted ? styles.segmentOn : styles.segment}
+                onClick={() => (muted ? undefined : toggleMuted())}
+              >
+                Por escrito
+              </button>
+            </div>
+          </>
+        ) : null}
+        </div>,
+        document.body,
+      )
+      : null}
+    {caption
+      ? createPortal(
+        <div className={styles.caption} role="status" aria-live="polite">
+          <img className={styles.captionFace} src={ianPortrait(voiceId)} alt="" />
+          <p className={styles.captionText}>
+            <strong>{companion}:</strong> {caption}
+          </p>
+        </div>,
+        document.body,
+      )
+      : null}
     {categoryOptions.length > 0 && categoryBox
       ? createPortal(
         <div
