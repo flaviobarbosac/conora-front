@@ -39,7 +39,6 @@ const INCLUDED = [
   'Lançamentos de receitas e despesas',
   'Raio X da vida financeira',
   'Orçamento mensal e fechamento do mês',
-  'Contas bancárias e cartões de crédito (despesas)',
   'Projetos de vida e patrimônio',
   'Ian, seu assistente com IA',
   'Recibos por foto e pelo WhatsApp',
@@ -48,12 +47,8 @@ const INCLUDED = [
 
 const FAQ: ReadonlyArray<{ q: string; a: string }> = [
   {
-    q: 'Cartão de crédito já entra no Conora?',
-    a: 'Sim, como conta financeira: cadastre o cartão em Contas/Cartões para lançar faturas e gastos. Isso é diferente do pagamento da assinatura do app, que continua só pela App Store ou Google Play — não cobramos a assinatura com o cartão cadastrado no Conora.',
-  },
-  {
     q: `O que acontece depois dos ${TRIAL_DAYS} dias se eu não assinar?`,
-    a: 'Você continua no Conora grátis: lança em aluguel, luz, água e escola, com uma conta. Patrimônio, membros, projeto de vida e marcos ficam só para consulta. Assine para liberar o acesso completo.',
+    a: 'O período gratuito acaba. Assine para manter o acesso completo.',
   },
   {
     q: 'Meus lançamentos ficam guardados?',
@@ -271,10 +266,6 @@ export function PlanPage() {
         <span className={styles.eyebrow}>Planos Conora</span>
         <h1>Sua vida financeira organizada, com quem você ama</h1>
         <p>Todas as funcionalidades em todos os planos. Escolha só quantas pessoas vão usar com você.</p>
-        <p className={styles.planCardNote} role="note">
-          Cartão de crédito financeiro: cadastre em{' '}
-          <Link to="/contas">Contas</Link>. Pagamento da assinatura: só App Store / Google Play.
-        </p>
       </header>
 
       <ErrorText message={plan.error ?? subscribe.error ?? restorer.error ?? exporter.error} />
@@ -514,7 +505,7 @@ function StatusHero({ plan, exporting, onExport }: HeroProps) {
         <strong>{renew ? 'Seu plano venceu' : 'Você está no plano gratuito'}</strong>
         <span>
           {renew
-            ? 'Você continua no Conora grátis, com aluguel, luz, água e escola. Renove para voltar ao acesso completo.'
+            ? 'Renove para voltar ao acesso completo.'
             : 'Assine e libere o Conora completo.'}
         </span>
         <div className={styles.heroActions}>
@@ -533,7 +524,7 @@ function StatusHero({ plan, exporting, onExport }: HeroProps) {
         {`${plan.daysLeft} ${plan.daysLeft === 1 ? 'dia' : 'dias'} de acesso gratuito`}
       </strong>
       <span>
-        {`Até ${formatDate(plan.trialEndsAt)}. Depois você continua no Conora grátis com as quatro categorias liberadas, ou assina para o acesso completo.`}
+        {`Até ${formatDate(plan.trialEndsAt)}.`}
       </span>
       <Timeline plan={plan} />
     </section>
@@ -543,7 +534,7 @@ function StatusHero({ plan, exporting, onExport }: HeroProps) {
 function Timeline({ plan }: { plan: Plan }) {
   const steps = [
     { key: 'Trial', day: 'Dia 1', title: 'Acesso completo', text: 'Período inicial' },
-    { key: 'Expired', day: `Dia ${TRIAL_DAYS}`, title: 'Conora grátis', text: 'Quatro categorias + consulta' },
+    { key: 'Expired', day: `Dia ${TRIAL_DAYS}`, title: 'Fim do período gratuito', text: 'Assine para continuar' },
   ] as const
   const progress =
     plan.phase === 'Trial' ? Math.min(100, Math.max(4, ((TRIAL_DAYS - plan.daysLeft) / TRIAL_DAYS) * 100)) : 100
