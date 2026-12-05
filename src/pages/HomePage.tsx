@@ -14,6 +14,8 @@ import { usePlanAccess } from '../hooks/usePlanAccess'
 import { currentCompetence, formatDate } from '../lib/format'
 import { hasJornadaAnswer, readJornadaDiagnostico, type JornadaDiagnosticoAnswers } from '../lib/jornadaDiagnostico'
 import { isVoiceMicActive } from '../lib/voiceLaunch'
+import { canCompanionListen } from '../lib/companionPrefs'
+import { useCompanionPrefs } from '../hooks/useCompanionPrefs'
 import pageStyles from './pageStyles'
 import homeStyles from './home/home.module.css'
 const styles = { ...pageStyles, ...homeStyles }
@@ -43,6 +45,7 @@ export function HomePage() {
   const navigate = useNavigate()
   const { plan } = usePlanAccess()
   const profile = useLoad(() => familyApi.profile(), [])
+  const { listenMode } = useCompanionPrefs()
   const ym = currentCompetence()
   const dashboard = useLoad(() => dashboardApi.get(ym), [])
   const monthValue = useLoad(() => gamificationApi.monthSummary(ym), [ym])
@@ -85,6 +88,8 @@ export function HomePage() {
       .catch(showPickFailure)
   }
 
+  const voiceListen = canCompanionListen(isVoiceMicActive(profile.data?.voiceEnabled), listenMode)
+
   const journeyAnswers = journeyFromProfile(profile.data?.jornadaDiagnostico)
 
   async function setJourneyDisplay(display: 'shown' | 'hidden' | 'closed') {
@@ -99,7 +104,7 @@ export function HomePage() {
 
   function openVoice() {
     setVoiceError(null)
-    if (!isVoiceMicActive(profile.data?.voiceEnabled)) {
+    if (!voiceListen) {
       return
     }
     window.dispatchEvent(new Event('conora:open-voice'))
@@ -137,7 +142,7 @@ export function HomePage() {
       <section className={styles.homeLaunch} aria-label="Lançamento">
         <HomeLaunchO
           listening={false}
-          voiceEnabled={isVoiceMicActive(profile.data?.voiceEnabled)}
+          voiceEnabled={voiceListen}
           onScan={openScan}
           onVoice={openVoice}
           onManual={openManual}
