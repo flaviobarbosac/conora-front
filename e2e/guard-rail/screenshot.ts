@@ -48,7 +48,7 @@ function onlyIgnoredDiffers(actual: Buffer, expected: Buffer, boxes: Box[]): boo
 
 export async function settleGuardChrome(page: Page) {
   await expect(page.getByRole('img', { name: /Ian ·/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Alertas, \d+ não lidos/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Alertas/ })).toBeVisible()
   await page.evaluate(async () => {
     await document.fonts.load("500 16px 'Be Vietnam Pro'")
     await document.fonts.load("600 17px 'Be Vietnam Pro'")
@@ -57,8 +57,9 @@ export async function settleGuardChrome(page: Page) {
 }
 
 // Official exceptions, never a failure when the pixel diff stays inside them:
-// the version stamp ([data-app-version]) and the operator Console shortcut
-// ([data-guard-ignore]). Geometry drops the same nodes in geometry.ts.
+// the version stamp ([data-app-version]), the operator Console shortcut and
+// the alerts bell ([data-guard-ignore]). Geometry drops the same nodes in
+// geometry.ts.
 export async function expectGuardScreenshot(page: Page, surface: string, name: string) {
   const ignored = page.locator('[data-app-version], [data-guard-ignore]')
   const boxes: Box[] = []

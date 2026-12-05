@@ -67,6 +67,71 @@ export function groupCategories(options: Category[], tree: Category[]): Category
     )
 }
 
+export type CategoryTreeNode = {
+  account: Category
+  depth: number
+  children: CategoryTreeNode[]
+}
+
+/** Full parent/child tree. A node hangs off its parent when that parent is also in the list. */
+export function buildCategoryTree(options: Category[]): CategoryTreeNode[] {
+  const ids = new Set(options.map((account) => account.id))
+  const byParent = new Map<string | null, Category[]>()
+  for (const account of options) {
+    const parentId = account.parentId && ids.has(account.parentId) ? account.parentId : null
+    const bucket = byParent.get(parentId) ?? []
+    bucket.push(account)
+    byParent.set(parentId, bucket)
+  }
+
+  const sort = (a: Category, b: Category) =>
+    compareCategorySections(a.section, b.section) ||
+    a.sortOrder - b.sortOrder ||
+    a.name.localeCompare(b.name, 'pt-BR')
+
+  function walk(parentId: string | null, depth: number): CategoryTreeNode[] {
+    return [...(byParent.get(parentId) ?? [])].sort(sort).map((account) => ({
+      account,
+      depth,
+      children: walk(account.id, depth + 1),
+    }))
+  }
+
+  return walk(null, 0)
+}
+
+export function flattenSelectable(nodes: CategoryTreeNode[]): Category[] {
+  const items: Category[] = []
+  function walk(list: CategoryTreeNode[]) {
+    for (const node of list) {
+      if (node.account.level === 'Analytical') {
+        items.push(node.account)
+      }
+      walk(node.children)
+    }
+  }
+  walk(nodes)
+  return items
+}
+
+export function filterCategoryTree(nodes: CategoryTreeNode[], query: string): CategoryTreeNode[] {
+  const normalized = query.trim().toLocaleLowerCase('pt-BR')
+  if (!normalized) {
+    return nodes
+  }
+
+  function keep(node: CategoryTreeNode): CategoryTreeNode | null {
+    const children = node.children.map(keep).filter((child): child is CategoryTreeNode => child !== null)
+    const self = categoryLabel(node.account).toLocaleLowerCase('pt-BR').includes(normalized)
+    if (!self && children.length === 0) {
+      return null
+    }
+    return { ...node, children: self ? node.children : children }
+  }
+
+  return nodes.map(keep).filter((node): node is CategoryTreeNode => node !== null)
+}
+
 export function filterCategoryGroups(groups: CategoryGroup[], query: string): CategoryGroup[] {
   const normalized = query.trim().toLocaleLowerCase('pt-BR')
   if (!normalized) {

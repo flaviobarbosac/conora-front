@@ -30,6 +30,9 @@ export const familyApi = {
   updateJornada: (input: UpdateJornadaInput) =>
     apiFetch<FamilyProfile>('/family/profile/jornada', json('PUT', input)),
   completeOnboarding: () => apiFetch<FamilyProfile>('/family/onboarding/complete', json('POST')),
+  markWelcomeVideoSeen: () => apiFetch<FamilyProfile>('/family/onboarding/welcome-video/seen', json('POST')),
+  captureAcquisition: (referrer?: string | null) =>
+    apiFetch<FamilyProfile>('/family/acquisition', json('POST', { referrer: referrer ?? null })),
   acknowledgeContract: () => apiFetch<FamilyProfile>('/family/profile/contract-acknowledgment', json('POST')),
   uploadPhoto: (file: Blob, fileName = 'photo.jpg') => {
     const form = new FormData()
@@ -53,6 +56,8 @@ export const familyApi = {
   cancelOwnerTransfer: () => apiFetch<void>('/family/owner-transfer', json('DELETE')),
   acceptOwnerTransfer: (token: string) =>
     apiFetch<FamilyGroupResponse>(`/family/owner-transfer/${token}/accept`, json('POST')),
+  declineOwnerTransfer: (token: string) =>
+    apiFetch<void>(`/family/owner-transfer/${token}/decline`, json('POST')),
   confirmStoreCancelled: () => apiFetch<void>('/family/owner-transfer/store-cancelled', json('POST')),
   readNotice: (id: string) => apiFetch<void>(`/family/notices/${id}/read`, json('POST')),
 }

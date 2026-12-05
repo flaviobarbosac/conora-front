@@ -54,15 +54,17 @@ import { safeRaioXReturnTo } from '../lib/raioXReturn'
 import { readSharingView } from '../lib/sharingView'
 import { takeVoiceDraft, subscribeVoiceFill } from '../lib/voiceDraft'
 import { matchByName, resolveSpokenDate } from '../lib/voiceEntry'
-import { peekPendingShare, setPendingShare, takePendingShare } from '../share/pendingShare'
+import { fileToPendingShare, peekPendingShare, setPendingShare, takePendingShare } from '../share/pendingShare'
 import { usePlanAccess } from '../hooks/usePlanAccess'
 import {
   askIncompletePhoto,
+  isReceiptReadyToPersist,
   pauseForDestinationCue,
   peekPendingIntakeId,
   PHOTO_CLEARER,
+  pickFailureMessage,
   pickReceiptMedia,
-  pollReceipt,
+  pollReceiptSettled,
   setPendingIntakeId,
   setReceiptRerouteHint,
   takePendingIntakeId,
@@ -159,6 +161,8 @@ export function EntriesPage() {
   const [formDirty, setFormDirty] = useState(false)
   const [openError, setOpenError] = useState<string | null>(null)
   const [receiptBusy, setReceiptBusy] = useState(false)
+  // State is too slow to stop a second call in the same tick; this keeps one photo from being sent twice.
+  const receiptRunning = useRef(false)
   const [readingPurpose, setReadingPurpose] = useState<'Expense' | 'BudgetBoleto'>('Expense')
   const [readingRerouted, setReadingRerouted] = useState(false)
   const [classifyOpen, setClassifyOpen] = useState(false)
@@ -193,7 +197,8 @@ export function EntriesPage() {
   }
 
   async function bootstrapReceipt(channel: 'App' | 'ShareTarget' = 'App') {
-    if (receiptBusy) return
+    if (receiptBusy || receiptRunning.current) return
+    receiptRunning.current = true
     setReceiptBusy(true)
     setReadingPurpose('Expense')
     setReadingRerouted(false)
@@ -209,8 +214,12 @@ export function EntriesPage() {
         const created = await uploadPendingShare(share, channel)
         intakeId = created.id
       }
-      const intake = await pollReceipt(intakeId)
+      const intake = await pollReceiptSettled(intakeId)
       setReadingPurpose(intake.purpose)
+      if (intake.status === 'Processing') {
+        setOpenError('Ainda estou lendo a foto. Tente de novo em instantes.')
+        return
+      }
       if (intake.purpose === 'BudgetBoleto') {
         setReadingRerouted(true)
         setPendingIntakeId(intake.id)
@@ -225,23 +234,25 @@ export function EntriesPage() {
         takePendingIntakeId()
         return
       }
+      if (intake.status === 'Confirmed') {
+        takePendingIntakeId()
+        takePendingShare()
+        showSaveToast('Lançamento gravado.')
+        navigate('/lancamentos')
+        entries.reload()
+        return
+      }
+      setReceiptBusy(false)
       const photoChoice = await askIncompletePhoto(intake)
       if (photoChoice === 'clearer') {
         setOpenError(PHOTO_CLEARER)
         takePendingIntakeId()
         return
       }
-      if (intake.status === 'Confirmed') {
-        takePendingIntakeId()
-        showSaveToast('Lançamento gravado.')
-        navigate('/lancamentos')
-        entries.reload()
-        return
-      }
       if (
         intake.needsClassification ||
         intake.status === 'NeedsClassification' ||
-        (intake.status === 'Ready' && !intake.proposedCategoryId)
+        (intake.status === 'Ready' && !intake.proposedCategoryId && !intake.proposedCategoryCode)
       ) {
         setClassifyRerouteHint(takeReceiptRerouteHint())
         setReceiptIntake(intake)
@@ -249,10 +260,34 @@ export function EntriesPage() {
         navigate('/lancamentos')
         return
       }
+      if (isReceiptReadyToPersist(intake)) {
+        try {
+          await receiptsApi.confirm(intake.id, {})
+          takePendingIntakeId()
+          takePendingShare()
+          showSaveToast('Lançamento gravado.')
+          navigate('/lancamentos')
+          entries.reload()
+          return
+        } catch {
+          const latest = await receiptsApi.get(intake.id)
+          if (latest.status === 'Confirmed') {
+            takePendingIntakeId()
+            takePendingShare()
+            showSaveToast('Lançamento gravado.')
+            navigate('/lancamentos')
+            entries.reload()
+            return
+          }
+          applyIntakeToForm(latest)
+          return
+        }
+      }
       applyIntakeToForm(intake)
     } catch (error) {
       setOpenError(error instanceof Error ? error.message : 'Falha ao processar o recibo.')
     } finally {
+      receiptRunning.current = false
       setReceiptBusy(false)
       setReadingRerouted(false)
       resetMobileViewport()
@@ -341,7 +376,11 @@ export function EntriesPage() {
 
     if (searchParams.get('novo') === '1') {
       setEditing(null)
-      goNovo = true
+      // A receipt is still being read. Opening the blank form here saves the file name
+      // and today's date before supplier, amount and date come back.
+      if (!isRecibo) {
+        goNovo = true
+      }
       next.delete('novo')
       changed = true
     }
@@ -349,7 +388,6 @@ export function EntriesPage() {
     if (isRecibo) {
       next.delete('recibo')
       changed = true
-      goNovo = true
       void bootstrapReceipt(searchParams.get('canal') === 'share' ? 'ShareTarget' : 'App')
     }
 
@@ -748,22 +786,13 @@ export function EntriesPage() {
                         if (isNativeApp()) {
                           await scanReceipt()
                         } else {
-                          const file = await pickReceiptMedia()
-                          const dataUrl = await new Promise<string>((resolve, reject) => {
-                            const reader = new FileReader()
-                            reader.onload = () => resolve(String(reader.result))
-                            reader.onerror = () => reject(new Error('Falha ao ler o arquivo.'))
-                            reader.readAsDataURL(file)
-                          })
-                          setPendingShare({
-                            fileName: file.name || 'recibo.jpg',
-                            mimeType: file.type || 'image/jpeg',
-                            dataUrl,
-                          })
+                          setPendingShare(await fileToPendingShare(await pickReceiptMedia()))
                         }
                         await bootstrapReceipt('App')
-                      } catch {
-                        /* user cancelled camera/file picker */
+                      } catch (error) {
+                        // Closing the camera or the picker is silent; a photo that failed to open is not.
+                        const message = pickFailureMessage(error)
+                        if (message) setOpenError(message)
                       }
                     })()
                   }}
@@ -813,22 +842,23 @@ export function EntriesPage() {
             receiptPrefill={mode === 'edit' ? null : receiptPrefill}
             receiptIntakeId={mode === 'edit' ? null : receiptIntakeId}
             accounts={lookups.accounts.map((account) => ({ id: account.id, name: account.name }))}
-            categories={filterAccountOptions.filter((account) => account.level === 'Analytical' && account.isActive)}
-            tree={lookups.categories}
+            categories={lookups.categories}
             onDirtyChange={setFormDirty}
             onCancel={() => void closeForm()}
-            onSaved={(saveMode = 'close') => {
+            onSaved={(savedId) => {
               setFormDirty(false)
               setEditing(null)
               setReceiptPrefill(null)
               setReceiptIntakeId(null)
               takePendingIntakeId()
               takePendingShare()
+              setPage(1)
+              if (savedId) {
+                setSavedEntryId(savedId)
+              }
               entries.reload()
               lookups.reloadAccounts()
-              if (saveMode === 'close') {
-                navigate('/lancamentos')
-              }
+              navigate('/lancamentos')
             }}
           />
         )
@@ -853,9 +883,41 @@ export function EntriesPage() {
           }
           if (intake.status === 'Confirmed') {
             takePendingIntakeId()
+            takePendingShare()
             showSaveToast('Lançamento gravado.')
             navigate('/lancamentos')
             entries.reload()
+            return
+          }
+          if (isReceiptReadyToPersist(intake)) {
+            void receiptsApi
+              .confirm(intake.id, {
+                amount: draft.amount ?? undefined,
+                occurredAt: draft.occurredAt ?? undefined,
+              })
+              .then(() => {
+                takePendingIntakeId()
+                takePendingShare()
+                showSaveToast('Lançamento gravado.')
+                navigate('/lancamentos')
+                entries.reload()
+              })
+              .catch(async () => {
+                const latest = await receiptsApi.get(intake.id)
+                if (latest.status === 'Confirmed') {
+                  takePendingIntakeId()
+                  takePendingShare()
+                  showSaveToast('Lançamento gravado.')
+                  navigate('/lancamentos')
+                  entries.reload()
+                  return
+                }
+                applyIntakeToForm({
+                  ...latest,
+                  extractedAmount: draft.amount,
+                  extractedOccurredAt: draft.occurredAt ?? latest.extractedOccurredAt,
+                })
+              })
             return
           }
           applyIntakeToForm({
@@ -877,17 +939,9 @@ type FormProps = {
   receiptIntakeId?: string | null
   accounts: { id: string; name: string }[]
   categories: Category[]
-  tree: Category[]
   onDirtyChange?: (dirty: boolean) => void
   onCancel: () => void
-  onSaved: (mode?: 'close' | 'continue') => void
-}
-
-function matchesEntryType(section: string, type: FormType): boolean {
-  if (type === 'Income') {
-    return section === 'Income' || section === 'LifeProject' || section === 'Asset' || section === 'Liability'
-  }
-  return section === 'Discount' || section === 'Essential' || section === 'Social' || section === 'Debt' || section === 'Asset' || section === 'Liability'
+  onSaved: (savedId?: string) => void
 }
 
 function EntryForm({
@@ -896,7 +950,6 @@ function EntryForm({
   receiptIntakeId,
   accounts,
   categories,
-  tree,
   onDirtyChange,
   onCancel,
   onSaved,
@@ -935,7 +988,6 @@ function EntryForm({
     () => (openDebts.data ?? []).filter((debt) => debt.categoryId === categoryId),
     [openDebts.data, categoryId],
   )
-  const amountInputRef = useRef<HTMLInputElement | null>(null)
   const action = useAction()
 
   useEffect(() => {
@@ -961,7 +1013,7 @@ function EntryForm({
       if (fill.description) {
         setDescription(fill.description)
       }
-      const pool = categories.filter((category) => matchesEntryType(category.section, fill.type ? nextType : type))
+      const pool = categories.filter((category) => category.level === 'Analytical')
       const category = matchByName(fill.categoryName, pool)
       if (category) {
         setCategoryId(category.id)
@@ -972,25 +1024,7 @@ function EntryForm({
       }
       onDirtyChange?.(true)
     })
-  }, [accounts, categories, initial, onDirtyChange, type])
-
-  function focusAmount() {
-    window.requestAnimationFrame(() => {
-      amountInputRef.current?.focus()
-      amountInputRef.current?.select()
-    })
-  }
-
-  const skipDirtyRef = useRef(false)
-
-  function resetForNextEntry() {
-    skipDirtyRef.current = true
-    setAmount('')
-    setDate(todayInput())
-    setDescription('')
-    onDirtyChange?.(false)
-    focusAmount()
-  }
+  }, [accounts, categories, initial, onDirtyChange])
 
   const baseline = {
     type: (initial && isEditableType(initial.type) ? initial.type : 'Expense') as FormType,
@@ -1004,9 +1038,11 @@ function EntryForm({
     categoryId: initial?.categoryId ?? receiptPrefill?.categoryId ?? '',
   }
 
-  const kindCategories = categories.filter((category) => matchesEntryType(category.section, type))
-  const writableKindCategories = kindCategories.filter((category) => isCategoryWritable(plan, category))
-  const noWritableCategories = !editing && kindCategories.length > 0 && writableKindCategories.length === 0
+  const analyticalCategories = categories.filter((category) => category.level === 'Analytical')
+  const noWritableCategories =
+    !editing &&
+    analyticalCategories.length > 0 &&
+    analyticalCategories.every((category) => !isCategoryWritable(plan, category))
   const selectedCategory = categories.find((category) => category.id === categoryId)
   const lifeIncome = type === 'Income' && selectedCategory?.section === 'LifeProject'
   const lifeProjects = (projects.data ?? []).filter((project) => project.categoryId === categoryId)
@@ -1030,11 +1066,6 @@ function EntryForm({
   }, [lifeIncome, lifeProjectKey])
 
   useEffect(() => {
-    if (skipDirtyRef.current) {
-      skipDirtyRef.current = false
-      onDirtyChange?.(false)
-      return
-    }
     const dirty =
       type !== baseline.type ||
       amount !== baseline.amount ||
@@ -1065,7 +1096,12 @@ function EntryForm({
     }
     try {
       const suggestion = await entriesApi.suggestAccount(description.trim())
-      if (suggestion.categoryId && kindCategories.some((category) => category.id === suggestion.categoryId)) {
+      if (
+        suggestion.categoryId &&
+        analyticalCategories.some(
+          (category) => category.id === suggestion.categoryId && isCategoryWritable(plan, category),
+        )
+      ) {
         setCategoryId(suggestion.categoryId)
       }
     } catch {
@@ -1130,7 +1166,7 @@ function EntryForm({
       }
       if (await action.run(() => entriesApi.update(initial.id, input))) {
         showSaveToast('Lançamento salvo.')
-        onSaved('close')
+        onSaved()
       }
       return
     }
@@ -1151,7 +1187,7 @@ function EntryForm({
       ) {
         showSaveToast('Lançamento salvo.')
         openDebts.reload()
-        onSaved('close')
+        onSaved()
       }
       return
     }
@@ -1168,13 +1204,16 @@ function EntryForm({
       pendingDebtIds,
     }
 
-    if (await action.run(() => entriesApi.create(input))) {
+    let savedId = ''
+    if (
+      await action.run(async () => {
+        const created = await entriesApi.create(input)
+        savedId = created[0]?.id ?? ''
+      })
+    ) {
       showSaveToast('Lançamento salvo.')
-      resetForNextEntry()
-      setAskDebt(false)
-      setSelectedDebtIds([])
       openDebts.reload()
-      onSaved('continue')
+      onSaved(savedId || undefined)
     }
   }
 
@@ -1214,7 +1253,6 @@ function EntryForm({
                 return
               }
               setType(option)
-              setCategoryId('')
             }}
           >
             {TYPE_LABEL[option]}
@@ -1235,7 +1273,6 @@ function EntryForm({
           required
           value={amount}
           onChange={setAmount}
-          inputRef={amountInputRef}
         />
         <Field label="Data" name="date" type="date" required value={date} onChange={(event) => setDate(event.target.value)} />
         <CategorySelect
@@ -1243,8 +1280,12 @@ function EntryForm({
           name="categoryId"
           value={categoryId}
           onChange={setCategoryId}
-          options={writableKindCategories}
-          tree={tree}
+          options={categories}
+          tree={categories}
+          hierarchy
+          isOptionDisabled={(account) =>
+            account.level === 'Analytical' && !isCategoryWritable(plan, account)
+          }
           emptyLabel="Selecione a categoria"
         />
         {lifeIncome && lifeProjects.length === 1 ? (

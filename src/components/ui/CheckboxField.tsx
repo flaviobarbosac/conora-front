@@ -3,8 +3,8 @@ import styles from './CheckboxField.module.css'
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
   label: string
-  /** Visible explanation beside the checkbox (what on/off means). */
-  description: ReactNode
+  /** Visible explanation beside the checkbox (what on/off means). Omit when the note sits outside the control. */
+  description?: ReactNode
 }
 
 /** Boolean preference control — use instead of a select for on/off settings. */
@@ -15,7 +15,7 @@ export function CheckboxField({ label, description, id, name, className, ...prop
       <input id={inputId} name={name} type="checkbox" className={styles.input} {...props} />
       <span className={styles.copy}>
         <span className={styles.label}>{label}</span>
-        <span className={styles.description}>{description}</span>
+        {description ? <span className={styles.description}>{description}</span> : null}
       </span>
     </label>
   )

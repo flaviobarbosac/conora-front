@@ -1,4 +1,5 @@
 import type { Category, CategorySection, Entry } from '../../api/finance'
+import { type RaioXTreeFilter } from '../../lib/raioXReturn'
 import { ProgressToneLegend } from '../../components/ProgressToneLegend'
 import { compareCategorySiblings } from '../../lib/categoryOrder'
 import pageStyles from '../pageStyles'
@@ -113,22 +114,14 @@ export function RaioXAnchorsNav({
 
 export function RaioXPeriodLeakageControls({
   months,
-  leakageOnly,
-  debtsOnly,
-  unpostedOnly,
+  treeFilter,
   setMonths,
-  setLeakageOnly,
-  setDebtsOnly,
-  setUnpostedOnly,
+  onTreeFilter,
 }: {
   months: number
-  leakageOnly: boolean
-  debtsOnly: boolean
-  unpostedOnly: boolean
+  treeFilter: RaioXTreeFilter | null
   setMonths: (value: number | ((current: number) => number)) => void
-  setLeakageOnly: (value: boolean) => void
-  setDebtsOnly: (value: boolean) => void
-  setUnpostedOnly: (value: boolean) => void
+  onTreeFilter: (choice: RaioXTreeFilter) => void
 }) {
   return (
     <div className={styles.raioxControls} onClick={(event) => event.stopPropagation()}>
@@ -198,26 +191,43 @@ export function RaioXPeriodLeakageControls({
           </button>
         </div>
       </div>
-      <div className={styles.leakageFilterRow}>
+      <div
+        className={styles.leakageFilterRow}
+        role="radiogroup"
+        aria-label="Filtro da árvore"
+        data-guard-ignore
+      >
         <label className={styles.leakageFilter}>
           <span className={styles.leakageCheck}>
             <input
-              type="checkbox"
-              checked={leakageOnly}
-              onChange={(event) => setLeakageOnly(event.target.checked)}
+              type="radio"
+              name="raioxTreeFilter"
+              checked={treeFilter === 'leakage'}
+              onChange={() => onTreeFilter('leakage')}
+              onClick={(event) => {
+                if (treeFilter !== 'leakage') return
+                event.preventDefault()
+                onTreeFilter('leakage')
+              }}
             />
           </span>
           <span className={styles.leakageText}>
-            <span className={styles.leakageTitle}>Só vazamento (≥ 100%)</span>
-            <span className={styles.leakageHint}>Filtra a árvore de categorias</span>
+            <span className={styles.leakageTitle}>Só vazamento (&gt; 100%)</span>
+            <span className={styles.leakageHint}>Conta sintética acima de 100%</span>
           </span>
         </label>
         <label className={styles.leakageFilter}>
           <span className={styles.leakageCheck}>
             <input
-              type="checkbox"
-              checked={debtsOnly}
-              onChange={(event) => setDebtsOnly(event.target.checked)}
+              type="radio"
+              name="raioxTreeFilter"
+              checked={treeFilter === 'debts'}
+              onChange={() => onTreeFilter('debts')}
+              onClick={(event) => {
+                if (treeFilter !== 'debts') return
+                event.preventDefault()
+                onTreeFilter('debts')
+              }}
             />
           </span>
           <span className={styles.leakageText}>
@@ -228,9 +238,15 @@ export function RaioXPeriodLeakageControls({
         <label className={styles.leakageFilter}>
           <span className={styles.leakageCheck}>
             <input
-              type="checkbox"
-              checked={unpostedOnly}
-              onChange={(event) => setUnpostedOnly(event.target.checked)}
+              type="radio"
+              name="raioxTreeFilter"
+              checked={treeFilter === 'unposted'}
+              onChange={() => onTreeFilter('unposted')}
+              onClick={(event) => {
+                if (treeFilter !== 'unposted') return
+                event.preventDefault()
+                onTreeFilter('unposted')
+              }}
             />
           </span>
           <span className={styles.leakageText}>
@@ -335,13 +351,12 @@ export function RaioXTreeList({
   )
 }
 
-export function RaioXNoLeakageCelebrate() {
+export function RaioXFilterCelebrate({ messages }: { messages: string[] }) {
+  if (messages.length === 0) {
+    return null
+  }
   return (
-    <section
-      id="raiox-arvore"
-      className={styles.celebrateInline}
-      aria-label="Sem vazamento de orçamento"
-    >
+    <section id="raiox-arvore" className={styles.celebrateInline} aria-label="Parabéns">
       <img
         className={styles.celebrateSymbol}
         src={`${import.meta.env.BASE_URL}brand/simbolo.png`}
@@ -350,9 +365,11 @@ export function RaioXNoLeakageCelebrate() {
         height={72}
       />
       <h2 className={styles.celebrateTitle}>Parabéns</h2>
-      <p className={styles.celebrateMessage}>
-        Nenhuma categoria chegou a 100% do orçamento. Seu mês está no eixo.
-      </p>
+      {messages.map((message) => (
+        <p key={message} className={styles.celebrateMessage}>
+          {message}
+        </p>
+      ))}
     </section>
   )
 }

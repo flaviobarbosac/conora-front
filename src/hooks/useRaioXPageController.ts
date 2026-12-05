@@ -14,7 +14,7 @@ import { useLoad } from './useLoad'
 import { usePlanAccess } from './usePlanAccess'
 import { categoryLabel } from '../lib/categoryLabel'
 import { compareCategorySiblings } from '../lib/categoryOrder'
-import { currentCompetence, shiftCompetence } from '../lib/format'
+import { currentCompetence } from '../lib/format'
 import { hasFullAccess, isFreeLimited } from '../lib/freeTier'
 import {
   aggregateYearMonths,
@@ -29,7 +29,7 @@ import {
   type RaioXFocus,
 } from '../lib/raioX'
 import { readSharingView } from '../lib/sharingView'
-import { clearRaioXReturn, readRaioXReturn } from '../lib/raioXReturn'
+import { clearRaioXReturn, readRaioXReturn, type RaioXTreeFilter } from '../lib/raioXReturn'
 import {
   MONTHS_MAX,
   MONTHS_MIN,
@@ -57,15 +57,13 @@ export function useRaioXPageController() {
   const [focus, setFocus] = useState<RaioXFocus>(null)
   const [open, setOpen] = useState<Set<string>>(() => new Set())
   const [scope, setScope] = useState<SharingScope>(readSharingView)
-  const [leakageOnly, setLeakageOnly] = useState(false)
+  const [treeFilter, setTreeFilter] = useState<RaioXTreeFilter | null>(null)
   const [treeMenuOpen, setTreeMenuOpen] = useState(false)
   const restoredReturnRef = useRef(false)
 
   const monthList = useMemo(() => monthsEndingAt(ym, months), [ym, months])
   const yearNums = useMemo(() => yearsNeededForMonths(monthList), [monthList])
   const yearKey = yearNums.join(',')
-  const previousYm = useMemo(() => shiftCompetence(ym, -1), [ym])
-
   const budget = useLoad(() => budgetsApi.get(ym, scope), [ym, scope])
   const yearsBudget = useLoad(
     () =>
@@ -74,7 +72,6 @@ export function useRaioXPageController() {
         : Promise.all(yearNums.map((year) => budgetsApi.getYear(year, scope))),
     [months, yearKey, scope],
   )
-  const previousCash = useLoad(() => accountsApi.cashBalanceAtEndOfMonth(previousYm), [previousYm])
   const accounts = useLoad(() => categoriesApi.list(undefined, false, false), [])
   const entries = useLoad(
     () => entriesApi.list({ competenceYm: ym, take: 500, scope }),
@@ -130,7 +127,7 @@ export function useRaioXPageController() {
     [byParent],
   )
   const hasLeakage = useMemo(
-    () => rootRows.some((root) => branchHasLeakage(root.id, byParent, planned, actual)),
+    () => rootRows.some((root) => branchHasLeakage(root, byParent, planned, actual)),
     [rootRows, byParent, planned, actual],
   )
 
@@ -213,7 +210,7 @@ export function useRaioXPageController() {
         : MONTHS_MIN
     setYm(saved.competenceYm)
     setMonths(safeMonths)
-    setLeakageOnly(saved.leakageOnly)
+    setTreeFilter(saved.treeFilter)
     const openIds = new Set(saved.openIds)
     if (saved.categoryId) {
       openIds.add(saved.categoryId)
@@ -292,18 +289,16 @@ export function useRaioXPageController() {
     setOpen,
     scope,
     setScope,
-    leakageOnly,
-    setLeakageOnly,
+    treeFilter,
+    setTreeFilter,
     treeMenuOpen,
     setTreeMenuOpen,
     restoredReturnRef,
     monthList,
     yearNums,
     yearKey,
-    previousYm,
     budget,
     yearsBudget,
-    previousCash,
     accounts,
     entries,
     bankAccounts,

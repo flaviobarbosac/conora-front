@@ -1,5 +1,5 @@
 import type { Budget, BudgetLine, BudgetYear, Category, CategorySection, PatrimonySummary } from '../api/finance'
-import { CASH_FLOW_SECTIONS, PATRIMONY_SECTIONS, isCashFlowSection } from './categoryOrder'
+import { CASH_FLOW_SECTIONS, EXPENSE_SECTIONS, PATRIMONY_SECTIONS, isCashFlowSection } from './categoryOrder'
 import { monthsInclusive, shiftCompetence } from './format'
 
 export type RaioXTotals = { planned: number; actual: number }
@@ -155,15 +155,27 @@ export function variationPercent(totals: RaioXTotals): number | null {
   return progressPercent(totals)
 }
 
-/** Yellow unbudgeted when there is no planned amount; otherwise ok / over / muted. */
+/**
+ * Percent color, in order:
+ * yellow when planned is zero, with or without actual,
+ * gray when there is a plan and nothing was posted,
+ * red when the percent is above 100,
+ * blue up to 100.
+ */
 export function progressTone(percent: number | null, totals?: RaioXTotals): ProgressTone {
-  if (percent === null || (totals && Math.abs(totals.planned) <= 0)) {
+  if (totals) {
+    const planned = Math.abs(totals.planned)
+    const actual = Math.abs(totals.actual)
+    if (planned <= 0.001) {
+      return 'unbudgeted'
+    }
+    if (actual <= 0.001) {
+      return 'muted'
+    }
+  } else if (percent === null) {
     return 'unbudgeted'
   }
-  if (percent <= 0 && Math.abs(totals?.actual ?? 0) <= 0) {
-    return 'muted'
-  }
-  return percent > 100 ? 'over' : 'ok'
+  return percent !== null && percent > 100 ? 'over' : 'ok'
 }
 
 /** Prefer analytical lines so group rows are not double-counted. */
@@ -325,6 +337,14 @@ export function discountTotals(budget: Budget): RaioXTotals {
   return sectionPlannedActual(budget, 'Discount')
 }
 
+/** Realizado das seções de despesa: descontos, dívidas, essencial, projetos e social. */
+export function expenseActualTotal(budget: Budget): number {
+  return EXPENSE_SECTIONS.reduce(
+    (sum, section) => sum + sectionPlannedActual(budget, section).actual,
+    0,
+  )
+}
+
 /** Renda gastável = renda − descontos (never negative). */
 export function spendableIncomeBox(budget: Budget): { planned: number; actual: number } {
   const incomePlannedValue = incomePlanned(budget)
@@ -395,7 +415,7 @@ export function yearsNeededForMonths(monthList: string[]): number[] {
   return [...years].sort((a, b) => a - b)
 }
 
-export type RaioXFocus = 'income' | 'discount' | 'spendable' | 'life' | 'patrimony' | null
+export type RaioXFocus = 'income' | 'discount' | 'expenses' | 'spendable' | 'life' | 'patrimony' | null
 
 export function focusSections(focus: RaioXFocus): CategorySection[] {
   switch (focus) {
@@ -403,6 +423,8 @@ export function focusSections(focus: RaioXFocus): CategorySection[] {
       return ['Income']
     case 'discount':
       return ['Discount']
+    case 'expenses':
+      return [...EXPENSE_SECTIONS]
     case 'spendable':
       return ['Income', 'Expense']
     case 'life':

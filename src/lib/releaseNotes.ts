@@ -7,6 +7,83 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.122',
+    date: '04/12/2026',
+    items: [
+      'Na Central de ajuda, saíram as mensagens de gráfico de pizza, limite de cartão, conta de destino, Insert e o toque no meio do Raio-X. O vídeo de visão geral deixa claro que o lançamento é por foto ou no lápis.',
+    ],
+  },
+  {
+    version: '26.121',
+    date: '04/12/2026',
+    items: [
+      'Ao fotografar um comprovante, o lançamento espera a leitura. Fornecedor, valor e data entram quando a foto volta, em vez do nome do arquivo e da data de hoje.',
+    ],
+  },
+  {
+    version: '26.120',
+    date: '04/12/2026',
+    items: [
+      'A leitura de fotos de recibos e comprovantes ficou mais confiável: fotos grandes, do iPhone (HEIC) e em PDF são lidas e o lançamento sai com fornecedor, CNPJ, valor e data.',
+      'Se a leitura não for possível naquele momento, o Conora avisa com clareza em vez de pedir outra foto.',
+    ],
+  },
+  {
+    version: '26.119',
+    date: '02/12/2026',
+    items: [
+      'No iPhone e no Android, os vídeos da Central de ajuda e do primeiro acesso voltam a abrir dentro do Conora.',
+    ],
+  },
+  {
+    version: '26.118',
+    date: '01/12/2026',
+    items: [
+      'No primeiro acesso, o vídeo de boas-vindas e o de instruções abrem dentro do Conora.',
+      'Na Central de ajuda, a Visão geral e os tutoriais de Dívidas, WhatsApp e Convidar o cônjuge abrem em vídeo dentro do app.',
+      'Na Central de ajuda, os assuntos ficam em ordem mais clara, com busca e atalho de vídeo nos temas que têm tutorial.',
+    ],
+  },
+  {
+    version: '26.117',
+    date: '02/12/2026',
+    items: [
+      'No iPhone, a extensão de compartilhar volta a funcionar: na Galeria, abra Compartilhar e escolha o Conora.',
+      'Na Central de ajuda, a seção Visão geral traz o vídeo do Ian e da Clara.',
+      'No primeiro acesso, o cadastro abre um passo de cada vez, com a logo do Conora na boas-vindas. Não precisa cadastrar conta bancária nessa hora.',
+      'No Raio-X, ao marcar Só vazamento, Dívidas ou Sem lançamento, as categorias da árvore abrem todas de uma vez.',
+    ],
+  },
+  {
+    version: '26.114',
+    date: '01/12/2026',
+    items: [
+      'No primeiro acesso, o cadastro abre um passo de cada vez, com a logo do Conora na boas-vindas. Não precisa cadastrar conta bancária nessa hora.',
+      'Na Central de ajuda, a seção Visão geral traz o vídeo de cerca de cinco minutos com o Ian e a Clara. O atalho fica logo depois de Começar.',
+      'No Raio-X, ao marcar Só vazamento, Dívidas ou Sem lançamento, as categorias da árvore abrem todas de uma vez.',
+    ],
+  },
+  {
+    version: '26.113',
+    date: '30/11/2026',
+    items: [
+      'Ao entrar de novo, quem ainda não viu o vídeo de boas-vindas assiste esse vídeo uma vez. O cadastro não precisa ser refeito.',
+      'Em Configurações, abra Ritmo. Em Comunicação, você autoriza os e-mails e as mensagens pelo WhatsApp.',
+      'No celular, o link conora.com.br/app abre o Conora.',
+    ],
+  },
+  {
+    version: '26.110',
+    date: '30/11/2026',
+    items: [
+      'Em Projetos de vida, ao registrar um pagamento, o valor entra no orçamento e também no patrimônio.',
+      'No Raio-X, o saldo com que o mês terminou passa a ser o saldo inicial do mês seguinte.',
+      'Em Membros, dá para convidar outra pessoa para cuidar da edição do orçamento. Ela aceita pelo e-mail ou pelo QR. Até ela aceitar, nada muda. A assinatura continua com quem paga.',
+      'Ajustamos um detalhe interno da assinatura pela loja. A tela do plano continua igual.',
+      'Liberamos a publicação que estava travada porque o sistema local estava aberto.',
+    ],
+  },
+  {
     version: '26.108',
     date: '18/11/2026',
     items: [

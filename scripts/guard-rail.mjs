@@ -93,6 +93,20 @@ function seedIfEmpty() {
   if (seed.status !== 0) throw new Error('O seed local falhou. O guard rail não rodou em outro ambiente.')
 }
 
+/** Local guard user must not be redirected to onboarding / welcome video catch-up. */
+function ensureGuardUserReady() {
+  const id = userId()
+  psql(
+    `UPDATE users SET "OnboardingCompleted" = TRUE, "WelcomeVideoSeen" = TRUE, "UpdatedAt" = NOW() WHERE "Id" = '${id}'`,
+  )
+  const row = psql(
+    `SELECT "OnboardingCompleted"::text || ',' || "WelcomeVideoSeen"::text FROM users WHERE "Id" = '${id}'`,
+  )
+  if (row !== 'true,true') {
+    throw new Error(`Usuário do guard-rail não ficou pronto para os testes (${row}).`)
+  }
+}
+
 function signToken(jwtKey, id) {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url')
   const now = Math.floor(Date.now() / 1000)
@@ -162,6 +176,7 @@ function playwrightExtratoFailures() {
 try {
   const jwtKey = assertLocalSettings()
   seedIfEmpty()
+  ensureGuardUserReady()
 
   const health = await fetch('http://127.0.0.1:5080/health/live')
   if (!health.ok) throw new Error('A API local em localhost:5080 não respondeu.')
@@ -173,6 +188,10 @@ try {
   ])
   run('frontend-unit', process.execPath, [path.join(root, 'node_modules', 'vitest', 'vitest.mjs'), 'run'])
   const accessToken = signToken(jwtKey, userId())
+  // Voice regression against the running local API (navigate, numbers, help how-to, close-month).
+  run('voice-smoke', process.execPath, [path.join(root, 'scripts', 'voice-smoke.mjs')], {
+    VOICE_SMOKE_TOKEN: accessToken,
+  })
   const baselineDir = path.join(root, 'e2e', 'guard-rail', 'baselines')
   const hasBaseline = existsSync(baselineDir)
     && readdirSync(baselineDir, { recursive: true }).some((name) => String(name).endsWith('.png'))

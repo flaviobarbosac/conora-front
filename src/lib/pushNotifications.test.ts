@@ -61,6 +61,19 @@ describe('pushNotifications', () => {
     expect(pushApi.registerToken).not.toHaveBeenCalled()
   })
 
+  it('keeps only the attention list as a push destination', async () => {
+    const { pushRouteFromData } = await import('./pushNotifications')
+    expect(pushRouteFromData({ route: '/atencao?competenceYm=2026-11' })).toBe(
+      '/atencao?competenceYm=2026-11',
+    )
+    expect(pushRouteFromData({ route: '/plano' })).toBe('/plano')
+    expect(pushRouteFromData({ route: '/raio-x?competenceYm=2026-11' })).toBe(
+      '/raio-x?competenceYm=2026-11',
+    )
+    expect(pushRouteFromData({ route: '/lancamentos' })).toBeNull()
+    expect(pushRouteFromData(undefined)).toBeNull()
+  })
+
   it('requests permission then registers when granted', async () => {
     checkPermissions.mockResolvedValue({ receive: 'prompt' })
     requestPermissions.mockResolvedValue({ receive: 'granted' })

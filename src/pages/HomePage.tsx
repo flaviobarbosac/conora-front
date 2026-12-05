@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { dashboardApi, familyApi } from '../api/finance'
+import { dashboardApi, familyApi, gamificationApi } from '../api/finance'
 import { scanReceipt } from '../camera/scanReceipt'
+import { showPickFailure } from '../lib/receiptFlow'
 import { HomeLaunchO } from '../components/HomeLaunchO'
 import { JornadaTimeline } from '../components/JornadaTimeline'
 import { PageHeader } from '../components/PageHeader'
@@ -13,6 +14,8 @@ import { usePlanAccess } from '../hooks/usePlanAccess'
 import { currentCompetence, formatDate } from '../lib/format'
 import { hasJornadaAnswer, readJornadaDiagnostico, type JornadaDiagnosticoAnswers } from '../lib/jornadaDiagnostico'
 import { isVoiceMicActive } from '../lib/voiceLaunch'
+import { canCompanionListen } from '../lib/companionPrefs'
+import { useCompanionPrefs } from '../hooks/useCompanionPrefs'
 import pageStyles from './pageStyles'
 import homeStyles from './home/home.module.css'
 const styles = { ...pageStyles, ...homeStyles }
@@ -42,7 +45,10 @@ export function HomePage() {
   const navigate = useNavigate()
   const { plan } = usePlanAccess()
   const profile = useLoad(() => familyApi.profile(), [])
-  const dashboard = useLoad(() => dashboardApi.get(currentCompetence()), [])
+  const { listenMode } = useCompanionPrefs()
+  const ym = currentCompetence()
+  const dashboard = useLoad(() => dashboardApi.get(ym), [])
+  const monthValue = useLoad(() => gamificationApi.monthSummary(ym), [ym])
   const [voiceError, setVoiceError] = useState<string | null>(null)
   const [scanSheetOpen, setScanSheetOpen] = useState(false)
   const name = firstName(profile.data?.name)
@@ -74,13 +80,15 @@ export function HomePage() {
     if (choice === 'boleto') {
       void scanReceipt({ header: 'Boleto' })
         .then(() => navigate('/orcamento?recibo=1'))
-        .catch(() => undefined)
+        .catch(showPickFailure)
       return
     }
     void scanReceipt()
       .then(() => navigate('/lancamentos?novo=1&recibo=1'))
-      .catch(() => undefined)
+      .catch(showPickFailure)
   }
+
+  const voiceListen = canCompanionListen(isVoiceMicActive(profile.data?.voiceEnabled), listenMode)
 
   const journeyAnswers = journeyFromProfile(profile.data?.jornadaDiagnostico)
 
@@ -96,7 +104,7 @@ export function HomePage() {
 
   function openVoice() {
     setVoiceError(null)
-    if (!isVoiceMicActive(profile.data?.voiceEntryConfirm)) {
+    if (!voiceListen) {
       return
     }
     window.dispatchEvent(new Event('conora:open-voice'))
@@ -125,10 +133,16 @@ export function HomePage() {
         </Link>
       ) : null}
 
+      {monthValue.data?.celebrationMessage ? (
+        <p className={styles.homeMonthValue} role="status">
+          {monthValue.data.celebrationMessage}
+        </p>
+      ) : null}
+
       <section className={styles.homeLaunch} aria-label="Lançamento">
         <HomeLaunchO
           listening={false}
-          voiceEnabled={isVoiceMicActive(profile.data?.voiceEntryConfirm)}
+          voiceEnabled={voiceListen}
           onScan={openScan}
           onVoice={openVoice}
           onManual={openManual}

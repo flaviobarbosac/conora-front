@@ -20,6 +20,8 @@ import {
   monthBalanceActual,
   branchHasOpenDebt,
   branchHasUnposted,
+  expenseActualTotal,
+  focusSections,
   spendableIncomeBox,
   sumBranch,
   variationPercent,
@@ -80,19 +82,22 @@ describe('progressPercent', () => {
 })
 
 describe('progressTone', () => {
-  it('marks over 100 as over and up to 100 as ok', () => {
-    expect(progressTone(100)).toBe('ok')
-    expect(progressTone(80)).toBe('ok')
-    expect(progressTone(100.1)).toBe('over')
-  })
-
-  it('marks missing planned amount as unbudgeted', () => {
-    expect(progressTone(null)).toBe('unbudgeted')
+  it('paints the percent yellow whenever planned is zero', () => {
     expect(progressTone(0, { planned: 0, actual: 0 })).toBe('unbudgeted')
     expect(progressTone(null, { planned: 0, actual: 50 })).toBe('unbudgeted')
   })
 
-  it('mutes zero progress when there is a planned base', () => {
+  it('paints the percent red above 100', () => {
+    expect(progressTone(100.1, { planned: 100, actual: 100.1 })).toBe('over')
+  })
+
+  it('paints the percent blue up to 100 when something was posted', () => {
+    expect(progressTone(100, { planned: 100, actual: 100 })).toBe('ok')
+    expect(progressTone(70, { planned: 100, actual: 70 })).toBe('ok')
+    expect(progressTone(80, { planned: 100, actual: 80 })).toBe('ok')
+  })
+
+  it('paints the percent gray when there is a plan and no actual', () => {
     expect(progressTone(0, { planned: 100, actual: 0 })).toBe('muted')
   })
 })
@@ -355,6 +360,34 @@ describe('spendableIncomeBox', () => {
       ],
     }
     expect(spendableIncomeBox(budget)).toEqual({ planned: 4500, actual: 3700 })
+  })
+})
+
+describe('expenseActualTotal', () => {
+  it('sums realized discounts, debts, essentials, life projects and social', () => {
+    const budget: Budget = {
+      competenceYm: '2026-11',
+      mode: 'Detailed',
+      totalPlanned: 0,
+      totalActual: 0,
+      projectedExpense: 0,
+      spendableIncome: 0,
+      receivedIncome: 4000,
+      monthResult: 0,
+      incomeSources: [],
+      lines: [],
+      sections: [
+        { section: 'Income', name: 'Renda', plannedAmount: 5000, actualAmount: 4000, percentOfSpendable: null, lines: [] },
+        { section: 'Discount', name: 'Descontos', plannedAmount: 500, actualAmount: 300, percentOfSpendable: null, lines: [] },
+        { section: 'Debt', name: 'Dívidas', plannedAmount: 80, actualAmount: 40, percentOfSpendable: null, lines: [] },
+        { section: 'Essential', name: 'Essencial', plannedAmount: 200, actualAmount: 100, percentOfSpendable: null, lines: [] },
+        { section: 'LifeProject', name: 'Projetos', plannedAmount: 50, actualAmount: 20, percentOfSpendable: null, lines: [] },
+        { section: 'Social', name: 'Social', plannedAmount: 30, actualAmount: 10, percentOfSpendable: null, lines: [] },
+        { section: 'Asset', name: 'Ativo', plannedAmount: 900, actualAmount: 900, percentOfSpendable: null, lines: [] },
+      ],
+    }
+    expect(expenseActualTotal(budget)).toBe(470)
+    expect(focusSections('expenses')).toEqual(['Discount', 'Debt', 'Essential', 'LifeProject', 'Social'])
   })
 })
 

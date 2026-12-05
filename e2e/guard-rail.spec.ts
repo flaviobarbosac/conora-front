@@ -21,21 +21,17 @@ import { expectGuardScreenshot, settleGuardChrome } from './guard-rail/screensho
 
 const API = 'http://127.0.0.1:5080'
 
+/** Fixed month of the local guard-rail fixtures / geometry baselines. */
+const GUARD_RAIL_YM = '2026-11'
+
 const screens = [
-  { id: 'orcamento', path: 'orcamento', title: 'Orçamento' },
-  { id: 'raio-x', path: 'raio-x', title: 'Raio-X' },
-  { id: 'lancamentos', path: 'lancamentos', title: 'Lançamentos' },
+  { id: 'orcamento', path: `orcamento?competenceYm=${GUARD_RAIL_YM}`, title: 'Orçamento' },
+  { id: 'raio-x', path: `raio-x?competenceYm=${GUARD_RAIL_YM}`, title: 'Raio-X' },
+  { id: 'lancamentos', path: `lancamentos?competenceYm=${GUARD_RAIL_YM}`, title: 'Lançamentos' },
 ] as const
 
 function competence(): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-  }).formatToParts(new Date())
-  const year = parts.find((part) => part.type === 'year')?.value
-  const month = parts.find((part) => part.type === 'month')?.value
-  return `${year}-${month}`
+  return GUARD_RAIL_YM
 }
 
 function token(): string {
@@ -56,14 +52,19 @@ async function api<T>(path: string): Promise<T> {
 
 async function openScreen(page: Page, path: string, title: string) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.addInitScript((accessToken) => {
-    localStorage.setItem('conora.knownAccount', '1')
-    localStorage.setItem('conora.seenHome', '1')
-    sessionStorage.setItem('conora.accessToken', accessToken)
-    const style = document.createElement('style')
-    style.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; }'
-    document.documentElement.appendChild(style)
-  }, token())
+  await page.addInitScript(
+    ({ accessToken, competenceYm }) => {
+      localStorage.setItem('conora.knownAccount', '1')
+      localStorage.setItem('conora.seenHome', '1')
+      sessionStorage.setItem('conora.accessToken', accessToken)
+      // Keep Budget / Raio-X / Entries on the fixture month even if the query is cleared.
+      sessionStorage.setItem('conora.sharedMonth', competenceYm)
+      const style = document.createElement('style')
+      style.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; }'
+      document.documentElement.appendChild(style)
+    },
+    { accessToken: token(), competenceYm: GUARD_RAIL_YM },
+  )
   await page.goto(path)
   await expect(page.getByText('Vivendo bem o presente, planejando um futuro melhor.')).toHaveCount(0)
   const heading = page.getByRole('heading', { name: title, exact: true })
@@ -157,6 +158,13 @@ for (const screen of screens) {
       if (!body.includes('Reserva de emergência')) {
         throw new Error('o Raio-X não mostra a Reserva de emergência em Projetos de vida')
       }
+      const totalExpenses = page.getByRole('button', { name: /^Total de despesas/ })
+      await expect(totalExpenses).toBeVisible()
+      await totalExpenses.scrollIntoViewIfNeeded()
+      await settleGuardChrome(page)
+      const summaryBoxes = await page.evaluate(collectGeometry)
+      assertGeometry(surface, 'raio-x-resumo', summaryBoxes)
+      await expectGuardScreenshot(page, surface, 'raio-x-resumo.png')
       const reserve = page.getByLabel('Reserva de emergência')
       await expect(reserve).toBeVisible()
       await reserve.scrollIntoViewIfNeeded()

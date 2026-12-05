@@ -14,6 +14,22 @@ const config: CapacitorConfig = {
   },
   server: {
     androidScheme: 'https',
+    // Keep YouTube embed navigations inside the WebView (do not hand off to Safari / Chrome / YouTube app).
+    allowNavigation: [
+      'conora.com.br',
+      '*.conora.com.br',
+      'youtube.com',
+      '*.youtube.com',
+      'youtu.be',
+      '*.youtu.be',
+      'youtube-nocookie.com',
+      '*.youtube-nocookie.com',
+      '*.googlevideo.com',
+      '*.ytimg.com',
+      '*.google.com',
+      '*.googleapis.com',
+      '*.gstatic.com',
+    ],
   },
   plugins: {
     // Google client IDs are passed at runtime via SocialLogin.initialize (src/auth/google.ts).

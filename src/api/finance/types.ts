@@ -263,6 +263,10 @@ export type Budget = {
   spendableIncome: number
   receivedIncome: number
   monthResult: number
+  /** Difference inherited from changes in earlier months. Opening of this month stays zero. */
+  priorEffect?: number
+  /** Own result plus the inherited effect. */
+  sequenceBalance?: number
   incomeSources: BudgetIncomeSource[]
   sections: BudgetSectionBlock[]
   lines: BudgetLine[]
@@ -351,6 +355,8 @@ export type LifeProject = {
   categoryId: string | null
   categoryName: string | null
   horizon: LifeProjectHorizon | null
+  patrimonyItemId?: string | null
+  patrimonyItemName?: string | null
 }
 
 export type LifeProjectInput = {
@@ -373,6 +379,8 @@ export type PatrimonyItem = {
   amount: number
   /** System code of the item's category. Matching never uses the display name. */
   categoryCode?: string | null
+  lifeProjectId?: string | null
+  lifeProjectName?: string | null
 }
 
 export type PatrimonyGroupTotal = {
@@ -526,13 +534,19 @@ export type FamilyProfile = {
   name: string
   email: string
   onboardingCompleted: boolean
+  welcomeVideoSeen?: boolean
   themeId: string
   quietMode: boolean
   emailsEnabled: boolean
+  whatsAppNoticesEnabled?: boolean
   reserveTargetMonths: number
   monthCloseDay: number
   includeAbsoluteValuesInRetrospective: boolean
   voiceEntryConfirm: boolean
+  /** Ian/Clara voice (mic + conversation). Treat missing as false. */
+  voiceEnabled?: boolean
+  /** meta | google | youtube | organic | unknown — set once from install referrer / UTM */
+  acquisitionChannel?: string | null
   hasAppleLogin?: boolean
   budgetAlertPercent?: number
   photoEvolutionEnabled?: boolean
@@ -573,9 +587,11 @@ export type UserPreferencesInput = {
   monthCloseDay: number
   includeAbsoluteValuesInRetrospective: boolean
   voiceEntryConfirm?: boolean
+  voiceEnabled?: boolean
   budgetAlertPercent?: number
   photoEvolutionEnabled?: boolean
   homeJourneyTimelineEnabled?: boolean
+  whatsAppNoticesEnabled?: boolean
 }
 
 export type FamilyMemberUser = {
@@ -745,8 +761,11 @@ export type VoiceEntryDraft = {
 export type VoiceCommand = {
   intent: VoiceIntent
   route: string | null
+  /** create-entry, create-budget, close-month, repeat-entry, undo-entry, invite-family, exit-app, ... */
   action: string | null
   entry: VoiceEntryDraft | null
+  email?: string | null
+  competenceYm?: string | null
   reply: string
 }
 
@@ -1021,6 +1040,10 @@ export type ConsoleKpis = {
   months: ConsoleMonth[]
   trialUsers: number
   payingUsers: number
+  grantedUsers: number
+  expiredUsers: number
+  lapsedUsers: number
+  blockedUsers: number
 }
 
 export type ConsoleGeoUser = {
@@ -1089,6 +1112,61 @@ export type ConsoleUserAccess = {
   inTrial: boolean
   tastingEndsAt: string
   sharedMonths: string[]
+  phone: string | null
+  municipio: string | null
+  uf: string | null
+  accessGroup?: 'trial' | 'subscribed' | 'granted' | 'expired' | 'lapsed' | 'blocked'
+  /** meta | google | youtube | organic | unknown */
+  acquisitionChannel?: string | null
+}
+
+export type LiveBroadcastTemplate = 'convite' | 'confirmacao' | 'lembrete' | 'agora'
+
+export type LiveBroadcastInput = {
+  template: LiveBroadcastTemplate
+  userIds: string[]
+  eventName: string
+  date?: string
+  time?: string
+  urlSuffix: string
+}
+
+export type LiveBroadcastResult = {
+  targeted: number
+  sent: number
+  skipped: number
+  failed: number
+  detail: string | null
+}
+
+export type ScheduleLiveBroadcastInput = {
+  templates: LiveBroadcastTemplate[]
+  userIds: string[]
+  accessGroups: string[]
+  eventName: string
+  date?: string
+  time?: string
+  urlSuffix: string
+  scheduledLocal: string
+}
+
+export type LiveBroadcastJob = {
+  id: string
+  templates: LiveBroadcastTemplate[]
+  accessGroups: string[]
+  eventName: string
+  eventDate: string
+  eventTime: string
+  liveUrl: string
+  scheduledLocal: string
+  scheduledAtUtc: string
+  status: 'Scheduled' | 'Sending' | 'Sent' | 'Failed' | 'Cancelled' | string
+  targeted: number
+  sent: number
+  skipped: number
+  failed: number
+  detail: string | null
+  createdAt: string
 }
 
 export type JourneyAbandonmentRow = {

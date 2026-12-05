@@ -104,6 +104,35 @@
   color: var(--text-muted);
 }
 
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.groupTitle {
+  margin: var(--space-2) var(--space-3) 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em;
+}
+
+.tone_danger {
+  color: var(--danger);
+}
+
+.tone_warning {
+  color: var(--warning);
+}
+
+.tone_info {
+  color: var(--primary);
+}
+
+.tone_ok {
+  color: var(--success);
+}
+
 .list {
   list-style: none;
   margin: 0;
@@ -132,7 +161,6 @@
 .itemIcon {
   flex-shrink: 0;
   margin-top: 2px;
-  color: var(--warning);
 }
 
 .itemMain {

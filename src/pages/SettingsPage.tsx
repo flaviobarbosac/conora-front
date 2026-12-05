@@ -24,7 +24,6 @@ import { confirmDestructive } from '../lib/confirm'
 import { formatCompetence, formatDate, todayInput } from '../lib/format'
 import { planSummary } from '../lib/planAccess'
 import { showSaveToast } from '../lib/saveToast'
-import { VOICE_LAUNCH_ENABLED } from '../lib/voiceLaunch'
 import { useTheme } from '../theme/ThemeProvider'
 import pageStyles from './pageStyles'
 import settingsStyles from './settings/settings.module.css'
@@ -37,10 +36,12 @@ type PrefDraft = Omit<UserPreferencesInput, 'themeId'>
 function fromProfile(
   quietMode: boolean,
   emailsEnabled: boolean,
+  whatsAppNoticesEnabled: boolean,
   reserveTargetMonths: number,
   monthCloseDay: number,
   includeAbsoluteValuesInRetrospective: boolean,
   voiceEntryConfirm: boolean,
+  voiceEnabled: boolean,
   budgetAlertPercent: number,
   photoEvolutionEnabled: boolean,
   homeJourneyTimelineEnabled: boolean,
@@ -48,10 +49,12 @@ function fromProfile(
   return {
     quietMode,
     emailsEnabled,
+    whatsAppNoticesEnabled,
     reserveTargetMonths,
     monthCloseDay,
     includeAbsoluteValuesInRetrospective,
     voiceEntryConfirm,
+    voiceEnabled,
     budgetAlertPercent,
     photoEvolutionEnabled,
     homeJourneyTimelineEnabled,
@@ -81,11 +84,13 @@ export function SettingsPage() {
     if (!profile.data) return
     const next = fromProfile(
       profile.data.quietMode,
-      profile.data.emailsEnabled ?? true,
+      profile.data.emailsEnabled !== false,
+      profile.data.whatsAppNoticesEnabled !== false,
       profile.data.reserveTargetMonths,
       profile.data.monthCloseDay,
       profile.data.includeAbsoluteValuesInRetrospective,
       profile.data.voiceEntryConfirm !== false,
+      profile.data.voiceEnabled === true,
       profile.data.budgetAlertPercent ?? 70,
       profile.data.photoEvolutionEnabled !== false,
       profile.data.homeJourneyTimelineEnabled !== false,
@@ -112,10 +117,12 @@ export function SettingsPage() {
         themeId: theme,
         quietMode: draft.quietMode,
         emailsEnabled: draft.emailsEnabled,
+        whatsAppNoticesEnabled: draft.whatsAppNoticesEnabled,
         reserveTargetMonths: draft.reserveTargetMonths,
         monthCloseDay: draft.monthCloseDay,
         includeAbsoluteValuesInRetrospective: draft.includeAbsoluteValuesInRetrospective,
         voiceEntryConfirm: draft.voiceEntryConfirm,
+        voiceEnabled: draft.voiceEnabled === true,
         budgetAlertPercent: draft.budgetAlertPercent,
         photoEvolutionEnabled: draft.photoEvolutionEnabled,
         homeJourneyTimelineEnabled: draft.homeJourneyTimelineEnabled,
@@ -228,7 +235,7 @@ export function SettingsPage() {
           <details className={`${styles.section} ${settingsStyles.accordion}`} id="ritmo">
             <summary>
               <strong>Ritmo</strong>
-              <span>Modo discreto, e-mails, reserva e fechamento.</span>
+              <span>Modo discreto, e-mails, reserva, fechamento e voz.</span>
             </summary>
             <div className={settingsStyles.accordionBody}>
             <CheckboxField
@@ -238,13 +245,21 @@ export function SettingsPage() {
               onChange={(event) => patch({ quietMode: event.target.checked })}
               description="Desligado: mostra jornadas e celebrações. Ligado: mostra só números."
             />
-            <CheckboxField
-              label="E-mails do Conora"
-              name="emailsEnabled"
-              checked={draft.emailsEnabled}
-              onChange={(event) => patch({ emailsEnabled: event.target.checked })}
-              description="Receber avisos e convites do sistema."
-            />
+            <fieldset className={settingsStyles.commBox}>
+              <legend>Comunicação</legend>
+              <CheckboxField
+                label="Autorizar recebimento de e-mails"
+                name="emailsEnabled"
+                checked={draft.emailsEnabled}
+                onChange={(event) => patch({ emailsEnabled: event.target.checked })}
+              />
+              <CheckboxField
+                label="Autorizar recebimento de mensagens via WhatsApp"
+                name="whatsAppNoticesEnabled"
+                checked={draft.whatsAppNoticesEnabled !== false}
+                onChange={(event) => patch({ whatsAppNoticesEnabled: event.target.checked })}
+              />
+            </fieldset>
             <Field
               className={settingsStyles.shortNumber}
               label="Meta da reserva (meses)"
@@ -319,6 +334,22 @@ export function SettingsPage() {
               onChange={(event) => patch({ homeJourneyTimelineEnabled: event.target.checked })}
               description="Desligado fecha a jornada de vez, neste aparelho e nos outros. Para só esconder, com um botão para abrir de novo, use Esconder na tela inicial."
             />
+            <CheckboxField
+              label="Voz no Conora"
+              name="voiceEnabled"
+              checked={draft.voiceEnabled === true}
+              onChange={(event) => patch({ voiceEnabled: event.target.checked })}
+              description="Ligado: arco de voz no Início e conversa com o Ian ou a Clara. Desligado: sem microfone. Nasce desligada."
+            />
+            {draft.voiceEnabled === true ? (
+              <CheckboxField
+                label="Confirmar lançamento por voz"
+                name="voiceEntryConfirm"
+                checked={draft.voiceEntryConfirm !== false}
+                onChange={(event) => patch({ voiceEntryConfirm: event.target.checked })}
+                description="Ligado: o Ian ou a Clara confirma o lançamento antes de gravar. Desligado: o lançamento entra direto."
+              />
+            ) : null}
             </div>
           </details>
 
@@ -337,24 +368,6 @@ export function SettingsPage() {
             />
             </div>
           </details>
-
-          {VOICE_LAUNCH_ENABLED ? (
-            <details className={`${styles.section} ${settingsStyles.accordion}`} id="voz">
-              <summary>
-                <strong>Voz</strong>
-                <span>Confirmação antes de gravar.</span>
-              </summary>
-              <div className={settingsStyles.accordionBody}>
-              <CheckboxField
-                label="Confirmar lançamento por voz"
-                name="voiceEntryConfirm"
-                checked={draft.voiceEntryConfirm}
-                onChange={(event) => patch({ voiceEntryConfirm: event.target.checked })}
-                description="Ligado: microfone no início e o Ian confirma o lançamento antes de gravar. Desligado: sem microfone no painel."
-              />
-              </div>
-            </details>
-          ) : null}
         </form>
       ) : null}
 

@@ -122,3 +122,73 @@
   display: grid;
   gap: var(--space-2);
 }
+
+.onboardHero {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.onboardHeroLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.onboardHeroTitle {
+  margin: 0;
+  font-size: var(--text-xl, 1.5rem);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.accordion {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.accordionItem,
+.accordionActive,
+.accordionDone,
+.accordionLocked {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.accordionActive {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+}
+
+.accordionDone {
+  background: color-mix(in srgb, var(--success) 8%, var(--surface));
+}
+
+.accordionLocked {
+  opacity: 0.55;
+}
+
+.accordionHeader {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  min-height: 44px;
+}
+
+.accordionBody {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--space-3);
+}
+

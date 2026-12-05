@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearRaioXReturn, readRaioXReturn, safeRaioXReturnTo, saveRaioXReturn } from './raioXReturn'
+import { clearRaioXReturn, nextRaioXTreeFilter, readRaioXReturn, safeRaioXReturnTo, saveRaioXReturn } from './raioXReturn'
 
 const memory = new Map<string, string>()
 
@@ -22,7 +22,7 @@ describe('raioXReturn', () => {
     openIds: ['a', 'b'],
     competenceYm: '2026-10',
     months: 3,
-    leakageOnly: true,
+    treeFilter: 'leakage' as const,
   }
 
   it('saves and reads round-trip', () => {
@@ -39,6 +39,18 @@ describe('raioXReturn', () => {
     expect(readRaioXReturn()).toBeNull()
     memory.set('conora:raiox-return', JSON.stringify({ ...valid, path: '/lancamentos' }))
     expect(readRaioXReturn()).toBeNull()
+  })
+
+  it('keeps a single tree filter and clears it when the same one is chosen again', () => {
+    expect(nextRaioXTreeFilter(null, 'leakage')).toBe('leakage')
+    expect(nextRaioXTreeFilter('leakage', 'debts')).toBe('debts')
+    expect(nextRaioXTreeFilter('debts', 'unposted')).toBe('unposted')
+    expect(nextRaioXTreeFilter('unposted', 'unposted')).toBeNull()
+  })
+
+  it('reads the old leakage flag as the single leakage filter', () => {
+    memory.set('conora:raiox-return', JSON.stringify({ ...valid, leakageOnly: true, treeFilter: undefined }))
+    expect(readRaioXReturn()?.treeFilter).toBe('leakage')
   })
 
   it('safeRaioXReturnTo only allows /raio-x paths', () => {

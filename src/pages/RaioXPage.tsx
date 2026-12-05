@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { entryDisplayDescription, pendingDebtsApi, type Category, type Entry } from '../api/finance'
+import { entryDisplayDescription, monthsApi, pendingDebtsApi, type Category, type Entry } from '../api/finance'
 import { CompetencePicker } from '../components/CompetencePicker'
 import { PageHeader } from '../components/PageHeader'
 import { SharingViewToggle } from '../components/SharingViewToggle'
@@ -10,6 +10,9 @@ import { useLoad } from '../hooks/useLoad'
 import { useRaioXPageController } from '../hooks/useRaioXPageController'
 import { FREE_TIER_CATEGORY_LABEL, isFreeCategoryCode } from '../lib/freeTier'
 import {
+  branchHasOpenDebt,
+  branchHasUnposted,
+  expenseActualTotal,
   focusSections,
   sectionHead,
   sectionPlannedActual,
@@ -17,11 +20,11 @@ import {
   type RaioXFocus,
 } from '../lib/raioX'
 import { formatCompetence, formatMoney } from '../lib/format'
-import { saveRaioXReturn } from '../lib/raioXReturn'
+import { nextRaioXTreeFilter, saveRaioXReturn } from '../lib/raioXReturn'
 import pageStyles from './pageStyles'
 import {
   RaioXAnchorsNav,
-  RaioXNoLeakageCelebrate,
+  RaioXFilterCelebrate,
   RaioXPeriodLeakageControls,
   RaioXTreeList,
 } from './raioX/RaioXPagePanels'
@@ -29,6 +32,7 @@ import raioStyles from './raioX/raioX.module.css'
 import {
   MONTHS_MIN,
   RaioXHero,
+  sumYearExpenseActual,
   RaioXSideCards,
   ancestorIds,
   sumYearField,
@@ -52,14 +56,13 @@ export function RaioXPage() {
     setOpen,
     scope,
     setScope,
-    leakageOnly,
-    setLeakageOnly,
+    treeFilter,
+    setTreeFilter,
     treeMenuOpen,
     setTreeMenuOpen,
     monthList,
     budget,
     yearsBudget,
-    previousCash,
     accounts,
     entries,
     planned,
@@ -74,11 +77,30 @@ export function RaioXPage() {
     projects,
   } = useRaioXPageController()
   const openDebts = useLoad(() => pendingDebtsApi.list(), [])
-  const [debtsOnly, setDebtsOnly] = useState(false)
-  const [unpostedOnly, setUnpostedOnly] = useState(false)
+  const monthStatus = useLoad(() => monthsApi.get(ym), [ym])
+  const monthClosed = monthStatus.data?.isClosed === true
+  const leakageOnly = treeFilter === 'leakage'
+  const debtsOnly = treeFilter === 'debts'
+  const unpostedOnly = treeFilter === 'unposted'
   const [debtCategoryId, setDebtCategoryId] = useState<string | null>(null)
   const openDebtIds = new Set((openDebts.data ?? []).map((debt) => debt.categoryId))
   const listedDebts = (openDebts.data ?? []).filter((debt) => debt.categoryId === debtCategoryId)
+  const hasDebt = rootRows.some((root) => branchHasOpenDebt(root.id, byParent, openDebtIds))
+  const hasUnposted = rootRows.some((root) =>
+    branchHasUnposted(root.id, byParent, planned, (id) => (entriesByAccount.get(id)?.length ?? 0) > 0),
+  )
+  const filterPraises: string[] = []
+  if (rootRows.length > 0) {
+    if ((monthClosed || leakageOnly) && !hasLeakage) {
+      filterPraises.push('Parabéns, você não teve vazamentos esse mês.')
+    }
+    if ((monthClosed || debtsOnly) && !hasDebt) {
+      filterPraises.push('Parabéns, você não tem dívidas.')
+    }
+    if ((monthClosed || unpostedOnly) && !hasUnposted) {
+      filterPraises.push('Parabéns, você lançou tudo que era necessário.')
+    }
+  }
 
   function toggle(id: string) {
     setFocus(null)
@@ -142,7 +164,7 @@ export function RaioXPage() {
       openIds: [...openWithAncestors],
       competenceYm: ym,
       months,
-      leakageOnly,
+      treeFilter,
       categoryId: accountId,
     })
     const params = new URLSearchParams({
@@ -189,7 +211,7 @@ export function RaioXPage() {
       openIds: [...openWithAncestors],
       competenceYm: ym,
       months,
-      leakageOnly,
+      treeFilter,
       categoryId: filters.categoryId,
     })
     const params = new URLSearchParams({
@@ -252,10 +274,15 @@ export function RaioXPage() {
         ? discountMonth.actual
         : discountMonth.planned
       : sumYearSection(yearsBudget.data ?? [], monthList, 'Discount')
+  const expenseActual =
+    months === 1 && data
+      ? expenseActualTotal(data)
+      : sumYearExpenseActual(yearsBudget.data ?? [], monthList)
   const discountForSpendable = discountMonth?.actual ?? 0
   const discountIsPlannedOnly =
     discountMonth != null && discountMonth.actual <= 0.001 && discountMonth.planned > 0.001
-  const monthBalance = months === 1 ? (data?.monthResult ?? 0) : rangeBalance
+  const monthBalance =
+    months === 1 ? (data?.sequenceBalance ?? data?.monthResult ?? 0) : rangeBalance
 
   return (
     <div className={`${styles.page} ${styles.raioxPage}`} onClick={clearFocus}>
@@ -281,29 +308,32 @@ export function RaioXPage() {
       </div>
       <RaioXPeriodLeakageControls
         months={months}
-        leakageOnly={leakageOnly}
-        debtsOnly={debtsOnly}
-        unpostedOnly={unpostedOnly}
+        treeFilter={treeFilter}
         setMonths={setMonths}
-        setLeakageOnly={setLeakageOnly}
-        setDebtsOnly={setDebtsOnly}
-        setUnpostedOnly={setUnpostedOnly}
+        onTreeFilter={(choice) => {
+          const next = nextRaioXTreeFilter(treeFilter, choice)
+          setTreeFilter(next)
+          // Applying any tree filter opens every category so matching branches are fully visible.
+          if (next) {
+            setOpen(new Set(list.map((account) => account.id)))
+          }
+        }}
       />
       <ErrorText
         message={
           budget.error ??
-          previousCash.error ??
           accounts.error ??
           entries.error ??
           yearsBudget.error
         }
       />
       {(budget.loading && !data) || loadingRange ? <Loading /> : null}
-      {data && !leakageOnly ? (
+      {data ? (
         <RaioXHero
-          previousMonthBalance={previousCash.data?.balance ?? 0}
+          previousMonthBalance={0}
           incomeActual={incomeActual}
           discountActual={discountDisplay}
+          expenseActual={expenseActual}
           discountForSpendable={discountForSpendable}
           discountIsPlannedOnly={discountIsPlannedOnly}
           monthBalance={monthBalance}
@@ -313,12 +343,7 @@ export function RaioXPage() {
           ym={ym}
         />
       ) : null}
-      {leakageOnly ? (
-        <p className={styles.leakageScopeNote} role="status">
-          Filtro ativo: só contas em 100% ou mais na árvore. Resumo e Previsto×realizado ficam ocultos.
-        </p>
-      ) : null}
-      {data && !leakageOnly ? (
+      {data ? (
         <RaioXSideCards
           budget={data}
           accounts={list}
@@ -370,8 +395,8 @@ export function RaioXPage() {
       ) : null}
       {accounts.loading && !accounts.data ? <Loading /> : null}
       {freeLimited && !fullAccess ? <p className={styles.muted}>{FREE_TIER_CATEGORY_LABEL}</p> : null}
-      {rootRows.length > 0 && leakageOnly && !hasLeakage ? <RaioXNoLeakageCelebrate /> : null}
-      {rootRows.length > 0 && !(leakageOnly && !hasLeakage) ? (
+      {filterPraises.length > 0 ? <RaioXFilterCelebrate messages={filterPraises} /> : null}
+      {rootRows.length > 0 ? (
         <RaioXTreeList
           rootRows={rootRows}
           byParent={byParent}

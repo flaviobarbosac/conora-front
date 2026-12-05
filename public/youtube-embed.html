@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <!-- YouTube Error 153: WKWebView/Capacitor omits Referer. This HTTPS page supplies one. -->
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Conora</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    iframe { border: 0; width: 100%; height: 100%; display: block; }
+  </style>
+</head>
+<body>
+  <iframe
+    id="player"
+    title="YouTube"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+    allowfullscreen
+    referrerpolicy="strict-origin-when-cross-origin"
+  ></iframe>
+  <script>
+    ;(function () {
+      var q = new URLSearchParams(location.search)
+      var id = (q.get('v') || '').trim()
+      if (!/^[\w-]{11}$/.test(id)) {
+        document.body.textContent = 'Vídeo inválido.'
+        return
+      }
+      var params = new URLSearchParams({
+        playsinline: '1',
+        rel: '0',
+        modestbranding: '1',
+        fs: '1',
+        origin: location.origin,
+      })
+      ;['autoplay', 'mute', 'loop', 'start'].forEach(function (key) {
+        if (q.has(key)) params.set(key, q.get(key))
+      })
+      document.getElementById('player').src =
+        'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?' + params.toString()
+    })()
+  </script>
+</body>
+</html>

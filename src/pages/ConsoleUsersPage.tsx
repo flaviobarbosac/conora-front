@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { consoleApi, type ConsoleUserAccess, type PlanKind } from '../api/finance'
 import { Button } from '../components/ui/Button'
 import { Field } from '../components/ui/Field'
+import { MultiSelectCombo } from '../components/ui/MultiSelectCombo'
 import { Select } from '../components/ui/Select'
 import { ErrorText, Empty, Loading } from '../components/ui/Feedback'
 import { useAction } from '../hooks/useAction'
@@ -25,6 +26,17 @@ const ASSIGNABLE_PLANS: ReadonlyArray<PlanKind> = [
 
 type Panel = 'extend' | 'plan' | 'months' | null
 
+type AccessGroup = NonNullable<ConsoleUserAccess['accessGroup']>
+
+const ACCESS_GROUPS: ReadonlyArray<{ id: AccessGroup; label: string }> = [
+  { id: 'trial', label: 'Em degustação' },
+  { id: 'subscribed', label: 'Pagante' },
+  { id: 'granted', label: 'Concessão do console' },
+  { id: 'expired', label: 'Plano vencido' },
+  { id: 'lapsed', label: 'Degustação vencida' },
+  { id: 'blocked', label: 'Degustação encerrada' },
+]
+
 const PAGE_SIZE = 20
 
 type ColumnFilters = {
@@ -32,7 +44,10 @@ type ColumnFilters = {
   email: string
   created: string
   tasting: string
-  plan: string
+  groups: AccessGroup[]
+  origin: string
+  phone: string
+  place: string
   shared: string
 }
 
@@ -41,8 +56,39 @@ const EMPTY_FILTERS: ColumnFilters = {
   email: '',
   created: '',
   tasting: '',
-  plan: '',
+  groups: [],
+  origin: '',
+  phone: '',
+  place: '',
   shared: '',
+}
+
+const ORIGIN_LABEL: Record<string, string> = {
+  meta: 'Anúncio Meta',
+  google: 'Google',
+  youtube: 'YouTube',
+  organic: 'Orgânico',
+  unknown: 'Desconhecido',
+}
+
+function originText(user: ConsoleUserAccess): string {
+  const channel = user.acquisitionChannel?.trim().toLowerCase()
+  if (!channel) return '—'
+  return ORIGIN_LABEL[channel] ?? channel
+}
+
+function formatPhone(value: string): string {
+  const digits = value.replace(/\D/g, '')
+  if (digits.length === 11) return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`
+  if (digits.length === 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`
+  return value.trim()
+}
+
+function placeText(user: ConsoleUserAccess): string {
+  const city = user.municipio?.trim() ?? ''
+  const uf = user.uf?.trim() ?? ''
+  if (city && uf) return `${city}/${uf}`
+  return city || uf
 }
 
 function sharedMonthText(user: ConsoleUserAccess): string {
@@ -66,16 +112,23 @@ export function ConsoleUsersPage() {
     const email = filters.email.trim().toLowerCase()
     const created = filters.created.trim().toLowerCase()
     const tasting = filters.tasting.trim().toLowerCase()
-    const plan = filters.plan.trim().toLowerCase()
+    const groups = filters.groups
+    const origin = filters.origin.trim().toLowerCase()
+    const phone = filters.phone.trim().toLowerCase()
+    const place = filters.place.trim().toLowerCase()
     const shared = filters.shared.trim().toLowerCase()
     return rows.filter((user) => {
       const monthText = sharedMonthText(user).toLowerCase()
+      const originLabel = originText(user).toLowerCase()
       return (
         (name.length === 0 || (user.name || '').toLowerCase().includes(name)) &&
         (email.length === 0 || user.email.toLowerCase().includes(email)) &&
         (created.length === 0 || formatDate(user.createdAt).toLowerCase().includes(created)) &&
         (tasting.length === 0 || formatDate(user.tastingEndsAt).toLowerCase().includes(tasting)) &&
-        (plan.length === 0 || (user.plan || 'Gratuito').toLowerCase().includes(plan)) &&
+        (groups.length === 0 || (user.accessGroup != null && groups.includes(user.accessGroup))) &&
+        (origin.length === 0 || originLabel.includes(origin) || (user.acquisitionChannel || '').toLowerCase().includes(origin)) &&
+        (phone.length === 0 || (user.phone || '').toLowerCase().includes(phone) || formatPhone(user.phone || '').toLowerCase().includes(phone)) &&
+        (place.length === 0 || placeText(user).toLowerCase().includes(place)) &&
         (shared.length === 0 || monthText.includes(shared))
       )
     })
@@ -85,8 +138,18 @@ export function ConsoleUsersPage() {
   const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
   const selected = rows.find((row) => row.id === selectedId) ?? null
 
-  function setFilter(key: keyof ColumnFilters, value: string) {
+  function setFilter(key: Exclude<keyof ColumnFilters, 'groups'>, value: string) {
     setFilters((current) => ({ ...current, [key]: value }))
+    setPage(1)
+  }
+
+  function toggleGroup(id: AccessGroup) {
+    setFilters((current) => ({
+      ...current,
+      groups: current.groups.includes(id)
+        ? current.groups.filter((item) => item !== id)
+        : [...current.groups, id],
+    }))
     setPage(1)
   }
 
@@ -272,6 +335,9 @@ export function ConsoleUsersPage() {
               <col className={styles.colWhen} />
               <col className={styles.colWhen} />
               <col className={styles.colPlan} />
+              <col className={styles.colPlan} />
+              <col className={styles.colPhone} />
+              <col className={styles.colPlace} />
               <col className={styles.colShared} />
               <col className={styles.colActions} />
             </colgroup>
@@ -303,18 +369,43 @@ export function ConsoleUsersPage() {
                 </th>
                 <th>
                   <input
-                    aria-label="Filtrar degustação"
-                    placeholder="Degustação"
+                    aria-label="Filtrar tributação"
+                    placeholder="Tributação"
                     value={filters.tasting}
                     onChange={(event) => setFilter('tasting', event.target.value)}
                   />
                 </th>
                 <th>
+                  <MultiSelectCombo
+                    ariaLabel="Tipos de usuário"
+                    emptyLabel="Tipos"
+                    options={ACCESS_GROUPS}
+                    selected={filters.groups}
+                    onToggle={toggleGroup}
+                  />
+                </th>
+                <th>
                   <input
-                    aria-label="Filtrar plano"
-                    placeholder="Plano"
-                    value={filters.plan}
-                    onChange={(event) => setFilter('plan', event.target.value)}
+                    aria-label="Filtrar origem"
+                    placeholder="Origem"
+                    value={filters.origin}
+                    onChange={(event) => setFilter('origin', event.target.value)}
+                  />
+                </th>
+                <th>
+                  <input
+                    aria-label="Filtrar celular"
+                    placeholder="Celular"
+                    value={filters.phone}
+                    onChange={(event) => setFilter('phone', event.target.value)}
+                  />
+                </th>
+                <th>
+                  <input
+                    aria-label="Filtrar município"
+                    placeholder="Município/estado"
+                    value={filters.place}
+                    onChange={(event) => setFilter('place', event.target.value)}
                   />
                 </th>
                 <th>
@@ -331,8 +422,11 @@ export function ConsoleUsersPage() {
                 <th>Nome</th>
                 <th>E-mail</th>
                 <th>Cadastro</th>
-                <th>Degustação</th>
+                <th>Tributação</th>
                 <th>Plano</th>
+                <th>Origem</th>
+                <th>Celular</th>
+                <th>município/UF</th>
                 <th>Tem mês compartilhado</th>
                 <th>Ações</th>
               </tr>
@@ -352,8 +446,11 @@ export function ConsoleUsersPage() {
                       {user.email}
                     </td>
                     <td data-label="Cadastro">{formatDate(user.createdAt)}</td>
-                    <td data-label="Degustação">{formatDate(user.tastingEndsAt)}</td>
+                    <td data-label="Tributação">{formatDate(user.tastingEndsAt)}</td>
                     <td data-label="Plano">{user.plan || 'Gratuito'}</td>
+                    <td data-label="Origem">{originText(user)}</td>
+                    <td data-label="Celular">{formatPhone(user.phone || '')}</td>
+                    <td data-label="município/UF">{placeText(user)}</td>
                     <td data-label="Tem mês compartilhado">
                       {(user.sharedMonths ?? []).map((ym) => formatCompetence(ym)).join(', ')}
                     </td>

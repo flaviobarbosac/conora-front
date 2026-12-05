@@ -41,6 +41,7 @@ export function MonthPage() {
   const [justClosed, setJustClosed] = useState(false)
   const [debtIds, setDebtIds] = useState<string[]>([])
   const profile = useLoad(() => familyApi.profile(), [])
+  const family = useLoad(() => familyApi.group(), [])
   const status = useLoad(() => monthsApi.get(ym), [ym])
   const gaps = useLoad(() => monthsApi.unpaid(ym), [ym, status.data?.isClosed])
   const summary = useLoad(() => gamificationApi.monthSummary(ym), [ym, justClosed, status.data?.isClosed])
@@ -54,6 +55,7 @@ export function MonthPage() {
   const data = status.data
   const closeSummary = summary.data
   const closedWell = justClosed && !!closeSummary && (closeSummary.withinBudget || !!closeSummary.celebrationMessage)
+  const inFamilyGroup = Boolean(family.data?.groupId)
 
   // A month just closed inside the budget is the best moment to ask for a store review.
   useEffect(() => {
@@ -161,12 +163,13 @@ export function MonthPage() {
                   </strong>
                 </div>
               </div>
-              <p className={styles.muted}>
-                {closeSummary.withinBudget ? 'Dentro do orçamento.' : 'Acima do orçamento neste mês.'}
-              </p>
               {closeSummary.celebrationMessage ? (
                 <p className={styles.celebration}>{closeSummary.celebrationMessage}</p>
-              ) : null}
+              ) : (
+                <p className={styles.muted}>
+                  {closeSummary.withinBudget ? 'Dentro do orçamento.' : 'Acima do orçamento neste mês.'}
+                </p>
+              )}
               {closeSummary.nextStep ? (
                 <p className={styles.muted}>
                   Próximo passo:{' '}
@@ -205,6 +208,9 @@ export function MonthPage() {
               {closeSummary ? (
                 <div className={styles.closeRitual}>
                   <h3 className={styles.sectionTitle}>Prévia do mês</h3>
+                  {closeSummary.celebrationMessage ? (
+                    <p className={styles.celebration}>{closeSummary.celebrationMessage}</p>
+                  ) : null}
                   <div className={styles.grid3}>
                     <div className={styles.stat}>
                       <span>Resultado</span>
@@ -301,6 +307,9 @@ export function MonthPage() {
                 <fieldset className={styles.form}>
                   <legend className={styles.sectionTitle}>Contas em aberto</legend>
                   <p className={styles.muted}>Marque o que é dívida. O que ficar sem marca continua sobra.</p>
+                  {inFamilyGroup ? (
+                    <p className={styles.muted}>O em aberto já desconta o que a família lançou.</p>
+                  ) : null}
                   {gapRows.map((gap) => (
                     <label key={gap.categoryId} className={styles.formWide}>
                       <input

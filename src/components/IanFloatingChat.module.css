@@ -9,9 +9,14 @@
 }
 
 .dockCompact .voiceChoose,
-.dockCompact .bar,
 .dockCompact .modStatus {
   display: none;
+}
+
+/* Header portrait: a touch opens the conversation (tap mode) on every screen. */
+.dockCompact .agent,
+.dockCompact .agentOn {
+  pointer-events: auto;
 }
 
 .dockCompact .close {
@@ -43,22 +48,100 @@
   box-shadow: 0 4px 12px rgb(0 0 0 / 22%);
 }
 
-.bar {
-  position: absolute;
-  left: 50%;
-  bottom: 2.4rem;
-  transform: translateX(-50%);
-  z-index: 8;
+.menu,
+.menuBelow {
+  position: fixed;
+  transform: translate(-50%, -100%);
+  z-index: 40;
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.3rem;
+  width: max-content;
+  padding: 0.45rem 0.5rem 0.55rem;
   border: 1px solid rgb(155 212 234 / 28%);
-  border-radius: 999px;
+  border-radius: 1rem;
   background: #0b3a4a;
   box-shadow: 0 10px 28px rgb(0 0 0 / 28%);
   color: #e7f4f8;
   pointer-events: auto;
+}
+
+.menuBelow {
+  transform: translateX(-50%);
+}
+
+.faces {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.menuLabel {
+  margin: 0.15rem 0 0;
+  font: 600 0.68rem/1 system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgb(231 244 248 / 72%);
+}
+
+.segments {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.15rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 10%);
+}
+
+.segment,
+.segmentOn {
+  min-height: 2rem;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #e7f4f8;
+  font: 600 0.74rem/1 system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.segmentOn {
+  background: #3dba86;
+  color: #06261a;
+}
+
+.caption {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--bottom-nav-h, 0px) + env(safe-area-inset-bottom) + 1rem);
+  z-index: 45;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  width: min(24rem, calc(100vw - 1.5rem));
+  padding: 0.6rem 0.75rem;
+  border: 1px solid rgb(61 186 134 / 55%);
+  border-radius: 1rem;
+  background: #fff;
+  color: #0b3a4a;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 24%);
+  pointer-events: none;
+}
+
+.captionFace {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 18%;
+}
+
+.captionText {
+  margin: 0;
+  font: 500 0.9rem/1.35 system-ui, sans-serif;
 }
 
 .pick,
@@ -199,6 +282,8 @@
   top: 0.4rem;
   right: 0.4rem;
   z-index: 5;
+  /* The dock ignores pointer events; the close button must still take the touch. */
+  pointer-events: auto;
 }
 
 .close {

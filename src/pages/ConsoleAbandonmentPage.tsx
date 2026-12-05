@@ -80,7 +80,7 @@ export function ConsoleAbandonmentPage() {
       <header className={layout.header}>
         <div>
           <h1>Abandono</h1>
-          <p className={layout.muted}>Quem navegou nos últimos 30 dias e ainda não lançou.</p>
+          <p className={layout.muted}>Quem navegou nos últimos 30 dias, separado entre quem ainda não lançou e quem já lançou.</p>
         </div>
       </header>
 

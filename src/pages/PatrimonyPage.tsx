@@ -203,6 +203,7 @@ export function PatrimonyPage() {
               </strong>
               <span className={styles.rowSub}>
                 {item.categoryName} · {item.groupName}
+                {item.lifeProjectName ? ` · Projeto ${item.lifeProjectName}` : ''}
               </span>
             </span>
             <strong className={`${styles.amount} ${styles.moneyValue}`}>{formatMoney(item.amount)}</strong>

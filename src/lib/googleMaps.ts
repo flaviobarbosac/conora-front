@@ -16,6 +16,7 @@ type GoogleMapsApi = {
   Marker: new (options: Record<string, unknown>) => GoogleMarker
   InfoWindow: new (options: { content: string }) => { open: (map: GoogleMap, marker: GoogleMarker) => void }
   LatLngBounds: new () => { extend: (point: LatLng) => void }
+  Point: new (x: number, y: number) => object
   Geocoder: new () => {
     geocode: (
       request: { address: string; region?: string },
@@ -90,6 +91,8 @@ export function createMap(element: HTMLElement): GoogleMap {
   return new maps.Map(element, {
     center: { lat: -14.235, lng: -51.925 },
     zoom: 4,
+    gestureHandling: 'greedy',
+    scrollwheel: true,
     mapTypeControl: false,
     streetViewControl: false,
     fullscreenControl: false,
@@ -110,7 +113,15 @@ export function createMarker(
     map,
     position,
     title,
-    label: label ? { text: label.slice(0, 64), color: '#1a1a1a', fontSize: '11px' } : undefined,
+    label: label
+      ? {
+          text: label.slice(0, 64),
+          color: '#1a1a1a',
+          fontSize: '12px',
+          fontWeight: '600',
+          className: 'conora-pin-nome',
+        }
+      : undefined,
     icon: {
       path: 0,
       scale: 9,
@@ -118,6 +129,7 @@ export function createMarker(
       fillOpacity: 1,
       strokeColor: '#ffffff',
       strokeWeight: 1.5,
+      labelOrigin: new maps.Point(0, 2.6),
     },
   })
   const windowInfo = new maps.InfoWindow({ content: html })
