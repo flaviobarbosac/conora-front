@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { dashboardApi, exportApi } from '../api/finance'
+import { dashboardApi, entriesApi, exportApi } from '../api/finance'
 import { CompetencePicker } from '../components/CompetencePicker'
 import { PageHeader } from '../components/PageHeader'
 import { Button } from '../components/ui/Button'
 import { ErrorText, Loading } from '../components/ui/Feedback'
 import { useAction } from '../hooks/useAction'
 import { useLoad } from '../hooks/useLoad'
-import { currentCompetence, downloadBlob, formatMoney } from '../lib/format'
+import { useLookups } from '../hooks/useLookups'
+import { currentCompetence, downloadBlob, formatDate, formatMoney } from '../lib/format'
 import styles from './pageStyles'
 
 const TILES: ReadonlyArray<{ to: string; title: string; text: string }> = []
@@ -15,6 +16,8 @@ const TILES: ReadonlyArray<{ to: string; title: string; text: string }> = []
 export function MorePage() {
   const [ym, setYm] = useState(currentCompetence)
   const report = useLoad(() => dashboardApi.monthlyReport(ym), [ym])
+  const entries = useLoad(() => entriesApi.list({ competenceYm: ym, take: 500 }), [ym])
+  const lookups = useLookups()
   const files = useAction()
 
   async function download(load: () => Promise<{ blob: Blob; fileName: string }>) {
@@ -25,6 +28,9 @@ export function MorePage() {
   }
 
   const data = report.data
+  const launchRows = (entries.data?.items ?? []).filter(
+    (entry) => entry.type === 'Income' || entry.type === 'Expense',
+  )
 
   return (
     <div className={styles.page}>
@@ -32,8 +38,8 @@ export function MorePage() {
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Resumo do mês</h2>
-        <ErrorText message={report.error} />
-        {report.loading && !data ? <Loading /> : null}
+        <ErrorText message={report.error ?? entries.error} />
+        {(report.loading && !data) || (entries.loading && !entries.data) ? <Loading /> : null}
         {data ? (
           <>
             <div className={styles.grid3}>
@@ -56,17 +62,30 @@ export function MorePage() {
               Em {data.previousYm}: despesas de {formatMoney(data.previousExpenseTotal)} (variação{' '}
               {formatMoney(data.expenseDelta)}) e resultado de {formatMoney(data.previousResult)}.
             </p>
-            {data.byAccount.length > 0 ? (
-              <ul className={styles.list}>
-                {data.byAccount.map((item) => (
-                  <li key={item.categoryId ?? item.categoryName} className={styles.row}>
-                    <span className={styles.rowMain}>
-                      <strong>{item.categoryName}</strong>
-                    </span>
-                    <span className={styles.amount}>{formatMoney(item.amount)}</span>
-                  </li>
-                ))}
-              </ul>
+            {launchRows.length > 0 ? (
+              <>
+                <h3 className={styles.sectionTitle}>Lista de lançamentos</h3>
+                <ul className={styles.list}>
+                  {launchRows.map((entry) => {
+                    const categoryName = entry.categoryId
+                      ? lookups.categoryName(entry.categoryId)
+                      : null
+                    const description = entry.description?.trim() || categoryName || 'Lançamento'
+                    return (
+                      <li key={entry.id} className={styles.row}>
+                        <span className={styles.rowMain}>
+                          <strong>{description}</strong>
+                          <span className={styles.rowSub}>
+                            {formatDate(entry.occurredAt)}
+                            {categoryName ? ` · ${categoryName}` : ''}
+                          </span>
+                        </span>
+                        <span className={styles.amount}>{formatMoney(entry.amount)}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </>
             ) : null}
           </>
         ) : null}
@@ -92,7 +111,6 @@ export function MorePage() {
           </Link>
         ))}
       </nav>
-
     </div>
   )
 }

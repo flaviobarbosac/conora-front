@@ -178,8 +178,8 @@ try {
   seedIfEmpty()
   ensureGuardUserReady()
 
-  const health = await fetch('http://127.0.0.1:5080/health/live')
-  if (!health.ok) throw new Error('A API local em localhost:5080 não respondeu.')
+  const health = await fetch('http://127.0.0.1:5081/health/live')
+  if (!health.ok) throw new Error('A API local em localhost:5081 não respondeu.')
 
   run('backend-unit', 'dotnet', [
     'test',

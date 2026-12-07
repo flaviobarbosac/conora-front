@@ -341,6 +341,7 @@ export function RaioXAccountBlock({
   debtsOnly = false,
   unpostedOnly = false,
   openDebtIds,
+  debtMarkIds,
   freeLimited,
   categoryUnlocked,
   onToggle,
@@ -363,7 +364,10 @@ export function RaioXAccountBlock({
   leakageOnly: boolean
   debtsOnly?: boolean
   unpostedOnly?: boolean
+  /** Categories visible under the Dívidas filter (open debts + liability with value). */
   openDebtIds?: Set<string>
+  /** Categories that show the red * and open the debt popup (open debts only). */
+  debtMarkIds?: Set<string>
   freeLimited: boolean
   categoryUnlocked: (account: Category) => boolean
   onToggle: (id: string) => void
@@ -377,6 +381,7 @@ export function RaioXAccountBlock({
     return null
   }
   const debtIds = openDebtIds ?? new Set<string>()
+  const markIds = debtMarkIds ?? debtIds
   const hasEntries = (id: string) => (entriesByAccount.get(id)?.length ?? 0) > 0
   if (leakageOnly && !branchHasLeakage(account, byParent, planned, actual)) {
     return null
@@ -452,7 +457,7 @@ export function RaioXAccountBlock({
         </span>
         <strong className={styles.raioxAccountName}>
           {categoryLabel(account)}
-          {debtIds.has(account.id) ? (
+          {markIds.has(account.id) ? (
             <button
               type="button"
               className={styles.debtMark}
@@ -497,6 +502,7 @@ export function RaioXAccountBlock({
               debtsOnly={debtsOnly}
               unpostedOnly={unpostedOnly}
               openDebtIds={debtIds}
+              debtMarkIds={markIds}
               freeLimited={freeLimited}
               categoryUnlocked={categoryUnlocked}
               onToggle={onToggle}

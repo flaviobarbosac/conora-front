@@ -285,6 +285,7 @@ export function OnboardingPage() {
           includeAbsoluteValuesInRetrospective: prefs.includeAbsoluteValuesInRetrospective,
           voiceEntryConfirm: prefs.voiceEntryConfirm !== false,
           voiceEnabled: prefs.voiceEnabled === true,
+          spendingTickerEnabled: prefs.spendingTickerEnabled === true,
           budgetAlertPercent: prefs.budgetAlertPercent ?? 70,
           photoEvolutionEnabled: prefs.photoEvolutionEnabled !== false,
           homeJourneyTimelineEnabled: true,

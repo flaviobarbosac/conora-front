@@ -788,6 +788,7 @@ export function IanFloatingChat() {
       includeAbsoluteValuesInRetrospective: profile.includeAbsoluteValuesInRetrospective,
       voiceEntryConfirm: enabled,
       voiceEnabled: profile.voiceEnabled === true,
+      spendingTickerEnabled: profile.spendingTickerEnabled === true,
       budgetAlertPercent: profile.budgetAlertPercent ?? 70,
       photoEvolutionEnabled: profile.photoEvolutionEnabled !== false,
       homeJourneyTimelineEnabled: profile.homeJourneyTimelineEnabled !== false,

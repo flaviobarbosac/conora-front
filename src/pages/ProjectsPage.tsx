@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { familyApi, projectsApi, type LifeProjectScope } from '../api/finance'
+import { familyApi, monthsApi, projectsApi, type LifeProjectScope } from '../api/finance'
 import { PaidModuleBadge } from '../components/PaidModuleBadge'
 import { PageHeader } from '../components/PageHeader'
 import { usePlanAccess } from '../hooks/usePlanAccess'
@@ -352,8 +352,9 @@ function ProjectForm({
       action.setError('Informe o prazo.')
       return
     }
-    if (startYm < currentYm) {
-      action.setError('O início do rateio não pode ser antes do mês atual.')
+    const startStatus = await monthsApi.get(startYm)
+    if (startStatus.isClosed) {
+      action.setError('O início do rateio não pode ser em um mês já fechado.')
       return
     }
     if (startYm > dueYm) {
@@ -435,7 +436,7 @@ function ProjectForm({
           type="month"
           required
           value={startYm}
-          min={currentYm}
+          min={shiftCompetence(currentYm, -24)}
           max={dueYm || undefined}
           onChange={(event) => setStartYm(event.target.value)}
         />

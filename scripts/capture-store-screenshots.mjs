@@ -9,7 +9,7 @@ import { join } from 'node:path'
 
 const outDir = process.argv[2]
 const appUrl = (process.argv[3] ?? 'http://localhost:5173').replace(/\/$/, '')
-const apiUrl = (process.argv[4] ?? 'http://localhost:5080').replace(/\/$/, '')
+const apiUrl = (process.argv[4] ?? 'http://localhost:5081').replace(/\/$/, '')
 if (!outDir) {
   console.error('Usage: node scripts/capture-store-screenshots.mjs <output-dir> [appUrl] [apiUrl]')
   process.exit(1)

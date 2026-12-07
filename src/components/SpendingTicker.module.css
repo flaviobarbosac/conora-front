@@ -1,0 +1,104 @@
+.viewport {
+  background: #000;
+  overflow: hidden;
+  width: 100%;
+  min-height: 2.75rem;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  border-radius: var(--radius-md, 8px);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 2.25rem,
+    #000 calc(100% - 2.25rem),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 2.25rem,
+    #000 calc(100% - 2.25rem),
+    transparent
+  );
+}
+
+.track {
+  display: flex;
+  width: max-content;
+  animation: spendingTicker var(--duration, 28s) linear infinite;
+}
+
+.viewport:hover .track,
+.viewport:focus-within .track,
+.viewport:active .track {
+  animation-play-state: paused;
+}
+
+.group {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.gap {
+  display: flex;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.65rem 1.15rem;
+  color: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.percentInside {
+  color: #3ddc84;
+}
+
+.percentWarn {
+  color: #ffe14a;
+}
+
+.percentOver {
+  color: #ff6b6b;
+}
+
+.item:hover,
+.item:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+@keyframes spendingTicker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewport {
+    overflow-x: auto;
+  }
+
+  .track {
+    animation: none;
+  }
+}

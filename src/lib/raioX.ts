@@ -357,17 +357,18 @@ export function spendableIncomeBox(budget: Budget): { planned: number; actual: n
 }
 
 /**
- * Saldo do mês = renda − descontos − projetos − essencial − social.
- * Equals renda gastável − (projetos + essencial + social). Does not include prior cash balance.
+ * Saldo do mês = renda − descontos − dívidas − projetos − essencial − social.
+ * Equals Renda − Total de despesas on the Raio-X hero. Does not include prior cash balance.
  */
 export function monthBalanceActual(
   incomeActual: number,
   discountActual: number,
+  debtActual: number,
   lifeActual: number,
   essentialActual: number,
   socialActual: number,
 ): number {
-  return incomeActual - discountActual - lifeActual - essentialActual - socialActual
+  return incomeActual - discountActual - debtActual - lifeActual - essentialActual - socialActual
 }
 
 export function monthsEndingAt(endYm: string, count: number): string[] {
@@ -548,6 +549,37 @@ export function patrimonyRootAmounts(summary: PatrimonySummary): {
 }
 
 export { CASH_FLOW_SECTIONS }
+
+/**
+ * Life-project analytical lines stay hidden on Raio-X until the contribution
+ * window starts, unless the month already has movement on that account.
+ */
+export function lifeProjectAccountVisibleOnRaioX(
+  ym: string,
+  planned: number,
+  actual: number,
+  projects: { contributionStartYm: string }[],
+): boolean {
+  if (projects.length === 0) {
+    return actual > 0.001 || planned > 0.001
+  }
+  if (actual > 0.001) {
+    return true
+  }
+  return projects.some((project) => project.contributionStartYm <= ym)
+}
+
+/** Debts still open for the asterisk popup (settled ones never appear). */
+export function debtsForCategoryPopup<
+  T extends { categoryId: string; openAmount: number; paidAt?: string | null },
+>(debts: T[], categoryId: string): T[] {
+  return debts.filter(
+    (debt) =>
+      debt.categoryId === categoryId &&
+      debt.openAmount > 0.001 &&
+      (debt.paidAt == null || debt.paidAt === ''),
+  )
+}
 
 export function branchHasOpenDebt(
   accountId: string,

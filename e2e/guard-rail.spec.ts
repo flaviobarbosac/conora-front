@@ -19,7 +19,7 @@ import {
 } from './guard-rail/geometry'
 import { expectGuardScreenshot, settleGuardChrome } from './guard-rail/screenshot'
 
-const API = 'http://127.0.0.1:5080'
+const API = 'http://127.0.0.1:5081'
 
 /** Fixed month of the local guard-rail fixtures / geometry baselines. */
 const GUARD_RAIL_YM = '2026-11'

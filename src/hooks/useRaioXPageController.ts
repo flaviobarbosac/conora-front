@@ -23,6 +23,7 @@ import {
   mergeEntryActuals,
   groupAccountsByParent,
   idsWithAmount,
+  lifeProjectAccountVisibleOnRaioX,
   monthsEndingAt,
   sectionHead,
   yearsNeededForMonths,
@@ -99,13 +100,24 @@ export function useRaioXPageController() {
     return { planned: base.planned, actual: flow }
   }, [months, budget.data, yearsBudget.data, monthList, entries.data])
 
-  const list = useMemo(
-    () =>
-      chartWithAmounts(accounts.data ?? [], idsWithAmount([planned, actual]), false).filter(
-        isRaioXVisibleAccount,
-      ),
-    [accounts.data, planned, actual],
-  )
+  const list = useMemo(() => {
+    const chart = chartWithAmounts(accounts.data ?? [], idsWithAmount([planned, actual]), false).filter(
+      isRaioXVisibleAccount,
+    )
+    const projectList = projects.data ?? []
+    return chart.filter((account) => {
+      if (account.section !== 'LifeProject' || account.level !== 'Analytical') {
+        return true
+      }
+      const related = projectList.filter((project) => project.categoryId === account.id)
+      return lifeProjectAccountVisibleOnRaioX(
+        ym,
+        planned.get(account.id) ?? 0,
+        actual.get(account.id) ?? 0,
+        related,
+      )
+    })
+  }, [accounts.data, planned, actual, projects.data, ym])
   const byParent = useMemo(() => {
     const map = groupAccountsByParent(list)
     for (const bucket of map.values()) {

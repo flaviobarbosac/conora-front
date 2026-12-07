@@ -20,8 +20,10 @@ import {
   monthBalanceActual,
   branchHasOpenDebt,
   branchHasUnposted,
+  debtsForCategoryPopup,
   expenseActualTotal,
   focusSections,
+  lifeProjectAccountVisibleOnRaioX,
   spendableIncomeBox,
   sumBranch,
   variationPercent,
@@ -661,7 +663,42 @@ describe('aggregateYearMonths', () => {
   })
 
   it('computes saldo do mês without double-counting discounts', () => {
-    expect(monthBalanceActual(10_000, 2_000, 1_000, 4_000, 500)).toBe(2_500)
+    expect(monthBalanceActual(10_000, 2_000, 500, 1_000, 4_000, 500)).toBe(2_000)
+  })
+
+  it('subtracts the debt section from the month balance', () => {
+    const withoutDebt = monthBalanceActual(10_000, 0, 0, 0, 4_000, 0)
+    const withDebt = monthBalanceActual(10_000, 0, 650, 0, 4_000, 0)
+    expect(withoutDebt).toBe(6_000)
+    expect(withDebt).toBe(5_350)
+    expect(withDebt).toBe(withoutDebt - 650)
+  })
+
+  it('hides life-project lines before the contribution start month', () => {
+    expect(
+      lifeProjectAccountVisibleOnRaioX('2026-10', 100, 0, [{ contributionStartYm: '2026-12' }]),
+    ).toBe(false)
+    expect(
+      lifeProjectAccountVisibleOnRaioX('2026-12', 100, 0, [{ contributionStartYm: '2026-12' }]),
+    ).toBe(true)
+    expect(
+      lifeProjectAccountVisibleOnRaioX('2026-10', 100, 50, [{ contributionStartYm: '2026-12' }]),
+    ).toBe(true)
+    expect(lifeProjectAccountVisibleOnRaioX('2026-10', 0, 0, [])).toBe(false)
+    expect(lifeProjectAccountVisibleOnRaioX('2026-10', 100, 0, [])).toBe(true)
+  })
+
+  it('lists only open debts of the selected category in the popup', () => {
+    const debts = [
+      { categoryId: 'condo', openAmount: 400, paidAt: null },
+      { categoryId: 'condo', openAmount: 0, paidAt: '2026-12-01' },
+      { categoryId: 'market', openAmount: 200, paidAt: null },
+    ]
+    expect(debtsForCategoryPopup(debts, 'condo')).toEqual([
+      { categoryId: 'condo', openAmount: 400, paidAt: null },
+    ])
+    expect(debtsForCategoryPopup(debts, 'market')).toHaveLength(1)
+    expect(debtsForCategoryPopup(debts, 'other')).toEqual([])
   })
 
   it('keeps a debt category and its parent when the debt filter is on', () => {

@@ -46,8 +46,14 @@ function onlyIgnoredDiffers(actual: Buffer, expected: Buffer, boxes: Box[]): boo
   return result === null
 }
 
+function companionControl(page: Page) {
+  return page
+    .getByRole('button', { name: /^Falar com (Ian|Clara)$/ })
+    .or(page.getByRole('img', { name: /^(Ian|Clara) ·/ }))
+}
+
 export async function settleGuardChrome(page: Page) {
-  await expect(page.getByRole('img', { name: /Ian ·/ })).toBeVisible()
+  await expect(companionControl(page)).toBeVisible()
   await expect(page.getByRole('button', { name: /^Alertas/ })).toBeVisible()
   await page.evaluate(async () => {
     await document.fonts.load("500 16px 'Be Vietnam Pro'")
@@ -63,6 +69,8 @@ export async function settleGuardChrome(page: Page) {
 export async function expectGuardScreenshot(page: Page, surface: string, name: string) {
   const ignored = page.locator('[data-app-version], [data-guard-ignore]')
   const boxes: Box[] = []
+  const companionBox = await companionControl(page).boundingBox()
+  if (companionBox && companionBox.width > 0 && companionBox.height > 0) boxes.push(companionBox)
   for (let i = 0; i < await ignored.count(); i++) {
     const box = await ignored.nth(i).boundingBox()
     if (box && box.width > 0 && box.height > 0) boxes.push(box)
