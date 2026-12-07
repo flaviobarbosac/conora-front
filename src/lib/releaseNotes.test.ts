@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { latestRelease, RELEASE_NOTES } from './releaseNotes'
 
 describe('release notes', () => {
-  it('starts with 26.123 and keeps the shared-month note and 26.100', () => {
+  it('starts with 26.124 and keeps the shared-month note and 26.100', () => {
     const current = latestRelease()
     expect(RELEASE_NOTES[0]).toBe(current)
-    expect(current.version).toBe('26.123')
-    expect(current.date).toBe('05/12/2026')
-    expect(current.items.join(' ')).toContain('Ian')
-    expect(current.items.join(' ')).toContain('Plano')
+    expect(current.version).toBe('26.124')
+    expect(current.date).toBe('07/12/2026')
+    expect(current.items.join(' ')).toContain('faixa de gastos')
+    expect(current.items.join(' ')).toContain('Raio-X')
+    expect(RELEASE_NOTES.find((release) => release.version === '26.123')?.items.join(' ')).toContain('Ian')
+    expect(RELEASE_NOTES.find((release) => release.version === '26.123')?.items.join(' ')).toContain('Plano')
     expect(RELEASE_NOTES.find((release) => release.version === '26.122')?.items.join(' ')).toContain(
       'Central de ajuda',
     )

@@ -7,6 +7,18 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.124',
+    date: '07/12/2026',
+    items: [
+      'Em Configurações, Ritmo, dá para ligar a faixa de gastos no Início. Ela mostra o percentual das categorias e fica visível o tempo todo. Toque na categoria abre ela no Raio-X. Nasce desligada.',
+      'No Raio-X, o toque nas dívidas de uma categoria abre o que ainda está em aberto, com os pagamentos. O saldo do mês passa a contar essas dívidas.',
+      'Ao apagar um lançamento que pagou uma dívida, esse pagamento sai da dívida.',
+      'Em Mais, o resumo do mês lista os lançamentos, com data e categoria. A planilha exportada sai com números e datas em português.',
+      'Em Patrimônio, com o mês fechado, teto e reserva desse mês não podem ser alterados.',
+      'Em Projetos de vida, o início do rateio pode ficar em um mês anterior que ainda esteja aberto.',
+    ],
+  },
+  {
     version: '26.123',
     date: '05/12/2026',
     items: [
