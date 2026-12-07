@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import {
   budgetsApi,
   familyApi,
+  monthsApi,
   projectsApi,
   type Budget,
   type BudgetYear,
@@ -44,6 +45,7 @@ import {
   formatMoneyInput,
   monthsInclusive,
   parseMoney,
+  shiftCompetence,
 } from '../../lib/format'
 import { buildAmountMaps, groupAccountsByParent, sumBranch } from '../../lib/raioX'
 import pageStyles from '../pageStyles'
@@ -1233,8 +1235,9 @@ function LifeProjectCreateSheet({
       action.setError('Informe o prazo.')
       return
     }
-    if (startYm < currentYm) {
-      action.setError('O início do rateio não pode ser antes do mês atual.')
+    const startStatus = await monthsApi.get(startYm)
+    if (startStatus.isClosed) {
+      action.setError('O início do rateio não pode ser em um mês já fechado.')
       return
     }
     if (startYm > dueYm) {
@@ -1320,7 +1323,7 @@ function LifeProjectCreateSheet({
             type="month"
             required
             value={startYm}
-            min={currentYm}
+            min={shiftCompetence(currentYm, -24)}
             max={dueYm || undefined}
             onChange={(event) => setStartYm(event.target.value)}
           />

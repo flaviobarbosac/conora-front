@@ -175,7 +175,7 @@ export default defineConfig(({ mode }) => {
         ].map((path) => [
           `^${path}(/|\\?|$)`,
           {
-            target: 'http://localhost:5080',
+            target: 'http://localhost:5081',
             changeOrigin: true,
             bypass: (req: { headers: { accept?: string } }) =>
               req.headers.accept?.includes('text/html') ? '/index.html' : undefined,

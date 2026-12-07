@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { patrimonyApi, type PatrimonyItem } from '../api/finance'
+import { monthsApi, patrimonyApi, type PatrimonyItem } from '../api/finance'
 import { CategorySelect } from '../components/CategorySelect'
 import { PageHeader } from '../components/PageHeader'
 import { PaidModuleBadge } from '../components/PaidModuleBadge'
@@ -16,7 +16,7 @@ import { usePlanAccess } from '../hooks/usePlanAccess'
 import { useRegisterDirty } from '../hooks/useUnsavedChanges'
 import { confirmDestructive } from '../lib/confirm'
 import { hasFullAccess } from '../lib/freeTier'
-import { formatMoney, formatMoneyInput, parseMoney } from '../lib/format'
+import { currentCompetence, formatMoney, formatMoneyInput, parseMoney } from '../lib/format'
 import { showSaveToast } from '../lib/saveToast'
 import pageStyles from './pageStyles'
 import cadastroStyles from './cadastros/cadastros.module.css'
@@ -26,7 +26,10 @@ export function PatrimonyDetailPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const { plan } = usePlanAccess()
-  const canWrite = hasFullAccess(plan)
+  const planWrite = hasFullAccess(plan)
+  const monthStatus = useLoad(() => monthsApi.get(currentCompetence()), [])
+  const monthClosed = monthStatus.data?.isClosed === true
+  const canWrite = planWrite && !monthClosed
   const summary = useLoad(() => patrimonyApi.get(), [])
   const remove = useAction()
   const data = useMemo(
@@ -54,7 +57,7 @@ export function PatrimonyDetailPage() {
         title={data?.name ?? 'Item'}
         actions={
           <div className={styles.cadastroDetailActions}>
-            {!canWrite ? <PaidModuleBadge /> : null}
+            {!planWrite ? <PaidModuleBadge /> : null}
             {canWrite && data ? (
               <DeleteIconButton className={styles.cadastroDetailDelete} onClick={() => void removeItem()} />
             ) : null}

@@ -5,7 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const apiBase = process.env.VOICE_SMOKE_API ?? 'http://127.0.0.1:5080'
+const apiBase = process.env.VOICE_SMOKE_API ?? 'http://127.0.0.1:5081'
 const OFF_TOPIC = 'Só posso ajudar com a sua conta no Conora.'
 
 function readToken() {

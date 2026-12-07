@@ -273,6 +273,7 @@ export function RaioXTreeList({
   debtsOnly,
   unpostedOnly,
   openDebtIds,
+  debtMarkIds,
   freeLimited,
   categoryUnlocked,
   onToggle,
@@ -295,6 +296,7 @@ export function RaioXTreeList({
   debtsOnly: boolean
   unpostedOnly: boolean
   openDebtIds: Set<string>
+  debtMarkIds: Set<string>
   freeLimited: boolean
   categoryUnlocked: (account: Category) => boolean
   onToggle: (id: string) => void
@@ -337,6 +339,7 @@ export function RaioXTreeList({
           debtsOnly={debtsOnly}
           unpostedOnly={unpostedOnly}
           openDebtIds={openDebtIds}
+          debtMarkIds={debtMarkIds}
           freeLimited={freeLimited}
           categoryUnlocked={categoryUnlocked}
           onToggle={onToggle}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { patrimonyApi } from '../api/finance'
+import { monthsApi, patrimonyApi } from '../api/finance'
 import { CategorySelect } from '../components/CategorySelect'
 import { PaidModuleBadge } from '../components/PaidModuleBadge'
 import { PageHeader } from '../components/PageHeader'
@@ -15,7 +15,7 @@ import { useLoad } from '../hooks/useLoad'
 import { useLookups } from '../hooks/useLookups'
 import { useRegisterDirty, useUnsavedChanges } from '../hooks/useUnsavedChanges'
 import { showSaveToast } from '../lib/saveToast'
-import { formatMoney, parseMoney } from '../lib/format'
+import { currentCompetence, formatMoney, parseMoney } from '../lib/format'
 import pageStyles from './pageStyles'
 import cadastroStyles from './cadastros/cadastros.module.css'
 const styles = { ...pageStyles, ...cadastroStyles }
@@ -29,7 +29,10 @@ function isSectionFilter(value: string | null): value is SectionFilter {
 export function PatrimonyPage() {
   const navigate = useNavigate()
   const { plan } = usePlanAccess()
-  const canWrite = hasFullAccess(plan)
+  const planWrite = hasFullAccess(plan)
+  const monthStatus = useLoad(() => monthsApi.get(currentCompetence()), [])
+  const monthClosed = monthStatus.data?.isClosed === true
+  const canWrite = planWrite && !monthClosed
   const { confirmLeave } = useUnsavedChanges()
   const [searchParams, setSearchParams] = useSearchParams()
   const filterAccountId = searchParams.get('categoryId')
@@ -111,7 +114,7 @@ export function PatrimonyPage() {
         title="Patrimônio"
         actions={
           <>
-            {!canWrite ? <PaidModuleBadge /> : null}
+            {!planWrite ? <PaidModuleBadge /> : null}
             {canWrite ? (
               <Button onClick={() => void toggleForm()}>
                 {showForm ? 'Fechar cadastro' : 'Novo item'}
@@ -120,9 +123,15 @@ export function PatrimonyPage() {
           </>
         }
       />
-      {!canWrite ? (
+      {!planWrite ? (
         <p className={styles.muted}>
           Você pode ver o patrimônio. Cadastro e edição ficam nos planos pagos.
+        </p>
+      ) : null}
+      {planWrite && monthClosed ? (
+        <p className={styles.muted}>
+          Mês fechado. Teto e reserva deste mês não podem ser alterados. Reabra o mês em Orçamento se precisar
+          corrigir.
         </p>
       ) : null}
 

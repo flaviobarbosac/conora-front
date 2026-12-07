@@ -12,6 +12,7 @@ import { FREE_TIER_CATEGORY_LABEL, isFreeCategoryCode } from '../lib/freeTier'
 import {
   branchHasOpenDebt,
   branchHasUnposted,
+  debtsForCategoryPopup,
   expenseActualTotal,
   focusSections,
   sectionHead,
@@ -19,7 +20,7 @@ import {
   sumBranch,
   type RaioXFocus,
 } from '../lib/raioX'
-import { formatCompetence, formatMoney } from '../lib/format'
+import { formatCompetence, formatDate, formatMoney } from '../lib/format'
 import { nextRaioXTreeFilter, saveRaioXReturn } from '../lib/raioXReturn'
 import pageStyles from './pageStyles'
 import {
@@ -76,15 +77,26 @@ export function RaioXPage() {
     entriesByAccount,
     projects,
   } = useRaioXPageController()
-  const openDebts = useLoad(() => pendingDebtsApi.list(), [])
+  const openDebts = useLoad(() => pendingDebtsApi.list(), [ym])
   const monthStatus = useLoad(() => monthsApi.get(ym), [ym])
   const monthClosed = monthStatus.data?.isClosed === true
   const leakageOnly = treeFilter === 'leakage'
   const debtsOnly = treeFilter === 'debts'
   const unpostedOnly = treeFilter === 'unposted'
   const [debtCategoryId, setDebtCategoryId] = useState<string | null>(null)
-  const openDebtIds = new Set((openDebts.data ?? []).map((debt) => debt.categoryId))
-  const listedDebts = (openDebts.data ?? []).filter((debt) => debt.categoryId === debtCategoryId)
+  const debtMarkIds = new Set((openDebts.data ?? []).map((debt) => debt.categoryId))
+  const liabilityIds = new Set(
+    list
+      .filter(
+        (account) =>
+          account.section === 'Liability' &&
+          account.level === 'Analytical' &&
+          ((actual.get(account.id) ?? 0) > 0.001 || (planned.get(account.id) ?? 0) > 0.001),
+      )
+      .map((account) => account.id),
+  )
+  const openDebtIds = new Set([...debtMarkIds, ...liabilityIds])
+  const listedDebts = debtsForCategoryPopup(openDebts.data ?? [], debtCategoryId ?? '')
   const hasDebt = rootRows.some((root) => branchHasOpenDebt(root.id, byParent, openDebtIds))
   const hasUnposted = rootRows.some((root) =>
     branchHasUnposted(root.id, byParent, planned, (id) => (entriesByAccount.get(id)?.length ?? 0) > 0),
@@ -281,8 +293,7 @@ export function RaioXPage() {
   const discountForSpendable = discountMonth?.actual ?? 0
   const discountIsPlannedOnly =
     discountMonth != null && discountMonth.actual <= 0.001 && discountMonth.planned > 0.001
-  const monthBalance =
-    months === 1 ? (data?.sequenceBalance ?? data?.monthResult ?? 0) : rangeBalance
+  const monthBalance = months === 1 ? incomeActual - expenseActual : rangeBalance
 
   return (
     <div className={`${styles.page} ${styles.raioxPage}`} onClick={clearFocus}>
@@ -411,6 +422,7 @@ export function RaioXPage() {
           debtsOnly={debtsOnly}
           unpostedOnly={unpostedOnly}
           openDebtIds={openDebtIds}
+          debtMarkIds={debtMarkIds}
           freeLimited={freeLimited}
           categoryUnlocked={categoryUnlocked}
           onToggle={toggle}
@@ -438,18 +450,39 @@ export function RaioXPage() {
                 Fechar
               </Button>
             </div>
-            <ul className={styles.budgetResult}>
-              {listedDebts.map((debt) => (
-                <li key={debt.id}>
-                  <span>{formatCompetence(debt.competenceYm)}</span>
-                  <span className={styles.moneyValue}>
-                    {formatMoney(debt.openAmount)}
-                    {debt.openAmount !== debt.originalAmount
-                      ? ` de ${formatMoney(debt.originalAmount)}`
-                      : ''}
-                  </span>
-                </li>
-              ))}
+            <ul className={styles.debtDetailList}>
+              {listedDebts.map((debt) => {
+                const payments = debt.payments ?? []
+                const paymentLines =
+                  payments.length === 0
+                    ? null
+                    : payments.map((payment) => {
+                        const day = formatDate(payment.paidOn)
+                        const monthLabel = formatCompetence(payment.paidOn.slice(0, 7)).replace(
+                          /\s+de\s+\d{4}$/i,
+                          '',
+                        )
+                        return `pagamento em ${monthLabel.toLowerCase()} de ${formatMoney(payment.amount)} no dia ${day.slice(0, 2)}`
+                      })
+                return (
+                  <li key={debt.id} className={styles.debtDetailItem}>
+                    <div className={styles.debtDetailHead}>
+                      <strong>{formatCompetence(debt.competenceYm)}</strong>
+                      <span className={styles.moneyValue}>{formatMoney(debt.originalAmount)}</span>
+                    </div>
+                    {paymentLines ? (
+                      <ul className={styles.debtPaymentList}>
+                        {paymentLines.map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    <p className={styles.debtRemaining}>
+                      Saldo restante {formatMoney(debt.openAmount)}
+                    </p>
+                  </li>
+                )
+              })}
             </ul>
           </div>
         </div>

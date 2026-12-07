@@ -933,6 +933,11 @@ export type MonthClosePreviewSummary = {
   summary: string
 }
 
+export type PendingDebtPayment = {
+  paidOn: string
+  amount: number
+}
+
 export type PendingDebt = {
   id: string
   competenceYm: string
@@ -941,6 +946,7 @@ export type PendingDebt = {
   originalAmount: number
   openAmount: number
   paidAt: string | null
+  payments: PendingDebtPayment[]
 }
 
 export type SharedMonthClient = {
