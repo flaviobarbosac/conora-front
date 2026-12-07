@@ -25,10 +25,19 @@ export function isRaioXTreeFilter(name: string): boolean {
   return RAIOX_TREE_FILTER.test(name)
 }
 
+/** The header portrait became the talk button. Same control, stable name. */
+function companionName(name: string): string {
+  const talk = name.match(/^Falar com (Ian|Clara)$/)
+  if (talk) return `Falar com ${talk[1]}`
+  const portrait = name.match(/^(Ian|Clara) · /)
+  if (portrait) return `Falar com ${portrait[1]}`
+  return name
+}
+
 function withoutIgnoredBoxes(boxes: Box[]): Box[] {
-  return boxes.filter(
-    (box) => !isVersionStamp(box.name) && !isAlertsBell(box.name) && !isRaioXTreeFilter(box.name),
-  )
+  return boxes
+    .filter((box) => !isVersionStamp(box.name) && !isAlertsBell(box.name) && !isRaioXTreeFilter(box.name))
+    .map((box) => ({ ...box, name: companionName(box.name) }))
 }
 
 export function geometryPath(surface: string, screen: string): string {
