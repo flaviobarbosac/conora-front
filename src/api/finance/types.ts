@@ -545,6 +545,8 @@ export type FamilyProfile = {
   voiceEntryConfirm: boolean
   /** Ian/Clara voice (mic + conversation). Treat missing as false. */
   voiceEnabled?: boolean
+  /** Home spending tape. Treat missing as false. */
+  spendingTickerEnabled?: boolean
   /** meta | google | youtube | organic | unknown — set once from install referrer / UTM */
   acquisitionChannel?: string | null
   hasAppleLogin?: boolean
@@ -588,6 +590,7 @@ export type UserPreferencesInput = {
   includeAbsoluteValuesInRetrospective: boolean
   voiceEntryConfirm?: boolean
   voiceEnabled?: boolean
+  spendingTickerEnabled?: boolean
   budgetAlertPercent?: number
   photoEvolutionEnabled?: boolean
   homeJourneyTimelineEnabled?: boolean

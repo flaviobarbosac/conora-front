@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { dashboardApi, familyApi, gamificationApi } from '../api/finance'
+import { budgetsApi, categoriesApi, dashboardApi, familyApi, gamificationApi } from '../api/finance'
 import { scanReceipt } from '../camera/scanReceipt'
 import { showPickFailure } from '../lib/receiptFlow'
 import { HomeLaunchO } from '../components/HomeLaunchO'
+import { SpendingTicker } from '../components/SpendingTicker'
 import { JornadaTimeline } from '../components/JornadaTimeline'
 import { PageHeader } from '../components/PageHeader'
 import { ScanPurposeSheet, type ScanPurposeChoice } from '../components/ScanPurposeSheet'
@@ -15,6 +16,7 @@ import { currentCompetence, formatDate } from '../lib/format'
 import { hasJornadaAnswer, readJornadaDiagnostico, type JornadaDiagnosticoAnswers } from '../lib/jornadaDiagnostico'
 import { isVoiceMicActive } from '../lib/voiceLaunch'
 import { canCompanionListen } from '../lib/companionPrefs'
+import { buildSpendingTicker } from '../lib/spendingTicker'
 import { useCompanionPrefs } from '../hooks/useCompanionPrefs'
 import pageStyles from './pageStyles'
 import homeStyles from './home/home.module.css'
@@ -48,6 +50,20 @@ export function HomePage() {
   const { listenMode } = useCompanionPrefs()
   const ym = currentCompetence()
   const dashboard = useLoad(() => dashboardApi.get(ym), [])
+  const tickerOn = profile.data?.spendingTickerEnabled === true
+  const budget = useLoad(() => (tickerOn ? budgetsApi.get(ym) : Promise.resolve(null)), [ym, tickerOn])
+  const categories = useLoad(() => (tickerOn ? categoriesApi.list() : Promise.resolve([])), [tickerOn])
+  const displayNumbers = useMemo(() => {
+    const numbers = new Map<string, string | null>()
+    for (const category of categories.data ?? []) {
+      numbers.set(category.id, category.displayNumber)
+    }
+    return numbers
+  }, [categories.data])
+  const tickerItems = useMemo(
+    () => buildSpendingTicker(budget.data?.lines ?? [], displayNumbers),
+    [budget.data, displayNumbers],
+  )
   const monthValue = useLoad(() => gamificationApi.monthSummary(ym), [ym])
   const [voiceError, setVoiceError] = useState<string | null>(null)
   const [scanSheetOpen, setScanSheetOpen] = useState(false)
@@ -120,6 +136,8 @@ export function HomePage() {
         kicker="Início"
         title={name ? `Olá, ${name}` : 'Olá'}
       />
+
+      {tickerOn ? <SpendingTicker ym={ym} items={tickerItems} /> : null}
 
       <ErrorText message={dashboard.error ?? profile.error ?? voiceError} />
       {studentTrial ? (

@@ -42,6 +42,7 @@ function fromProfile(
   includeAbsoluteValuesInRetrospective: boolean,
   voiceEntryConfirm: boolean,
   voiceEnabled: boolean,
+  spendingTickerEnabled: boolean,
   budgetAlertPercent: number,
   photoEvolutionEnabled: boolean,
   homeJourneyTimelineEnabled: boolean,
@@ -55,6 +56,7 @@ function fromProfile(
     includeAbsoluteValuesInRetrospective,
     voiceEntryConfirm,
     voiceEnabled,
+    spendingTickerEnabled,
     budgetAlertPercent,
     photoEvolutionEnabled,
     homeJourneyTimelineEnabled,
@@ -91,6 +93,7 @@ export function SettingsPage() {
       profile.data.includeAbsoluteValuesInRetrospective,
       profile.data.voiceEntryConfirm !== false,
       profile.data.voiceEnabled === true,
+      profile.data.spendingTickerEnabled === true,
       profile.data.budgetAlertPercent ?? 70,
       profile.data.photoEvolutionEnabled !== false,
       profile.data.homeJourneyTimelineEnabled !== false,
@@ -123,6 +126,7 @@ export function SettingsPage() {
         includeAbsoluteValuesInRetrospective: draft.includeAbsoluteValuesInRetrospective,
         voiceEntryConfirm: draft.voiceEntryConfirm,
         voiceEnabled: draft.voiceEnabled === true,
+        spendingTickerEnabled: draft.spendingTickerEnabled === true,
         budgetAlertPercent: draft.budgetAlertPercent,
         photoEvolutionEnabled: draft.photoEvolutionEnabled,
         homeJourneyTimelineEnabled: draft.homeJourneyTimelineEnabled,
@@ -340,6 +344,13 @@ export function SettingsPage() {
               checked={draft.voiceEnabled === true}
               onChange={(event) => patch({ voiceEnabled: event.target.checked })}
               description="Ligado: arco de voz no Início e conversa com o Ian ou a Clara. Desligado: sem microfone. Nasce desligada."
+            />
+            <CheckboxField
+              label="Faixa de gastos no Início"
+              name="spendingTickerEnabled"
+              checked={draft.spendingTickerEnabled === true}
+              onChange={(event) => patch({ spendingTickerEnabled: event.target.checked })}
+              description="Ligado: a faixa com o percentual das categorias fica no Início o tempo todo. Desligado: a faixa não aparece. Nasce desligada."
             />
             {draft.voiceEnabled === true ? (
               <CheckboxField
