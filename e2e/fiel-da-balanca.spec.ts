@@ -113,6 +113,10 @@ test('fiel da balança: conta nova no Duo, lançamentos, Raio-X, boleto e cadast
 
   await test.step('onboarding: boas-vindas, dados, diagnóstico e panorama', async () => {
     mark('onboarding')
+    await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled()
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('conora:onboarding-video-ended', { detail: 'welcome' }))
+    })
     await page.getByRole('button', { name: 'Continuar' }).click()
     await page.getByLabel('Telefone').fill('27999999999')
     await page.getByLabel('CEP').fill('29000000')
@@ -129,6 +133,14 @@ test('fiel da balança: conta nova no Duo, lançamentos, Raio-X, boleto e cadast
       'src',
       /youtube-nocookie\.com\/embed\/aDJJoaIIz-M/,
     )
+    await expect(page.locator('[data-onboarding-video="instructions"]')).toHaveAttribute(
+      'src',
+      /controls=0/,
+    )
+    await expect(page.getByRole('button', { name: 'Concluir e entrar' })).toBeDisabled()
+    await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('conora:onboarding-video-ended', { detail: 'instructions' }))
+    })
     await page.getByRole('button', { name: 'Concluir e entrar' }).click()
     await expect(page.getByRole('button', { name: 'Esconder' })).toBeVisible()
   })

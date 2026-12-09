@@ -347,6 +347,50 @@
   min-width: 0;
 }
 
+.controlsAccordion {
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-app);
+  box-shadow: 0 0 0 1px var(--border-subtle);
+}
+
+.controlsSummary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  list-style: none;
+}
+
+.controlsSummary::-webkit-details-marker {
+  display: none;
+}
+
+.controlsSummary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  flex: 0 0 auto;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.controlsAccordion[open] > .controlsSummary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.controlsAccordionBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: 0 var(--space-2) var(--space-2);
+}
+
 .raioxLegendWrap {
   position: relative;
   flex: 0 0 auto;
@@ -871,9 +915,42 @@
   gap: var(--space-2);
 }
 
-.leakageFilterRow .leakageFilter {
+.leakageFilterChoices {
+  display: contents;
+}
+
+.leakageFilterRow .leakageFilter,
+.leakageClear {
   flex: 1 1 10rem;
   min-width: 0;
+}
+
+.leakageClear {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 2px var(--space-3) var(--space-1);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-app);
+  box-shadow: 0 0 0 1px var(--border-subtle);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.leakageClear:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.leakageClear:not(:disabled) {
+  box-shadow: 0 0 0 1px var(--primary);
+  color: var(--primary);
 }
 
 .leakageFilter {

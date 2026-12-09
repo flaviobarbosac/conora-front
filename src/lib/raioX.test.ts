@@ -23,6 +23,7 @@ import {
   debtsForCategoryPopup,
   expenseActualTotal,
   focusSections,
+  debtFilterCategoryIds,
   lifeProjectAccountVisibleOnRaioX,
   spendableIncomeBox,
   sumBranch,
@@ -674,15 +675,18 @@ describe('aggregateYearMonths', () => {
     expect(withDebt).toBe(withoutDebt - 650)
   })
 
-  it('hides life-project lines before the contribution start month', () => {
-    expect(
-      lifeProjectAccountVisibleOnRaioX('2026-10', 100, 0, [{ contributionStartYm: '2026-12' }]),
-    ).toBe(false)
-    expect(
-      lifeProjectAccountVisibleOnRaioX('2026-12', 100, 0, [{ contributionStartYm: '2026-12' }]),
-    ).toBe(true)
+  it('hides life-project lines before the first installment and keeps them afterwards', () => {
     expect(
       lifeProjectAccountVisibleOnRaioX('2026-10', 100, 50, [{ contributionStartYm: '2026-12' }]),
+    ).toBe(false)
+    expect(
+      lifeProjectAccountVisibleOnRaioX('2026-11', 0, 0, [{ contributionStartYm: '2026-12' }]),
+    ).toBe(false)
+    expect(
+      lifeProjectAccountVisibleOnRaioX('2026-12', 0, 0, [{ contributionStartYm: '2026-12' }]),
+    ).toBe(true)
+    expect(
+      lifeProjectAccountVisibleOnRaioX('2027-01', 0, 0, [{ contributionStartYm: '2026-12' }]),
     ).toBe(true)
     expect(lifeProjectAccountVisibleOnRaioX('2026-10', 0, 0, [])).toBe(false)
     expect(lifeProjectAccountVisibleOnRaioX('2026-10', 100, 0, [])).toBe(true)
@@ -710,6 +714,41 @@ describe('aggregateYearMonths', () => {
     expect(branchHasOpenDebt('condo', byParent, openDebtIds)).toBe(true)
     expect(branchHasOpenDebt('root', byParent, openDebtIds)).toBe(true)
     expect(branchHasOpenDebt('market', byParent, openDebtIds)).toBe(false)
+  })
+
+  it('keeps this month debt, passivo and unposted, and drops other months', () => {
+    const accounts = [
+      { id: 'fin', parentId: 'passivo', level: 'Analytical', section: 'Liability' },
+      { id: 'market', parentId: 'ess', level: 'Analytical', section: 'Essential' },
+      { id: 'rent', parentId: 'ess', level: 'Analytical', section: 'Essential' },
+    ]
+    const ids = debtFilterCategoryIds({
+      accounts,
+      debts: [
+        { categoryId: 'rent', competenceYm: '2026-10', openAmount: 400 },
+        { categoryId: 'market', competenceYm: '2026-11', openAmount: 200 },
+        { categoryId: 'market', competenceYm: '2026-12', openAmount: 200 },
+      ],
+      months: ['2026-10'],
+      planned: new Map([
+        ['market', 80],
+        ['rent', 400],
+      ]),
+      actual: new Map([['rent', 100]]),
+      hasEntries: (id) => id === 'rent',
+      liabilities: [{ categoryId: 'fin', amount: 17800 }],
+    })
+    expect([...ids].sort()).toEqual(['fin', 'market', 'rent'])
+    const later = debtFilterCategoryIds({
+      accounts,
+      debts: [{ categoryId: 'market', competenceYm: '2026-12', openAmount: 200 }],
+      months: ['2026-10'],
+      planned: new Map(),
+      actual: new Map(),
+      hasEntries: () => false,
+      liabilities: [],
+    })
+    expect(later.has('market')).toBe(false)
   })
 
   it('marks a planned category without entries as unposted', () => {

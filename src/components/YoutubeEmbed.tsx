@@ -1,4 +1,5 @@
-import { youtubeEmbedSrc, youtubeVideoId } from '../lib/youtubeEmbed'
+import { useEffect, useId, useRef, useState } from 'react'
+import { youtubeEmbedSrc, youtubePlayerState, youtubeVideoId } from '../lib/youtubeEmbed'
 import { isNativeApp } from '../lib/platform'
 import styles from './YoutubeEmbed.module.css'
 
@@ -12,6 +13,20 @@ type Props = {
    */
   aspect?: 'portrait' | 'landscape'
   'data-onboarding-video'?: string
+  /** Autoplay, hide native controls, and report when playback reaches the end. */
+  locked?: boolean
+  onEnded?: () => void
+}
+
+function parseMessage(data: unknown): unknown {
+  if (typeof data === 'string') {
+    try {
+      return JSON.parse(data) as unknown
+    } catch {
+      return null
+    }
+  }
+  return data
 }
 
 /**
@@ -23,22 +38,119 @@ export function YoutubeEmbed({
   title,
   aspect = 'portrait',
   'data-onboarding-video': onboardingKey,
+  locked = false,
+  onEnded,
 }: Props) {
-  const src = youtubeEmbedSrc(youtubeVideoId(video), { useProxy: isNativeApp() })
+  const proxy = isNativeApp()
+  const videoId = youtubeVideoId(video)
+  const origin = typeof window === 'undefined' ? undefined : window.location.origin
+  const src = youtubeEmbedSrc(videoId, {
+    useProxy: proxy,
+    locked,
+    origin: locked ? origin : undefined,
+  })
+  const widgetId = `yt-${useId().replace(/:/g, '')}`
+  const iframeRef = useRef<HTMLIFrameElement>(null)
+  const started = useRef(false)
+  const ended = useRef(false)
+  const onEndedRef = useRef(onEnded)
+  onEndedRef.current = onEnded
+  const [needsGesture, setNeedsGesture] = useState(false)
   const frameClass = aspect === 'landscape' ? styles.frameLandscape : styles.framePortrait
+  const playRef = useRef<() => void>(() => {})
+
+  function post(message: object) {
+    iframeRef.current?.contentWindow?.postMessage(JSON.stringify(message), '*')
+  }
+
+  playRef.current = () => {
+    if (proxy) {
+      post({ source: 'conora-youtube-cmd', func: 'playVideo', args: [] })
+      return
+    }
+    post({
+      event: 'command',
+      func: 'playVideo',
+      args: [],
+      id: widgetId,
+      channel: 'widget',
+    })
+  }
+
+  useEffect(() => {
+    if (!locked) return
+    const timer = window.setTimeout(() => {
+      if (!started.current) setNeedsGesture(true)
+    }, 2500)
+    return () => window.clearTimeout(timer)
+  }, [locked, src])
+
+  useEffect(() => {
+    if (!locked) return
+    function onMessage(event: MessageEvent) {
+      if (event.source !== iframeRef.current?.contentWindow) return
+      const state = youtubePlayerState(parseMessage(event.data))
+      if (state === null) return
+      if (state === 1) {
+        started.current = true
+        setNeedsGesture(false)
+      }
+      if (state === 0 && !ended.current) {
+        ended.current = true
+        onEndedRef.current?.()
+      }
+      if (state === 2 && started.current && !ended.current) playRef.current()
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [locked])
+
+  useEffect(() => {
+    if (!locked || !import.meta.env.DEV || !onboardingKey) return
+    function onSkip(event: Event) {
+      const detail = (event as CustomEvent<string>).detail
+      if (detail !== onboardingKey || ended.current) return
+      ended.current = true
+      onEndedRef.current?.()
+    }
+    window.addEventListener('conora:onboarding-video-ended', onSkip)
+    return () => window.removeEventListener('conora:onboarding-video-ended', onSkip)
+  }, [locked, onboardingKey])
+
+  function onFrameLoad() {
+    if (!locked) return
+    if (!proxy) {
+      post({ event: 'listening', id: widgetId, channel: 'widget' })
+    }
+    playRef.current()
+  }
 
   return (
-    <div className={frameClass}>
+    <div className={[frameClass, locked ? styles.locked : ''].filter(Boolean).join(' ')}>
       <iframe
-        className={styles.player}
+        ref={iframeRef}
+        id={locked ? widgetId : undefined}
+        className={[styles.player, locked ? styles.playerLocked : ''].filter(Boolean).join(' ')}
         src={src}
         title={title}
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        allowFullScreen
+        allow={
+          locked
+            ? 'autoplay; encrypted-media'
+            : 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
+        }
+        allowFullScreen={!locked}
         referrerPolicy="strict-origin-when-cross-origin"
-        loading="lazy"
+        loading={locked ? 'eager' : 'lazy'}
+        tabIndex={locked ? -1 : undefined}
         data-onboarding-video={onboardingKey}
+        onLoad={onFrameLoad}
       />
+      {locked ? <div className={styles.shield} aria-hidden="true" /> : null}
+      {locked && needsGesture ? (
+        <button type="button" className={styles.start} onClick={() => playRef.current()}>
+          Tocar
+        </button>
+      ) : null}
     </div>
   )
 }

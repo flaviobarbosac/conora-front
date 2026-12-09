@@ -2,26 +2,64 @@
 export const YOUTUBE_EMBED_PROXY =
   'https://conora.com.br/app/youtube-embed.html'
 
+export type YoutubeEmbedOptions = {
+  useProxy?: boolean
+  /** Autoplay with the control bar, keyboard, and fullscreen hidden. */
+  locked?: boolean
+  /** Host origin required by the YouTube IFrame API when locked. */
+  origin?: string
+}
+
 /** Build an in-app YouTube embed URL (web + Capacitor WebView). */
-export function youtubeEmbedSrc(
-  videoId: string,
-  options?: { useProxy?: boolean },
-): string {
+export function youtubeEmbedSrc(videoId: string, options?: YoutubeEmbedOptions): string {
   const id = videoId.trim()
+  const locked = options?.locked === true
   const params = new URLSearchParams({
     playsinline: '1',
     rel: '0',
     modestbranding: '1',
     // Keep playback in the iframe; avoid pushing the YouTube app / Safari.
-    fs: '1',
+    fs: locked ? '0' : '1',
   })
+  if (locked) {
+    params.set('autoplay', '1')
+    params.set('controls', '0')
+    params.set('disablekb', '1')
+    params.set('iv_load_policy', '3')
+    params.set('enablejsapi', '1')
+    if (options?.origin) params.set('origin', options.origin)
+  }
   if (options?.useProxy) {
     // Capacitor WKWebView omits Referer; YouTube then returns Error 153.
     // Load our HTTPS page so the nested YouTube iframe gets a valid Referer.
     params.set('v', id)
+    if (locked) params.set('locked', '1')
     return `${YOUTUBE_EMBED_PROXY}?${params.toString()}`
   }
   return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?${params.toString()}`
+}
+
+/** YouTube IFrame API player state, or null when the message is unrelated. */
+export function youtubePlayerState(data: unknown): number | null {
+  if (!data || typeof data !== 'object') return null
+  const record = data as { event?: unknown; info?: unknown; source?: unknown }
+  if (record.source !== undefined && record.source !== 'conora-youtube') return null
+  const info = record.info
+  if (record.event === 'onStateChange') {
+    if (typeof info === 'number') return info
+    if (info && typeof info === 'object' && typeof (info as { playerState?: unknown }).playerState === 'number') {
+      return (info as { playerState: number }).playerState
+    }
+  }
+  if (
+    record.event === 'infoDelivery' &&
+    info &&
+    typeof info === 'object' &&
+    typeof (info as { playerState?: unknown }).playerState === 'number'
+  ) {
+    return (info as { playerState: number }).playerState
+  }
+  return null
 }
 
 /** Extract a video id from watch / shorts / youtu.be / embed URLs, or return the raw id. */

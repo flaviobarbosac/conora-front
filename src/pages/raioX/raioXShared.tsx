@@ -31,6 +31,7 @@ import {
   progressTone,
   sectionHead,
   sumBranch,
+  lifeProjectStartedBy,
   patrimonyNetWorth,
   type ProgressTone,
   type RaioXFocus,
@@ -724,6 +725,9 @@ export function RaioXSideCards({
   const reserveAccount = accounts.find((account) => account.code === 'LIFE_RESERVE')
   const filteredProjects = projects.filter((project) => {
     if (reserveAccount && project.categoryId === reserveAccount.id) {
+      return false
+    }
+    if (!lifeProjectStartedBy(project.contributionStartYm, competenceYm)) {
       return false
     }
     return scope === 'Family' ? true : project.scope === 'Personal'

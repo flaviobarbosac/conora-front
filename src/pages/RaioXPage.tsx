@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { entryDisplayDescription, monthsApi, pendingDebtsApi, type Category, type Entry } from '../api/finance'
+import { entryDisplayDescription, monthsApi, patrimonyApi, pendingDebtsApi, type Category, type Entry } from '../api/finance'
 import { CompetencePicker } from '../components/CompetencePicker'
 import { PageHeader } from '../components/PageHeader'
 import { SharingViewToggle } from '../components/SharingViewToggle'
@@ -12,6 +12,7 @@ import { FREE_TIER_CATEGORY_LABEL, isFreeCategoryCode } from '../lib/freeTier'
 import {
   branchHasOpenDebt,
   branchHasUnposted,
+  debtFilterCategoryIds,
   debtsForCategoryPopup,
   expenseActualTotal,
   focusSections,
@@ -78,25 +79,33 @@ export function RaioXPage() {
     projects,
   } = useRaioXPageController()
   const openDebts = useLoad(() => pendingDebtsApi.list(), [ym])
+  const patrimony = useLoad(() => patrimonyApi.get(), [])
   const monthStatus = useLoad(() => monthsApi.get(ym), [ym])
   const monthClosed = monthStatus.data?.isClosed === true
   const leakageOnly = treeFilter === 'leakage'
   const debtsOnly = treeFilter === 'debts'
   const unpostedOnly = treeFilter === 'unposted'
   const [debtCategoryId, setDebtCategoryId] = useState<string | null>(null)
-  const debtMarkIds = new Set((openDebts.data ?? []).map((debt) => debt.categoryId))
-  const liabilityIds = new Set(
-    list
-      .filter(
-        (account) =>
-          account.section === 'Liability' &&
-          account.level === 'Analytical' &&
-          ((actual.get(account.id) ?? 0) > 0.001 || (planned.get(account.id) ?? 0) > 0.001),
-      )
-      .map((account) => account.id),
+  const periodDebts = (openDebts.data ?? []).filter(
+    (debt) => debt.openAmount > 0.001 && monthList.includes(debt.competenceYm),
   )
-  const openDebtIds = new Set([...debtMarkIds, ...liabilityIds])
-  const listedDebts = debtsForCategoryPopup(openDebts.data ?? [], debtCategoryId ?? '')
+  const debtMarkIds = new Set(periodDebts.map((debt) => debt.categoryId))
+  const openDebtIds = useMemo(
+    () =>
+      debtFilterCategoryIds({
+        accounts: list,
+        debts: openDebts.data ?? [],
+        months: monthList,
+        planned,
+        actual,
+        hasEntries: (id) => (entriesByAccount.get(id)?.length ?? 0) > 0,
+        liabilities: (patrimony.data?.items ?? [])
+          .filter((item) => item.section === 'Liability')
+          .map((item) => ({ categoryId: item.categoryId, amount: item.amount })),
+      }),
+    [list, openDebts.data, monthList, planned, actual, entriesByAccount, patrimony.data],
+  )
+  const listedDebts = debtsForCategoryPopup(periodDebts, debtCategoryId ?? '')
   const hasDebt = rootRows.some((root) => branchHasOpenDebt(root.id, byParent, openDebtIds))
   const hasUnposted = rootRows.some((root) =>
     branchHasUnposted(root.id, byParent, planned, (id) => (entriesByAccount.get(id)?.length ?? 0) > 0),
@@ -329,6 +338,7 @@ export function RaioXPage() {
             setOpen(new Set(list.map((account) => account.id)))
           }
         }}
+        onClearTreeFilter={() => setTreeFilter(null)}
       />
       <ErrorText
         message={

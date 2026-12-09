@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import type { SpendingTickerItem } from '../lib/spendingTicker'
+import { formatTickerPercent, type SpendingTickerItem } from '../lib/spendingTicker'
 import styles from './SpendingTicker.module.css'
 
 type Props = {
@@ -29,7 +29,7 @@ function TickerGap({ items }: { items: SpendingTickerItem[] }) {
       {slots.map((item, index) => (
         <span key={`${item.categoryId}-${index}`} className={styles.item}>
           <span>{item.shortName}</span>
-          <span>{item.percent}%</span>
+          <span>{formatTickerPercent(item.percent)}%</span>
         </span>
       ))}
     </div>
@@ -63,7 +63,7 @@ function TickerGroup({
                     : styles.percentInside
               }
             >
-              {item.percent}%
+              {formatTickerPercent(item.percent)}%
             </span>
           </Link>
         )),
@@ -73,7 +73,7 @@ function TickerGroup({
   )
 }
 
-/** Black tape of category names and whole percents, moving right to left. */
+/** Black tape of category names and percents with two decimals, moving right to left. */
 export function SpendingTicker({ ym, items }: Props) {
   const reduced = useReducedMotion()
   if (items.length === 0) {

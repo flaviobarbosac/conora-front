@@ -117,15 +117,36 @@ export function RaioXPeriodLeakageControls({
   treeFilter,
   setMonths,
   onTreeFilter,
+  onClearTreeFilter,
 }: {
   months: number
   treeFilter: RaioXTreeFilter | null
   setMonths: (value: number | ((current: number) => number)) => void
   onTreeFilter: (choice: RaioXTreeFilter) => void
+  onClearTreeFilter: () => void
 }) {
+  const period = months === 1 ? 'Este mês' : `${months} meses`
+  const filter =
+    treeFilter === 'leakage'
+      ? 'Só vazamento'
+      : treeFilter === 'debts'
+        ? 'Dívidas'
+        : treeFilter === 'unposted'
+          ? 'Sem lançamento'
+          : 'sem filtro'
   return (
     <div className={styles.raioxControls} onClick={(event) => event.stopPropagation()}>
-      <div className={styles.periodSlider}>
+      <details className={styles.controlsAccordion}>
+        <summary className={styles.controlsSummary}>
+          <span className={styles.leakageText}>
+            <span className={styles.leakageTitle}>Período e filtros</span>
+            <span className={styles.leakageHint}>
+              {period}, {filter}
+            </span>
+          </span>
+        </summary>
+        <div className={styles.controlsAccordionBody}>
+          <div className={styles.periodSlider}>
         <span className={styles.periodSliderValue} id="raiox-period-label">
           {months === 1 ? 'Período: este mês' : `Período: ${months} meses`}
         </span>
@@ -191,12 +212,8 @@ export function RaioXPeriodLeakageControls({
           </button>
         </div>
       </div>
-      <div
-        className={styles.leakageFilterRow}
-        role="radiogroup"
-        aria-label="Filtro da árvore"
-        data-guard-ignore
-      >
+      <div className={styles.leakageFilterRow} data-guard-ignore>
+        <div className={styles.leakageFilterChoices} role="radiogroup" aria-label="Filtro da árvore">
         <label className={styles.leakageFilter}>
           <span className={styles.leakageCheck}>
             <input
@@ -232,7 +249,11 @@ export function RaioXPeriodLeakageControls({
           </span>
           <span className={styles.leakageText}>
             <span className={styles.leakageTitle}>Dívidas</span>
-            <span className={styles.leakageHint}>Categorias com dívida em aberto</span>
+            <span className={styles.leakageHint}>
+              {months === 1
+                ? 'Deste mês, com passivo e sem lançamento'
+                : 'Do período, com passivo e sem lançamento'}
+            </span>
           </span>
         </label>
         <label className={styles.leakageFilter}>
@@ -254,7 +275,21 @@ export function RaioXPeriodLeakageControls({
             <span className={styles.leakageHint}>Previsto no período, sem lançamento</span>
           </span>
         </label>
+        </div>
+        <button
+          type="button"
+          className={styles.leakageClear}
+          disabled={treeFilter == null}
+          onClick={onClearTreeFilter}
+        >
+          <span className={styles.leakageText}>
+            <span className={styles.leakageTitle}>Limpar filtro</span>
+            <span className={styles.leakageHint}>Zera os três filtros</span>
+          </span>
+        </button>
       </div>
+        </div>
+      </details>
     </div>
   )
 }
