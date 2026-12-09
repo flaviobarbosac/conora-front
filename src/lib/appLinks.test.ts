@@ -22,6 +22,14 @@ describe('appLinkRoute', () => {
     )
   })
 
+  it('maps a console feedback link to that item', () => {
+    const id = '11111111-2222-3333-4444-555555555555'
+    expect(appLinkRoute(`https://conora.com.br/app/console/feedback/${id}`)).toBe(
+      `/console/feedback/${id}`,
+    )
+    expect(appLinkRoute(`conora://app/console/feedback/${id}`)).toBe(`/console/feedback/${id}`)
+  })
+
   it('ignores other hosts, pages and links without token', () => {
     expect(appLinkRoute('https://example.com/app/validar-email?token=ABC')).toBeNull()
     expect(appLinkRoute('https://conora.com.br/app/login')).toBeNull()

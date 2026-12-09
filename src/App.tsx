@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { lazy, useEffect, useState } from 'react'
 import { familyApi } from './api/finance'
 import { needsWelcomeVideoCatchUp } from './lib/onboardingFlow'
@@ -81,10 +81,17 @@ const RaioXPage = lazy(() =>
 
 function RequireAuth() {
   const { session, authReady } = useAuth()
+  const location = useLocation()
   if (!authReady) {
     return null
   }
   if (!session) {
+    const returnTo = `${location.pathname}${location.search}`
+    if (returnTo.startsWith('/console/feedback/')) {
+      const auth = guestAuthPath()
+      const sep = auth.includes('?') ? '&' : '?'
+      return <Navigate to={`${auth}${sep}returnTo=${encodeURIComponent(returnTo)}`} replace />
+    }
     return <Navigate to={guestAuthPath()} replace />
   }
   return <Outlet />
@@ -246,6 +253,7 @@ export default function App() {
                     <Route path="tendencias" element={<ConsolePage section="tendencias" />} />
                     <Route path="saude" element={<ConsolePage section="saude" />} />
                     <Route path="feedback" element={<ConsoleFeedbackPage />} />
+                    <Route path="feedback/:id" element={<ConsoleFeedbackPage />} />
                     <Route path="abandonamento" element={<ConsoleAbandonmentPage />} />
                     <Route path="jornada-tipos" element={<ConsoleJornadaTiposPage />} />
                     <Route path="mapa" element={<ConsoleMapPage />} />
