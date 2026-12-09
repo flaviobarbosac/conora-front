@@ -331,14 +331,7 @@ export function AppShell() {
               key={item.to}
               to={item.to}
               end={item.to === '/'}
-              className={({ isActive }) =>
-                [
-                  isActive ? styles.linkActive : styles.link,
-                  item.to === '/relatorios' ? styles.linkReports : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')
-              }
+              className={({ isActive }) => (isActive ? styles.linkActive : styles.link)}
               title={sidebarCollapsed && !mobileNavOpen ? item.label : undefined}
             >
               {({ isActive }) => (
