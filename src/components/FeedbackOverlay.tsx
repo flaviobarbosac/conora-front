@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { feedbackApi } from '../api/finance'
 import { useAction } from '../hooks/useAction'
+import { captureFeedbackOrigin } from '../lib/feedbackScreenContext'
 import { FEEDBACK_RATING_LABELS, feedbackRatingColor } from '../lib/feedbackRatingColors'
 import { getAppPlatform } from '../lib/platform'
 import { resolveModuloFromPath } from '../lib/resolveModuloFromPath'
@@ -45,6 +46,7 @@ const EXTRA_PATHS = [
 
 export function FeedbackOverlay({ open, onClose, pathnameSnapshot }: Props) {
   const location = useLocation()
+  const navigate = useNavigate()
   const action = useAction()
   const [nota, setNota] = useState(0)
   const [comentario, setComentario] = useState('')
@@ -58,9 +60,13 @@ export function FeedbackOverlay({ open, onClose, pathnameSnapshot }: Props) {
     [],
   )
 
+  const originPath = pathnameSnapshot || location.pathname
+  const originSearch = !pathnameSnapshot || pathnameSnapshot === location.pathname ? location.search : ''
+  const origin = captureFeedbackOrigin(originPath, originSearch)
+  const screenPath = origin.rota.split('?')[0] || originPath
   const { modulo, rota } = useMemo(
-    () => resolveModuloFromPath(pathnameSnapshot || location.pathname, pathItems, 'Geral'),
-    [pathnameSnapshot, location.pathname, pathItems],
+    () => resolveModuloFromPath(screenPath, pathItems, 'Geral'),
+    [screenPath, pathItems],
   )
 
   const agoraLocal = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
@@ -85,19 +91,22 @@ export function FeedbackOverlay({ open, onClose, pathnameSnapshot }: Props) {
       action.setError('Comentário deve ter no máximo 2000 caracteres.')
       return
     }
-    if (
-      await action.run(() =>
-        feedbackApi.submit({
-          modulo,
-          rota,
-          plataforma: getAppPlatform(),
-          nota,
-          comentario: texto,
-        }),
-      )
-    ) {
+    let createdId = ''
+    const sent = await action.run(async () => {
+      const created = await feedbackApi.submit({
+        modulo,
+        rota: origin.rota,
+        plataforma: getAppPlatform(),
+        nota,
+        comentario: texto,
+        contexto: origin.contexto || null,
+      })
+      createdId = created.id
+    })
+    if (sent) {
       showSaveToast('Feedback enviado. Obrigado!')
       resetAndClose()
+      navigate(createdId ? `/feedbacks?aberto=${createdId}` : '/feedbacks')
     }
   }
 

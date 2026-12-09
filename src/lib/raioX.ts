@@ -550,9 +550,15 @@ export function patrimonyRootAmounts(summary: PatrimonySummary): {
 
 export { CASH_FLOW_SECTIONS }
 
+/** True from the first installment onward. Earlier months stay hidden. */
+export function lifeProjectStartedBy(contributionStartYm: string, ym: string): boolean {
+  return contributionStartYm <= ym
+}
+
 /**
- * Life-project analytical lines stay hidden on Raio-X until the contribution
- * window starts, unless the month already has movement on that account.
+ * Life-project lines stay hidden before the first installment, even when a
+ * later month's amount leaked into this one. From that installment on, the
+ * line stays for every later month.
  */
 export function lifeProjectAccountVisibleOnRaioX(
   ym: string,
@@ -563,10 +569,7 @@ export function lifeProjectAccountVisibleOnRaioX(
   if (projects.length === 0) {
     return actual > 0.001 || planned > 0.001
   }
-  if (actual > 0.001) {
-    return true
-  }
-  return projects.some((project) => project.contributionStartYm <= ym)
+  return projects.some((project) => lifeProjectStartedBy(project.contributionStartYm, ym))
 }
 
 /** Debts still open for the asterisk popup (settled ones never appear). */
@@ -579,6 +582,53 @@ export function debtsForCategoryPopup<
       debt.openAmount > 0.001 &&
       (debt.paidAt == null || debt.paidAt === ''),
   )
+}
+
+/**
+ * Categories the Dívidas filter keeps for the selected period:
+ * debts marked in those months, patrimônio passivo with a balance
+ * (financiamento, dívida longa and the other liabilities), and planned
+ * lines with no lançamento in the period.
+ */
+export function debtFilterCategoryIds(input: {
+  accounts: { id: string; parentId: string | null; level: string; section: string }[]
+  debts: { categoryId: string; competenceYm: string; openAmount: number }[]
+  months: readonly string[]
+  planned: Map<string, number>
+  actual: Map<string, number>
+  hasEntries: (id: string) => boolean
+  liabilities: { categoryId: string; amount: number }[]
+}): Set<string> {
+  const months = new Set(input.months)
+  const ids = new Set<string>()
+  for (const debt of input.debts) {
+    if (debt.openAmount > 0.001 && months.has(debt.competenceYm)) {
+      ids.add(debt.categoryId)
+    }
+  }
+  for (const item of input.liabilities) {
+    if (item.amount > 0.001) {
+      ids.add(item.categoryId)
+    }
+  }
+  const posted = (id: string) =>
+    input.hasEntries(id) || (input.actual.get(id) ?? 0) > 0.001
+  for (const account of input.accounts) {
+    if (account.level !== 'Analytical') {
+      continue
+    }
+    if (account.section === 'Liability') {
+      const plannedAmount = input.planned.get(account.id) ?? 0
+      const actualAmount = input.actual.get(account.id) ?? 0
+      if (plannedAmount > 0.001 || actualAmount > 0.001) {
+        ids.add(account.id)
+      }
+    }
+    if ((input.planned.get(account.id) ?? 0) > 0.001 && !posted(account.id)) {
+      ids.add(account.id)
+    }
+  }
+  return ids
 }
 
 export function branchHasOpenDebt(

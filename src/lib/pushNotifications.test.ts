@@ -70,6 +70,7 @@ describe('pushNotifications', () => {
     expect(pushRouteFromData({ route: '/raio-x?competenceYm=2026-11' })).toBe(
       '/raio-x?competenceYm=2026-11',
     )
+    expect(pushRouteFromData({ route: '/feedbacks?aberto=abc' })).toBe('/feedbacks?aberto=abc')
     expect(pushRouteFromData({ route: '/lancamentos' })).toBeNull()
     expect(pushRouteFromData(undefined)).toBeNull()
   })

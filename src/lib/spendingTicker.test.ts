@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BudgetLine } from '../api/finance'
-import { buildSpendingTicker, compareDisplayNumbers, shortCategoryLabel } from './spendingTicker'
+import { buildSpendingTicker, compareDisplayNumbers, formatTickerPercent, shortCategoryLabel } from './spendingTicker'
 
 function line(
   partial: Pick<BudgetLine, 'categoryId' | 'categoryName' | 'section' | 'percent'> &
@@ -55,10 +55,16 @@ describe('buildSpendingTicker', () => {
     ])
 
     expect(items.map((item) => [item.categoryId, item.percent, item.tone])).toEqual([
-      ['over', 125, 'over'],
+      ['over', 124.6, 'over'],
       ['limit', 100, 'warn'],
-      ['warn', 82, 'warn'],
-      ['ok', 69, 'inside'],
+      ['warn', 82.4, 'warn'],
+      ['ok', 69.4, 'inside'],
+    ])
+    expect(items.map((item) => formatTickerPercent(item.percent))).toEqual([
+      '124,60',
+      '100,00',
+      '82,40',
+      '69,40',
     ])
   })
 
@@ -108,8 +114,8 @@ describe('buildSpendingTicker', () => {
 
     expect(items.map((item) => [item.categoryId, item.tone, item.percent])).toEqual([
       ['inside', 'inside', 40],
-      ['warn', 'warn', 82],
-      ['over', 'over', 125],
+      ['warn', 'warn', 82.4],
+      ['over', 'over', 124.6],
     ])
   })
 })

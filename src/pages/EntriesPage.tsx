@@ -37,6 +37,7 @@ import { useLookups } from '../hooks/useLookups'
 import { useRegisterDirty, useUnsavedChanges } from '../hooks/useUnsavedChanges'
 import { scanReceipt } from '../camera/scanReceipt'
 import { confirmDestructive } from '../lib/confirm'
+import { useFeedbackScreenResumo } from '../lib/feedbackScreenContext'
 import { showSaveToast } from '../lib/saveToast'
 import {
   currentCompetence,
@@ -545,6 +546,17 @@ export function EntriesPage() {
     [ym, typeFilter, categoryFilter, appliedSearch, sharingScope, page],
   )
   const entriesTotal = entries.data?.totalCount ?? 0
+  const tipoFiltro =
+    typeFilter === 'Expense'
+      ? 'Despesas'
+      : typeFilter === 'Income'
+        ? 'Receitas'
+        : typeFilter === 'Transfer'
+          ? 'Transferências'
+          : 'Sem filtro de tipo'
+  useFeedbackScreenResumo(
+    `Mês ${formatCompetence(ym)}. ${tipoFiltro}. ${entriesTotal} lançamento(s).${appliedSearch ? ` Busca: ${appliedSearch}.` : ''}`,
+  )
   const entriesPageCount = Math.max(1, Math.ceil(entriesTotal / ENTRIES_PAGE_SIZE))
   const rowAction = useAction()
 

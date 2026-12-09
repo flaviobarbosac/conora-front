@@ -15,9 +15,14 @@ export type SpendingTickerItem = {
   categoryId: string
   name: string
   shortName: string
-  /** Whole percent, no decimals. */
+  /** Percent with two decimal places, before display formatting. */
   percent: number
   tone: SpendingTickerTone
+}
+
+/** 12.344 → "12,34". */
+export function formatTickerPercent(value: number): string {
+  return (Math.round(value * 100) / 100).toFixed(2).replace('.', ',')
 }
 
 export function shortCategoryLabel(name: string): string {
@@ -37,7 +42,7 @@ function toItem(line: BudgetLine, tone: SpendingTickerTone): SpendingTickerItem 
     categoryId: line.categoryId!,
     name,
     shortName: shortCategoryLabel(name),
-    percent: Math.round(line.percent ?? 0),
+    percent: line.percent ?? 0,
     tone,
   }
 }

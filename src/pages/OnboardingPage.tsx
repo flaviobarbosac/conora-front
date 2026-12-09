@@ -145,7 +145,9 @@ export function OnboardingPage() {
   const [address, setAddress] = useState<AddressDraft>(EMPTY_ADDRESS)
   const [savedAddress, setSavedAddress] = useState<AddressDraft>(EMPTY_ADDRESS)
   const [welcomeSeen, setWelcomeSeen] = useState(false)
+  const [welcomeEnded, setWelcomeEnded] = useState(false)
   const [instructionsSeen, setInstructionsSeen] = useState(false)
+  const [instructionsEnded, setInstructionsEnded] = useState(false)
   const [hasDiagnostico, setHasDiagnostico] = useState(false)
   const [hydrated, setHydrated] = useState(false)
 
@@ -330,11 +332,16 @@ export function OnboardingPage() {
               video={ONBOARDING_WELCOME_VIDEO_ID}
               title="Vídeo boas-vindas"
               data-onboarding-video="welcome-catchup"
+              locked
+              onEnded={() => setWelcomeEnded(true)}
             />
           </div>
           <ErrorText message={seen.error} />
+          {welcomeEnded ? null : (
+            <p className={styles.muted}>O continuar libera no fim do vídeo.</p>
+          )}
           <div className={styles.formActions}>
-            <Button disabled={seen.busy} onClick={() => void acknowledgeWelcome()}>
+            <Button disabled={!welcomeEnded || seen.busy} onClick={() => void acknowledgeWelcome()}>
               Continuar
             </Button>
           </div>
@@ -372,10 +379,17 @@ export function OnboardingPage() {
               video={ONBOARDING_WELCOME_VIDEO_ID}
               title="Vídeo boas-vindas"
               data-onboarding-video="welcome"
+              locked
+              onEnded={() => setWelcomeEnded(true)}
             />
           </div>
+          {welcomeEnded ? null : (
+            <p className={styles.muted}>O continuar libera no fim do vídeo.</p>
+          )}
           <div className={styles.formActions}>
-            <Button onClick={() => acknowledgeVideoAndContinue()}>Continuar</Button>
+            <Button disabled={!welcomeEnded} onClick={() => acknowledgeVideoAndContinue()}>
+              Continuar
+            </Button>
           </div>
         </AccordionSection>
 
@@ -457,10 +471,15 @@ export function OnboardingPage() {
               video={ONBOARDING_INSTRUCTIONS_VIDEO_ID}
               title="Instruções iniciais"
               data-onboarding-video="instructions"
+              locked
+              onEnded={() => setInstructionsEnded(true)}
             />
           </div>
+          {instructionsEnded ? null : (
+            <p className={styles.muted}>O continuar libera no fim do vídeo.</p>
+          )}
           <div className={styles.formActions}>
-            <Button disabled={complete.busy} onClick={() => finishFromInstructions()}>
+            <Button disabled={!instructionsEnded || complete.busy} onClick={() => finishFromInstructions()}>
               Concluir e entrar
             </Button>
           </div>

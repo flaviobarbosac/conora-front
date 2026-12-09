@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { budgetsApi, categoriesApi, dashboardApi, familyApi, gamificationApi } from '../api/finance'
+import { budgetsApi, categoriesApi, dashboardApi, familyApi } from '../api/finance'
 import { scanReceipt } from '../camera/scanReceipt'
 import { showPickFailure } from '../lib/receiptFlow'
 import { HomeLaunchO } from '../components/HomeLaunchO'
@@ -64,7 +64,6 @@ export function HomePage() {
     () => buildSpendingTicker(budget.data?.lines ?? [], displayNumbers),
     [budget.data, displayNumbers],
   )
-  const monthValue = useLoad(() => gamificationApi.monthSummary(ym), [ym])
   const [voiceError, setVoiceError] = useState<string | null>(null)
   const [scanSheetOpen, setScanSheetOpen] = useState(false)
   const name = firstName(profile.data?.name)
@@ -149,12 +148,6 @@ export function HomePage() {
           <Icon name="alert" size={20} />
           <span>{pendingCategories.message}</span>
         </Link>
-      ) : null}
-
-      {monthValue.data?.celebrationMessage ? (
-        <p className={styles.homeMonthValue} role="status">
-          {monthValue.data.celebrationMessage}
-        </p>
       ) : null}
 
       <section className={styles.homeLaunch} aria-label="Lançamento">

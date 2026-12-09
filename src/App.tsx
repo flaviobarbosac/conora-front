@@ -25,6 +25,7 @@ import { ConsoleUsersPage } from './pages/ConsoleUsersPage'
 import { ConsoleComunicacaoPage } from './pages/ConsoleComunicacaoPage'
 import { ConsolePage } from './pages/ConsolePage'
 import { FeedbackRespostaPage } from './pages/FeedbackRespostaPage'
+import { FeedbacksPage } from './pages/FeedbacksPage'
 import { ApresentacaoPage } from './pages/ApresentacaoPage'
 import { ApresentacaoVariantesPage } from './pages/apresentacao/ApresentacaoVariantesPage'
 import { DiagnosisPage } from './pages/DiagnosisPage'
@@ -235,6 +236,7 @@ export default function App() {
                 <Route path="/perfil" element={<ProfilePage />} />
                 <Route path="/perfil/senha" element={<ChangePasswordPage />} />
                 <Route path="/configuracoes" element={<SettingsPage />} />
+                <Route path="/feedbacks" element={<FeedbacksPage />} />
                 <Route path="/feedbacks/:id" element={<FeedbackRespostaPage />} />
                 <Route element={<RequireConsole />}>
                   <Route path="/console" element={<ConsoleLayout />}>

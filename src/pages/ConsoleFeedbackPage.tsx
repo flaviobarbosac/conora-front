@@ -9,8 +9,8 @@ import { ErrorText, Loading } from '../components/ui/Feedback'
 import { TextArea } from '../components/ui/TextArea'
 import { useAction } from '../hooks/useAction'
 import { useLoad } from '../hooks/useLoad'
-import { FEEDBACK_RATING_LABELS, feedbackRatingColor } from '../lib/feedbackRatingColors'
-import { formatDate } from '../lib/format'
+import { FEEDBACK_CLOSED_NOTE_LABELS, FEEDBACK_RATING_LABELS, feedbackRatingColor } from '../lib/feedbackRatingColors'
+import { formatDateTime } from '../lib/format'
 import { showSaveToast } from '../lib/saveToast'
 import styles from './ConsoleFeedbackPage.module.css'
 
@@ -56,9 +56,9 @@ function defaultMonthRange() {
 }
 
 function statusLabel(status: FeedbackStatus) {
-  if (status === 'Novo') return 'Novo'
+  if (status === 'Novo') return 'Pendente'
   if (status === 'Respondido') return 'Respondido'
-  return 'Lido'
+  return 'Em análise'
 }
 
 function statusClass(status: FeedbackStatus) {
@@ -107,8 +107,8 @@ export function ConsoleFeedbackPage() {
 
   useEffect(() => {
     setTemplateId('')
-    setReplyText(detail.data?.resposta ?? '')
-  }, [detail.data?.id, detail.data?.resposta])
+    setReplyText('')
+  }, [detail.data?.id])
 
   useEffect(() => {
     if (detail.data) {
@@ -124,7 +124,9 @@ export function ConsoleFeedbackPage() {
   const respondedInView = items.filter((i) => i.status === 'Respondido').length
 
   const visibleTemplates = REPLY_TEMPLATES.filter((template) =>
-    selected ? template.ratings.includes(selected.nota as FeedbackRating) : true,
+    selected && selected.nota >= 1 && selected.nota <= 5
+      ? template.ratings.includes(selected.nota as FeedbackRating)
+      : true,
   )
 
   function applyTemplate(id: string) {
@@ -151,14 +153,14 @@ export function ConsoleFeedbackPage() {
       <div>
         <h2 className={styles.sectionTitle}>Feedback</h2>
         <p className={styles.intro}>
-          Caixa de entrada. Abrir um item marca como lido. A resposta aparece para a pessoa na
-          próxima vez que ela abrir o Conora.
+          Caixa de entrada. Abrir um item em pendente passa para em análise. A resposta entra na
+          conversa e a pessoa vê o texto no app.
         </p>
       </div>
 
       <div className={styles.summary} aria-live="polite">
         <span className={novoCount > 0 ? styles.pillWarn : styles.pill}>
-          {novoCount} novo{novoCount === 1 ? '' : 's'}
+          {novoCount} pendente{novoCount === 1 ? '' : 's'}
         </span>
         <span className={styles.pill}>{items.length} nesta lista</span>
         <span className={styles.pillOk}>{respondedInView} respondido{respondedInView === 1 ? '' : 's'} na visão</span>
@@ -175,8 +177,8 @@ export function ConsoleFeedbackPage() {
             }}
           >
             <option value="">Todos</option>
-            <option value="Novo">Novos</option>
-            <option value="Lido">Lidos</option>
+            <option value="Novo">Pendentes</option>
+            <option value="Lido">Em análise</option>
             <option value="Respondido">Respondidos</option>
           </select>
         </label>
@@ -264,32 +266,48 @@ export function ConsoleFeedbackPage() {
                   <div className={styles.detailHead}>
                     <div className={styles.rowMeta}>
                       <span className={statusClass(selected.status)}>{statusLabel(selected.status)}</span>
-                      <span>{formatDate(selected.createdAt)}</span>
                     </div>
-                    <h3>
-                      {selected.usuarioNome} · {selected.modulo}
-                    </h3>
-                    <p className={styles.metaLine}>
-                      {selected.plataforma || 'Web'}
-                      {selected.rota ? ` · ${selected.rota}` : ''}
-                    </p>
-                    <p className={styles.rating} style={{ color: feedbackRatingColor(selected.nota) }}>
-                      {selected.nota} ★ · {FEEDBACK_RATING_LABELS[selected.nota]}
-                    </p>
                   </div>
-                  <p className={styles.comment}>{selected.comentario}</p>
-                  {selected.lidoPorUsuarioNome ? (
-                    <p className={styles.metaLine}>
-                      Lido por {selected.lidoPorUsuarioNome}
-                      {selected.lidoEm ? ` em ${formatDate(selected.lidoEm)}` : ''}
-                    </p>
-                  ) : null}
-                  {selected.respondidoPorUsuarioNome ? (
-                    <p className={styles.metaLine}>
-                      Respondido por {selected.respondidoPorUsuarioNome}
-                      {selected.respondidoEm ? ` em ${formatDate(selected.respondidoEm)}` : ''}
-                    </p>
-                  ) : null}
+                  <div className={styles.context}>
+                    <span className={styles.metaLine}>Contexto da tela</span>
+                    <p className={styles.metaLine}>{selected.rota || 'Sem rota'}</p>
+                    {selected.contexto ? <p className={styles.comment}>{selected.contexto}</p> : null}
+                  </div>
+                  {threadNodes(selected).map((node, index, nodes) => {
+                    const reply = nodes.slice(index + 1).find((item) => item.kind !== node.kind)
+                    const read = node.lidoPorNome && node.lidaEm
+                    return (
+                      <article
+                        key={node.key}
+                        className={node.kind === 'user' ? styles.turnUser : styles.turnSupport}
+                      >
+                        <div className={styles.turnHead}>
+                          <strong>{node.authorLabel}</strong>
+                          <time dateTime={node.createdAt}>{formatDateTime(node.createdAt)}</time>
+                        </div>
+                        <p className={styles.turnText}>{node.text}</p>
+                        {read || reply ? (
+                          <div className={styles.seals}>
+                            {read ? (
+                              <span className={styles.seal}>
+                                Lido por {node.lidoPorNome} · {formatDateTime(node.lidaEm)}
+                              </span>
+                            ) : null}
+                            {reply ? (
+                              <span className={styles.seal}>
+                                Respondido por {reply.replyName} · {formatDateTime(reply.createdAt)}
+                              </span>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        {node.notaSatisfacao ? (
+                          <p className={styles.metaLine}>
+                            Satisfação da pessoa: {node.notaSatisfacao} de 5
+                          </p>
+                        ) : null}
+                      </article>
+                    )
+                  })}
 
                   <form className={styles.replyForm} onSubmit={(e) => void sendReply(e)}>
                     <span className={styles.metaLine}>Resposta rápida</span>
@@ -313,7 +331,7 @@ export function ConsoleFeedbackPage() {
                       ))}
                     </div>
                     <TextArea
-                      label="Mensagem ao usuário"
+                      label="Responder"
                       name="resposta"
                       value={replyText}
                       onChange={(e) => setReplyText(e.target.value)}
@@ -341,6 +359,37 @@ export function ConsoleFeedbackPage() {
   )
 }
 
+function threadNodes(selected: ConsoleFeedbackItem) {
+  const messages = selected.mensagens ?? []
+  const firstIsOriginal = messages[0]?.autor === 'Usuario'
+  const original = firstIsOriginal ? messages[0] : null
+  const rest = messages.filter((_, index) => !(index === 0 && firstIsOriginal))
+  return [
+    {
+      key: 'original',
+      kind: 'user' as const,
+      authorLabel: selected.usuarioNome,
+      replyName: selected.usuarioNome,
+      createdAt: selected.createdAt,
+      text: selected.comentario,
+      lidoPorNome: original?.lidoPorUsuarioNome ?? null,
+      lidaEm: original?.lidaEm ?? null,
+      notaSatisfacao: null as number | null,
+    },
+    ...rest.map((message) => ({
+      key: message.id,
+      kind: message.autor === 'Usuario' ? ('user' as const) : ('support' as const),
+      authorLabel: message.autor === 'Usuario' ? selected.usuarioNome : 'Suporte',
+      replyName: message.autor === 'Usuario' ? selected.usuarioNome : message.autorNome || 'Suporte',
+      createdAt: message.createdAt,
+      text: message.texto,
+      lidoPorNome: message.lidoPorUsuarioNome ?? null,
+      lidaEm: message.lidaEm ?? null,
+      notaSatisfacao: message.autor === 'Suporte' ? message.notaSatisfacao ?? null : null,
+    })),
+  ]
+}
+
 function FeedbackRow({
   item,
   active,
@@ -363,8 +412,13 @@ function FeedbackRow({
       <span className={styles.rowMeta}>
         <span className={statusClass(item.status)}>{statusLabel(item.status)}</span>
         <span>{item.plataforma || 'Web'}</span>
-        <span>{formatDate(item.createdAt)}</span>
-        <span style={{ color: feedbackRatingColor(item.nota), fontWeight: 600 }}>{item.nota} ★</span>
+        <span>{formatDateTime(item.createdAt)}</span>
+        {item.nota >= 1 ? (
+          <span style={{ color: feedbackRatingColor(item.nota) }} aria-label={FEEDBACK_CLOSED_NOTE_LABELS[item.nota]}>
+            {'★'.repeat(item.nota)}
+            {'☆'.repeat(5 - item.nota)} {FEEDBACK_CLOSED_NOTE_LABELS[item.nota]}
+          </span>
+        ) : null}
       </span>
       <span className={styles.rowPreview}>{truncate(item.comentario)}</span>
     </button>

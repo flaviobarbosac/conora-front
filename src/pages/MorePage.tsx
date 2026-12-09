@@ -91,12 +91,6 @@ export function MorePage() {
         ) : null}
         <ErrorText message={files.error} />
         <div className={styles.actions}>
-          <Button variant="secondary" disabled={files.busy} onClick={() => void download(() => exportApi.entries(ym))}>
-            Exportar lançamentos (CSV)
-          </Button>
-          <Button variant="secondary" disabled={files.busy} onClick={() => void download(() => exportApi.summary(ym))}>
-            Exportar resumo
-          </Button>
           <Button variant="secondary" disabled={files.busy} onClick={() => void download(() => exportApi.reportXlsx(ym))}>
             Exportar relatório (XLSX)
           </Button>

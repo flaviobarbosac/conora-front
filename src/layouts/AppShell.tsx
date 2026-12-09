@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { familyApi, gamificationApi } from '../api/finance'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { familyApi, feedbackApi, gamificationApi } from '../api/finance'
 import { useAuth } from '../auth/AuthProvider'
 import { consoleShell } from '../auth/consoleAccess'
 import { AlertsBell } from '../components/AlertsBell'
@@ -20,6 +20,7 @@ import {
   writeJornadaDiagnostico,
   type JornadaDiagnosticoAnswers,
 } from '../lib/jornadaDiagnostico'
+import { rememberFeedbackOrigin } from '../lib/feedbackScreenContext'
 import { trackJourney } from '../lib/journeyTrack'
 import { PREFERENCES_CHANGED, readSidebarCollapsed, writeSidebarCollapsed } from '../lib/preferences'
 import { applyIanMaturity, maturityAgeFromAchievements } from '../lib/speakPt'
@@ -44,7 +45,9 @@ export function AppShell() {
   const { plan } = usePlanAccess()
   const exportOnly = Boolean(plan?.exportOnlyUntil && new Date(plan.exportOnlyUntil).getTime() > Date.now())
   const { theme, setTheme } = useTheme()
-  const { pathname } = useLocation()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const { pathname } = location
   const sessionEmail = session?.email || 'conta'
   const chrome = consoleShell(sessionEmail, pathname)
   const shared = readSharedClient()
@@ -169,6 +172,10 @@ export function AppShell() {
     window.addEventListener(PREFERENCES_CHANGED, onPreferences)
     return () => window.removeEventListener(PREFERENCES_CHANGED, onPreferences)
   }, [])
+
+  useEffect(() => {
+    rememberFeedbackOrigin(pathname, location.search)
+  }, [pathname, location.search])
 
   useEffect(() => {
     function onOpenFeedback() {
@@ -589,12 +596,24 @@ export function AppShell() {
                   role="menuitem"
                   onClick={() => {
                     setProfileMenuOpen(false)
-                    setFeedbackPath(pathname)
-                    setFeedbackOpen(true)
+                    void feedbackApi
+                      .listMine()
+                      .then((items) => {
+                        if (items.length > 0) {
+                          navigate('/feedbacks')
+                          return
+                        }
+                        setFeedbackPath(pathname)
+                        setFeedbackOpen(true)
+                      })
+                      .catch(() => {
+                        setFeedbackPath(pathname)
+                        setFeedbackOpen(true)
+                      })
                   }}
                 >
                   <Icon name="pen" size={20} />
-                  Feedback
+                  Seus feedbacks
                 </button>
                 <button
                   type="button"

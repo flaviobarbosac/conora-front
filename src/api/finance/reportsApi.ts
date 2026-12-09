@@ -1,5 +1,5 @@
 import { apiBlob, apiFetch } from '../client'
-import { query, json } from './helpers'
+import { json } from './helpers'
 import type {
   Alert,
   Dashboard,
@@ -20,7 +20,5 @@ export const dashboardApi = {
 }
 
 export const exportApi = {
-  entries: (competenceYm?: string) => apiBlob(`/export/entries${query({ competenceYm })}`),
-  summary: (ym: string) => apiBlob(`/export/summary/${ym}`),
   reportXlsx: (ym: string) => apiBlob(`/export/report/${ym}`),
 }

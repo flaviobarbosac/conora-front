@@ -7,6 +7,16 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.125',
+    date: '09/12/2026',
+    items: [
+      'No perfil, Seus feedbacks abre a conversa. Dá para ver a pergunta e cada retorno, com o dia e a hora.',
+      'Na conversa, aparece quando a mensagem foi lida e quando ela foi respondida.',
+      'Quando chega um retorno, o Conora avisa no celular, com o nome e a cara do app, e abre essa conversa. O texto completo também chega por e-mail.',
+      'No Raio-X, Período e filtros fica fechado numa linha. Com o celular deitado, o gastável e o saldo do mês ficam lado a lado.',
+    ],
+  },
+  {
     version: '26.124',
     date: '07/12/2026',
     items: [

@@ -27,17 +27,73 @@
         document.body.textContent = 'Vídeo inválido.'
         return
       }
+      var locked = q.get('locked') === '1'
       var params = new URLSearchParams({
         playsinline: '1',
         rel: '0',
         modestbranding: '1',
-        fs: '1',
+        fs: locked ? '0' : '1',
         origin: location.origin,
+        enablejsapi: '1',
       })
-      ;['autoplay', 'mute', 'loop', 'start'].forEach(function (key) {
+      ;['autoplay', 'mute', 'loop', 'start', 'controls', 'disablekb', 'fs', 'iv_load_policy'].forEach(function (key) {
         if (q.has(key)) params.set(key, q.get(key))
       })
-      document.getElementById('player').src =
+      var frame = document.getElementById('player')
+      var playerReady = false
+      var wantPlay = locked || q.get('autoplay') === '1'
+      function parse(data) {
+        if (!data) return null
+        if (typeof data === 'string') {
+          try { return JSON.parse(data) } catch (e) { return null }
+        }
+        return typeof data === 'object' ? data : null
+      }
+      function command(func) {
+        if (!frame.contentWindow) return
+        frame.contentWindow.postMessage(JSON.stringify({
+          event: 'command',
+          func: func,
+          args: [],
+          id: 'player',
+          channel: 'widget',
+        }), '*')
+      }
+      frame.addEventListener('load', function () {
+        frame.contentWindow.postMessage(JSON.stringify({
+          event: 'listening',
+          id: 'player',
+          channel: 'widget',
+        }), '*')
+      })
+      window.addEventListener('message', function (event) {
+        var data = parse(event.data)
+        if (!data) return
+        if (event.source === parent && data.source === 'conora-youtube-cmd' && data.func) {
+          if (data.func === 'playVideo') wantPlay = true
+          if (playerReady) command(data.func)
+          return
+        }
+        if (event.source !== frame.contentWindow) return
+        var state = null
+        if (data.event === 'onReady') playerReady = true
+        if (data.event === 'onStateChange') {
+          state = typeof data.info === 'number' ? data.info : (data.info && data.info.playerState)
+        } else if (data.event === 'infoDelivery' && data.info && typeof data.info.playerState === 'number') {
+          state = data.info.playerState
+        }
+        if (playerReady && wantPlay && data.event === 'onReady') command('playVideo')
+        if (state === 1) wantPlay = false
+        if (locked && state === 2) command('playVideo')
+        if (state !== null) {
+          parent.postMessage(JSON.stringify({
+            source: 'conora-youtube',
+            event: 'onStateChange',
+            info: state,
+          }), '*')
+        }
+      })
+      frame.src =
         'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?' + params.toString()
     })()
   </script>

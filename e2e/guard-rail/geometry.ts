@@ -8,10 +8,13 @@ export type Box = { name: string; x: number; y: number; w: number; h: number }
 // - the operator Console shortcut and alerts bell (marked data-guard-ignore)
 // - alerts bell labels still present in older baselines ("Alertas, N não lidos")
 // - Raio-X tree filter radiogroup label added after the geometry baselines
+// - Raio-X period slider (Diminuir/Aumentar meses and marks 1, 3, 6, 12, 24),
+//   now inside the accordion that stays closed on the default screen
 // Screenshots mask the same elements in e2e/guard-rail/screenshot.ts.
 const VERSION_STAMP = /^v\d+(?:\.\d+)*$/
 const ALERTS_BELL = /^Alertas(?:, \d+ não lidos)?(?: #\d+)?$/
 const RAIOX_TREE_FILTER = /^Filtro da árvore(?: #\d+)?$/
+const RAIOX_PERIOD_CONTROL = /^(?:Diminuir meses|Aumentar meses|1|3|6|12|24)$/
 
 export function isVersionStamp(name: string): boolean {
   return VERSION_STAMP.test(name)
@@ -25,6 +28,10 @@ export function isRaioXTreeFilter(name: string): boolean {
   return RAIOX_TREE_FILTER.test(name)
 }
 
+export function isRaioXPeriodControl(name: string): boolean {
+  return RAIOX_PERIOD_CONTROL.test(name)
+}
+
 /** The header portrait became the talk button. Same control, stable name. */
 function companionName(name: string): string {
   const talk = name.match(/^Falar com (Ian|Clara)$/)
@@ -36,7 +43,13 @@ function companionName(name: string): string {
 
 function withoutIgnoredBoxes(boxes: Box[]): Box[] {
   return boxes
-    .filter((box) => !isVersionStamp(box.name) && !isAlertsBell(box.name) && !isRaioXTreeFilter(box.name))
+    .filter(
+      (box) =>
+        !isVersionStamp(box.name) &&
+        !isAlertsBell(box.name) &&
+        !isRaioXTreeFilter(box.name) &&
+        !isRaioXPeriodControl(box.name),
+    )
     .map((box) => ({ ...box, name: companionName(box.name) }))
 }
 
@@ -94,7 +107,8 @@ export function collectGeometry(): Box[] {
       !label ||
       /^v\d+(?:\.\d+)*$/.test(label) ||
       /^Alertas(?:, \d+ não lidos)?(?: #\d+)?$/.test(label) ||
-      /^Filtro da árvore(?: #\d+)?$/.test(label)
+      /^Filtro da árvore(?: #\d+)?$/.test(label) ||
+      /^(?:Diminuir meses|Aumentar meses|1|3|6|12|24)$/.test(label)
     ) {
       continue
     }
