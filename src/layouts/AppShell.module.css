@@ -961,6 +961,12 @@
   }
 }
 
+@media (orientation: landscape) and (max-height: 500px) {
+  .linkReports {
+    display: none;
+  }
+}
+
 @media print {
   .shell {
     display: block;

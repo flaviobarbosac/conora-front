@@ -15,7 +15,15 @@ export const feedbackApi = {
     plataforma: 'Web' | 'iOS' | 'Android'
     nota: number
     comentario: string
+    contexto?: string | null
   }) => apiFetch<FeedbackItem>('/feedback', json('POST', payload)),
+  postMessage: (id: string, texto: string) =>
+    apiFetch<FeedbackItem>(`/feedback/${id}/mensagens`, json('POST', { texto })),
+  rateMessage: (id: string, mensagemId: string, nota: number) =>
+    apiFetch<FeedbackItem>(
+      `/feedback/${id}/mensagens/${mensagemId}/satisfacao`,
+      json('POST', { nota }),
+    ),
   markReplyRead: (id: string) => apiFetch<void>(`/feedback/${id}/leitura`, json('POST')),
   listConsole: (params: {
     usuarioId?: string

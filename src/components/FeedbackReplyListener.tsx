@@ -16,11 +16,13 @@ export function FeedbackReplyListener() {
   const location = useLocation()
   const routeMatch = useMatch('/feedbacks/:id')
   const [reply, setReply] = useState<ReplyView | null>(null)
-  const markedIds = useRef(new Set<string>())
+  const shownIds = useRef(new Set<string>())
   const checking = useRef(false)
 
   const showReply = useCallback((item: FeedbackItem) => {
     if (!item.resposta || item.respostaLidaEm) return
+    if (shownIds.current.has(item.id)) return
+    shownIds.current.add(item.id)
     setReply({
       id: item.id,
       modulo: item.modulo?.trim() || 'módulo',
@@ -72,15 +74,6 @@ export function FeedbackReplyListener() {
       .catch(() => undefined)
   }, [routeMatch?.params.id, session, showReply])
 
-  useEffect(() => {
-    if (!reply?.id || !reply.resposta) return
-    if (markedIds.current.has(reply.id)) return
-    markedIds.current.add(reply.id)
-    void feedbackApi.markReplyRead(reply.id).catch(() => {
-      markedIds.current.delete(reply.id)
-    })
-  }, [reply])
-
   if (!reply) {
     return null
   }
@@ -104,7 +97,7 @@ export function FeedbackReplyListener() {
           <Button variant="secondary" onClick={() => setReply(null)}>
             Fechar
           </Button>
-          <Link to={`/feedbacks/${reply.id}`} onClick={() => setReply(null)}>
+          <Link to={`/feedbacks?aberto=${reply.id}`} onClick={() => setReply(null)}>
             <Button type="button">Ver detalhes</Button>
           </Link>
         </div>

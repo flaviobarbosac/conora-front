@@ -707,6 +707,19 @@ export type StorePurchase = {
 
 export type FeedbackStatus = 'Novo' | 'Lido' | 'Respondido'
 
+export type FeedbackAuthor = 'Usuario' | 'Suporte'
+
+export type FeedbackMessage = {
+  id: string
+  autor: FeedbackAuthor
+  autorNome: string
+  texto: string
+  createdAt: string
+  notaSatisfacao?: number | null
+  lidaEm?: string | null
+  lidoPorUsuarioNome?: string | null
+}
+
 export type FeedbackItem = {
   id: string
   usuarioId: string
@@ -720,6 +733,8 @@ export type FeedbackItem = {
   resposta?: string | null
   respondidoEm?: string | null
   respostaLidaEm?: string | null
+  status?: FeedbackStatus
+  mensagens?: FeedbackMessage[]
 }
 
 export type ConsoleFeedbackItem = FeedbackItem & {
@@ -729,6 +744,7 @@ export type ConsoleFeedbackItem = FeedbackItem & {
   lidoEm?: string | null
   respondidoPorUsuarioId?: string | null
   respondidoPorUsuarioNome?: string | null
+  contexto?: string | null
 }
 
 export type ConsoleFeedbackUsuarioOption = {

@@ -7,10 +7,26 @@ export function feedbackRatingColor(nota: number): string {
   return '#2f9e44'
 }
 
+export const FEEDBACK_CLOSED_NOTE_LABELS: Record<number, string> = {
+  1: 'Ruim',
+  2: 'Regular',
+  3: 'Médio',
+  4: 'Bom',
+  5: 'Excelente',
+}
+
 export const FEEDBACK_RATING_LABELS: Record<number, string> = {
   1: 'Muito ruim',
   2: 'Ruim',
   3: 'Regular',
   4: 'Bom',
   5: 'Excelente',
+}
+
+export const FEEDBACK_SATISFACTION_LABELS: Record<number, string> = {
+  1: 'Muito insatisfeito',
+  2: 'Insatisfeito',
+  3: 'Neutro',
+  4: 'Satisfeito',
+  5: 'Muito satisfeito',
 }

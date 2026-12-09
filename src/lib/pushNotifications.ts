@@ -87,7 +87,9 @@ export function pushRouteFromData(data: Record<string, unknown> | null | undefin
     route === '/plano' ||
     route === '/atencao' ||
     route.startsWith('/atencao?') ||
-    route.startsWith('/raio-x?competenceYm=')
+    route.startsWith('/raio-x?competenceYm=') ||
+    route === '/feedbacks' ||
+    route.startsWith('/feedbacks?aberto=')
   ) {
     return route
   }

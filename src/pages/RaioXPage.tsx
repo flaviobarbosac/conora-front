@@ -21,6 +21,7 @@ import {
   sumBranch,
   type RaioXFocus,
 } from '../lib/raioX'
+import { useFeedbackScreenResumo } from '../lib/feedbackScreenContext'
 import { formatCompetence, formatDate, formatMoney } from '../lib/format'
 import { nextRaioXTreeFilter, saveRaioXReturn } from '../lib/raioXReturn'
 import pageStyles from './pageStyles'
@@ -303,6 +304,16 @@ export function RaioXPage() {
   const discountIsPlannedOnly =
     discountMonth != null && discountMonth.actual <= 0.001 && discountMonth.planned > 0.001
   const monthBalance = months === 1 ? incomeActual - expenseActual : rangeBalance
+  const filterLabel = debtsOnly
+    ? 'Filtro Dívidas'
+    : leakageOnly
+      ? 'Filtro vazamentos'
+      : unpostedOnly
+        ? 'Filtro sem lançamento'
+        : 'Sem filtro'
+  useFeedbackScreenResumo(
+    `Mês ${formatCompetence(ym)}. ${filterLabel}. Total de despesas ${formatMoney(expenseActual)}.`,
+  )
 
   return (
     <div className={`${styles.page} ${styles.raioxPage}`} onClick={clearFocus}>

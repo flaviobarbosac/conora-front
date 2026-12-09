@@ -9,7 +9,8 @@ import { Field } from '../components/ui/Field'
 import { useAction } from '../hooks/useAction'
 import { useLoad } from '../hooks/useLoad'
 import { confirmDestructive } from '../lib/confirm'
-import { currentCompetence, formatDateTime, formatMoney } from '../lib/format'
+import { useFeedbackScreenResumo } from '../lib/feedbackScreenContext'
+import { currentCompetence, formatCompetence, formatDateTime, formatMoney } from '../lib/format'
 import {
   budgetOverAmount,
   sumDebtAndSurplus,
@@ -54,6 +55,11 @@ export function MonthPage() {
   const action = useAction()
   const data = status.data
   const closeSummary = summary.data
+  useFeedbackScreenResumo(
+    closeSummary
+      ? `Mês ${formatCompetence(ym)}. Resultado ${formatMoney(closeSummary.result)}.`
+      : `Mês ${formatCompetence(ym)}.`,
+  )
   const closedWell = justClosed && !!closeSummary && (closeSummary.withinBudget || !!closeSummary.celebrationMessage)
   const inFamilyGroup = Boolean(family.data?.groupId)
 
