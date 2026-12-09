@@ -36,6 +36,11 @@ function isAppHome(pathname: string): boolean {
   return pathname.replace(/\/+$/, '') === '/app'
 }
 
+function feedbackIdFromPath(pathname: string): string | null {
+  const match = pathname.match(/\/console\/feedback\/([0-9a-fA-F-]{36})\/?$/)
+  return match?.[1] ?? null
+}
+
 /** Maps conora://… or https://conora.com.br/app/… to the in-app route. */
 export function appLinkRoute(url: string): string | null {
   try {
@@ -43,6 +48,13 @@ export function appLinkRoute(url: string): string | null {
 
     if (parsed.protocol === 'https:' && APP_LINK_HOSTS.has(parsed.hostname) && isAppHome(parsed.pathname)) {
       return '/'
+    }
+
+    const feedbackId = feedbackIdFromPath(parsed.pathname)
+    if (feedbackId) {
+      const inApp = `/console/feedback/${feedbackId}`
+      if (parsed.protocol === 'https:' && APP_LINK_HOSTS.has(parsed.hostname)) return inApp
+      if (parsed.protocol === 'conora:' && parsed.host === 'app') return inApp
     }
 
     const token = parsed.searchParams.get('token')

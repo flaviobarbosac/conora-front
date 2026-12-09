@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useParams } from 'react-router-dom'
 import {
   feedbackApi,
   type ConsoleFeedbackItem,
@@ -73,13 +74,14 @@ function truncate(text: string, max = 90) {
 }
 
 export function ConsoleFeedbackPage() {
+  const { id: routeFeedbackId } = useParams()
   const range = useMemo(() => defaultMonthRange(), [])
   const [usuarioId, setUsuarioId] = useState('')
   const [status, setStatus] = useState<FeedbackStatus | ''>('')
   const [nota, setNota] = useState<number | ''>('')
   const [fromDate, setFromDate] = useState(range.from)
   const [toDate, setToDate] = useState(range.to)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(routeFeedbackId ?? null)
   const [templateId, setTemplateId] = useState('')
   const [replyText, setReplyText] = useState('')
   const replyAction = useAction()
@@ -104,6 +106,10 @@ export function ConsoleFeedbackPage() {
     () => (selectedId ? feedbackApi.getConsole(selectedId) : Promise.resolve(null)),
     [selectedId],
   )
+
+  useEffect(() => {
+    if (routeFeedbackId) setSelectedId(routeFeedbackId)
+  }, [routeFeedbackId])
 
   useEffect(() => {
     setTemplateId('')
