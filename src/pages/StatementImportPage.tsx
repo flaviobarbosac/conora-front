@@ -368,7 +368,7 @@ export function StatementImportPage() {
     <div className={styles.page}>
       <PageHeader
         title="Extrato bancário"
-        backTo={{ to: '/lancamentos', label: '← Lançamentos' }}
+        backTo={{ to: '/lancamentos', label: '← Registro Mensal' }}
         actions={
           phase === 'classify' && batch ? (
             <Button variant="secondary" disabled={action.busy} onClick={() => void openReport()}>

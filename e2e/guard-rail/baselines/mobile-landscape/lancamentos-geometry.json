@@ -32,90 +32,104 @@
     "x": 4,
     "y": 96,
     "w": 64,
-    "h": 307
+    "h": 367
   },
   {
-    "name": "Lançamentos",
+    "name": "Registro Mensal #2",
     "x": 96,
-    "y": 124,
-    "w": 213,
+    "y": 97,
+    "w": 248,
     "h": 37
-  },
-  {
-    "name": "Raio-X",
-    "x": 4,
-    "y": 156,
-    "w": 64,
-    "h": 56
   },
   {
     "name": "Competência",
     "x": 72,
-    "y": 176,
+    "y": 150,
     "w": 772,
     "h": 36
   },
   {
     "name": "Mês anterior",
     "x": 72,
-    "y": 176,
+    "y": 150,
     "w": 36,
     "h": 36
   },
   {
     "name": "Próximo mês",
     "x": 808,
-    "y": 176,
+    "y": 150,
     "w": 36,
     "h": 36
   },
   {
-    "name": "Orçamento",
+    "name": "Registro Mensal",
+    "x": 4,
+    "y": 156,
+    "w": 64,
+    "h": 56
+  },
+  {
+    "name": "Novo",
+    "x": 96,
+    "y": 198,
+    "w": 122,
+    "h": 54
+  },
+  {
+    "name": "Buscar",
+    "x": 230,
+    "y": 198,
+    "w": 133,
+    "h": 54
+  },
+  {
+    "name": "Enviar Foto",
+    "x": 374,
+    "y": 198,
+    "w": 167,
+    "h": 54
+  },
+  {
+    "name": "Enviar Extrato Bancário",
+    "x": 554,
+    "y": 198,
+    "w": 266,
+    "h": 54
+  },
+  {
+    "name": "Raio-X",
     "x": 4,
     "y": 216,
     "w": 64,
     "h": 56
   },
   {
-    "name": "+ Novo lançamento",
-    "x": 96,
-    "y": 224,
-    "w": 294,
-    "h": 54
-  },
-  {
-    "name": "Buscar",
-    "x": 402,
-    "y": 224,
-    "w": 186,
-    "h": 54
-  },
-  {
-    "name": "Enviar Foto",
-    "x": 600,
-    "y": 224,
-    "w": 220,
-    "h": 54
-  },
-  {
-    "name": "Relatórios",
+    "name": "Orçamento",
     "x": 4,
     "y": 276,
     "w": 64,
     "h": 56
   },
   {
-    "name": "Enviar Extrato Bancário",
-    "x": 96,
-    "y": 290,
-    "w": 724,
-    "h": 54
+    "name": "Oferta religiosa · BB · 28/11/2026 Oferta religiosa",
+    "x": 120,
+    "y": 312,
+    "w": 262,
+    "h": 45
   },
   {
-    "name": "Cadastros",
+    "name": "Relatórios",
     "x": 4,
-    "y": 340,
+    "y": 336,
     "w": 64,
-    "h": 63
+    "h": 56
+  },
+  {
+    "name": "Excluir",
+    "x": 312,
+    "y": 373,
+    "w": 44,
+    "h": 44
   }
 ]

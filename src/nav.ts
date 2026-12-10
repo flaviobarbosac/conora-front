@@ -9,6 +9,7 @@ export type NavItem = {
 
 export const NAV_ITEMS: ReadonlyArray<NavItem> = [
   { to: '/', label: 'Início', short: 'Início', icon: 'home' },
+  { to: '/lancamentos', label: 'Registro Mensal', short: 'Registro Mensal', icon: 'list' },
   { to: '/raio-x', label: 'Raio-X', short: 'Raio-X', icon: 'budget' },
   { to: '/orcamento', label: 'Orçamento', short: 'Orçamento', icon: 'folder' },
   { to: '/relatorios', label: 'Relatórios', short: 'Mais', icon: 'search' },

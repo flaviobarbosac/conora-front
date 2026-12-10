@@ -1,6 +1,6 @@
 name: iOS Fix Provisioning (Associated Domains)
 
-# Manual: enable ASSOCIATED_DOMAINS on the App ID and recreate Conora App Store profile.
+# Manual: enable Associated Domains and Push on the App ID and recreate the App Store profile.
 on:
   workflow_dispatch:
 

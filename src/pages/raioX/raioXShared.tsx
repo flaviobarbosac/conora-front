@@ -565,7 +565,7 @@ export function RaioXHero({
   months: number
   ym: string
 }) {
-  const gastavel = incomeActual - (discountForSpendable ?? discountActual)
+  const gastavel = previousMonthBalance + incomeActual - (discountForSpendable ?? discountActual)
   const periodLabel = months === 1 ? formatCompetence(ym) : `${months} meses até ${formatCompetence(ym)}`
 
   return (

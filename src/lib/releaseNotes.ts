@@ -7,6 +7,18 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.126',
+    date: '10/12/2026',
+    items: [
+      'No menu, Lançamentos agora se chama Registro Mensal. Fica abaixo de Início e antes do Raio-X. Na tela, o botão de novo lançamento agora diz Novo.',
+      'Na Central de ajuda, os textos seguem o nome Registro Mensal.',
+      'No Raio-X, o gastável e o saldo do mês começam com o saldo final do mês anterior, quando ele já foi fechado. Esse valor aparece como saldo inicial.',
+      'Em Fechar mês, o resumo mostra Renda, Despesas e Resultado separados. Saiu o quadro de Orçamento desse resumo.',
+      'Ao reabrir um mês fechado, a data de fechamento some. Quando ele for fechado de novo, a data nova é gravada.',
+      'Em Mais, a lista do mês mostra todos os registros, com categoria principal e subcategoria. Os valores têm duas casas decimais, e a planilha exportada traz a mesma lista.',
+    ],
+  },
+  {
     version: '26.125',
     date: '09/12/2026',
     items: [

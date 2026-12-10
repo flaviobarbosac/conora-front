@@ -662,7 +662,7 @@ export function EntriesPage() {
         ? 'Editar lançamento'
         : mode === 'busca'
           ? 'Buscar lançamentos'
-          : 'Lançamentos'
+          : 'Registro Mensal'
 
   const listSection = (
     <section className={styles.section}>
@@ -754,7 +754,7 @@ export function EntriesPage() {
   return (
     <div className={styles.page}>
       <PageHeader
-        kicker="Movimentações"
+        kicker={mode === 'list' ? undefined : 'Registro Mensal'}
         title={pageTitle}
         actions={
           <>
@@ -783,7 +783,7 @@ export function EntriesPage() {
             {mode === 'list' ? (
               <>
                 <Button disabled={monthClosed} onClick={() => void openCreate()}>
-                  + Novo lançamento
+                  Novo
                 </Button>
                 <Button variant="secondary" onClick={goToSearch}>
                   Buscar

@@ -21,93 +21,93 @@
     "h": 20
   },
   {
-    "name": "Lançamentos",
+    "name": "Registro Mensal",
     "x": 20,
-    "y": 116,
-    "w": 173,
+    "y": 89,
+    "w": 202,
     "h": 30
   },
   {
     "name": "Competência",
     "x": 20,
-    "y": 157,
+    "y": 131,
     "w": 350,
     "h": 40
   },
   {
     "name": "Mês anterior",
     "x": 20,
-    "y": 157,
+    "y": 131,
     "w": 40,
     "h": 40
   },
   {
     "name": "Próximo mês",
     "x": 330,
-    "y": 157,
+    "y": 131,
     "w": 40,
     "h": 40
   },
   {
-    "name": "+ Novo lançamento",
+    "name": "Novo",
     "x": 20,
-    "y": 205,
+    "y": 179,
     "w": 350,
     "h": 54
   },
   {
     "name": "Buscar",
     "x": 20,
-    "y": 267,
+    "y": 241,
     "w": 350,
     "h": 54
   },
   {
     "name": "Enviar Foto",
     "x": 20,
-    "y": 329,
+    "y": 303,
     "w": 350,
     "h": 54
   },
   {
     "name": "Enviar Extrato Bancário",
     "x": 20,
-    "y": 391,
+    "y": 365,
     "w": 350,
     "h": 54
   },
   {
     "name": "Oferta religiosa · BB · 28/11/2026 Oferta religiosa",
     "x": 36,
-    "y": 489,
+    "y": 463,
     "w": 262,
     "h": 45
   },
   {
     "name": "Excluir",
     "x": 228,
-    "y": 550,
+    "y": 524,
     "w": 44,
     "h": 44
   },
   {
     "name": "Pneus · BB · 28/11/2026 Pneus",
     "x": 36,
-    "y": 619,
+    "y": 593,
     "w": 185,
     "h": 45
   },
   {
     "name": "Excluir #2",
     "x": 226,
-    "y": 680,
+    "y": 654,
     "w": 44,
     "h": 44
   },
   {
     "name": "Outras despesas de habitação · BB · 27/11/2026 Outras despesas de habitação",
     "x": 36,
-    "y": 749,
+    "y": 723,
     "w": 318,
     "h": 69
   },
@@ -156,7 +156,7 @@
   {
     "name": "Excluir #3",
     "x": 228,
-    "y": 834,
+    "y": 808,
     "w": 44,
     "h": 44
   }

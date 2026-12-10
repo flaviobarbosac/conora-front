@@ -28,6 +28,13 @@
     "h": 36
   },
   {
+    "name": "Registro Mensal #2",
+    "x": 296,
+    "y": 105,
+    "w": 248,
+    "h": 37
+  },
+  {
     "name": "Início",
     "x": 18,
     "y": 108,
@@ -39,17 +46,10 @@
     "x": 18,
     "y": 108,
     "w": 211,
-    "h": 250
+    "h": 300
   },
   {
-    "name": "Lançamentos",
-    "x": 296,
-    "y": 132,
-    "w": 213,
-    "h": 37
-  },
-  {
-    "name": "Raio-X",
+    "name": "Registro Mensal",
     "x": 18,
     "y": 158,
     "w": 211,
@@ -58,168 +58,175 @@
   {
     "name": "Competência",
     "x": 296,
-    "y": 184,
-    "w": 936,
+    "y": 158,
+    "w": 866,
     "h": 36
   },
   {
     "name": "Mês anterior",
     "x": 296,
-    "y": 184,
+    "y": 158,
     "w": 36,
     "h": 36
   },
   {
     "name": "Próximo mês",
-    "x": 1196,
-    "y": 184,
+    "x": 1126,
+    "y": 158,
     "w": 36,
     "h": 36
   },
   {
-    "name": "Orçamento",
+    "name": "Novo",
+    "x": 296,
+    "y": 206,
+    "w": 94,
+    "h": 54
+  },
+  {
+    "name": "Buscar",
+    "x": 402,
+    "y": 206,
+    "w": 105,
+    "h": 54
+  },
+  {
+    "name": "Enviar Foto",
+    "x": 519,
+    "y": 206,
+    "w": 140,
+    "h": 54
+  },
+  {
+    "name": "Enviar Extrato Bancário",
+    "x": 671,
+    "y": 206,
+    "w": 239,
+    "h": 54
+  },
+  {
+    "name": "Raio-X",
     "x": 18,
     "y": 208,
     "w": 211,
     "h": 46
   },
   {
-    "name": "+ Novo lançamento",
-    "x": 296,
-    "y": 232,
-    "w": 214,
-    "h": 54
-  },
-  {
-    "name": "Buscar",
-    "x": 522,
-    "y": 232,
-    "w": 105,
-    "h": 54
-  },
-  {
-    "name": "Enviar Foto",
-    "x": 639,
-    "y": 232,
-    "w": 140,
-    "h": 54
-  },
-  {
-    "name": "Enviar Extrato Bancário",
-    "x": 790,
-    "y": 232,
-    "w": 239,
-    "h": 54
-  },
-  {
-    "name": "Relatórios",
+    "name": "Orçamento",
     "x": 18,
     "y": 258,
     "w": 211,
     "h": 46
   },
   {
-    "name": "Cadastros",
+    "name": "Relatórios",
     "x": 18,
-    "y": 312,
+    "y": 308,
     "w": 211,
     "h": 46
   },
   {
     "name": "Oferta religiosa · BB · 28/11/2026 Oferta religiosa",
     "x": 320,
-    "y": 346,
+    "y": 320,
     "w": 636,
     "h": 45
   },
   {
     "name": "Excluir",
     "x": 1164,
-    "y": 347,
+    "y": 320,
     "w": 44,
     "h": 44
   },
   {
+    "name": "Cadastros",
+    "x": 18,
+    "y": 362,
+    "w": 211,
+    "h": 46
+  },
+  {
     "name": "Pneus · BB · 28/11/2026 Pneus",
     "x": 320,
-    "y": 416,
+    "y": 390,
     "w": 638,
     "h": 45
   },
   {
     "name": "Excluir #2",
     "x": 1164,
-    "y": 417,
+    "y": 390,
     "w": 44,
     "h": 44
   },
   {
     "name": "Outras despesas de habitação · BB · 27/11/2026 Outras despesas de habitação",
     "x": 320,
-    "y": 486,
+    "y": 460,
     "w": 636,
     "h": 45
   },
   {
     "name": "Excluir #3",
     "x": 1164,
-    "y": 487,
+    "y": 460,
     "w": 44,
     "h": 44
   },
   {
     "name": "Cheque especial · BB · 27/11/2026 Cheque especial",
     "x": 320,
-    "y": 556,
+    "y": 530,
     "w": 636,
     "h": 45
   },
   {
     "name": "Excluir #4",
     "x": 1164,
-    "y": 557,
+    "y": 530,
     "w": 44,
     "h": 44
   },
   {
     "name": "Imposto de Renda Retido na Fonte (IRRF) · BB · 26/11/2026 Imposto de Renda Retid",
     "x": 320,
-    "y": 626,
+    "y": 600,
     "w": 613,
     "h": 45
   },
   {
     "name": "Excluir #5",
     "x": 1164,
-    "y": 627,
+    "y": 600,
     "w": 44,
     "h": 44
   },
   {
     "name": "Dízimo · BB · 26/11/2026 Dízimo",
     "x": 320,
-    "y": 696,
+    "y": 670,
     "w": 626,
     "h": 45
   },
   {
     "name": "Excluir #6",
     "x": 1164,
-    "y": 697,
+    "y": 670,
     "w": 44,
     "h": 44
   },
   {
     "name": "Acessórios · BB · 26/11/2026 Acessórios",
     "x": 320,
-    "y": 766,
+    "y": 740,
     "w": 630,
     "h": 45
   },
   {
     "name": "Excluir #7",
     "x": 1164,
-    "y": 767,
+    "y": 740,
     "w": 44,
     "h": 44
   }
