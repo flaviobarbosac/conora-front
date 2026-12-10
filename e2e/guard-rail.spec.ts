@@ -27,7 +27,7 @@ const GUARD_RAIL_YM = '2026-11'
 const screens = [
   { id: 'orcamento', path: `orcamento?competenceYm=${GUARD_RAIL_YM}`, title: 'Orçamento' },
   { id: 'raio-x', path: `raio-x?competenceYm=${GUARD_RAIL_YM}`, title: 'Raio-X' },
-  { id: 'lancamentos', path: `lancamentos?competenceYm=${GUARD_RAIL_YM}`, title: 'Lançamentos' },
+  { id: 'lancamentos', path: `lancamentos?competenceYm=${GUARD_RAIL_YM}`, title: 'Registro Mensal' },
 ] as const
 
 function competence(): string {
@@ -75,7 +75,7 @@ async function openScreen(page: Page, path: string, title: string) {
   }
   if (title === 'Orçamento') await expect(page.getByText('Buscar categoria')).toBeVisible()
   if (title === 'Raio-X') await expect(page.getByText('Saldo do mês')).toBeVisible()
-  if (title === 'Lançamentos') {
+  if (title === 'Registro Mensal') {
     await expect(page.locator('body')).toContainText(/R\$\s*\d|Nenhum lançamento/i)
   }
   await page.evaluate(() => document.fonts.ready)

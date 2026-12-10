@@ -32,10 +32,10 @@
     "x": 4,
     "y": 58,
     "w": 64,
-    "h": 307
+    "h": 367
   },
   {
-    "name": "← Lançamentos",
+    "name": "← Registro Mensal",
     "x": 96,
     "y": 59,
     "w": 267,
@@ -49,7 +49,7 @@
     "h": 37
   },
   {
-    "name": "Raio-X",
+    "name": "Registro Mensal",
     "x": 4,
     "y": 118,
     "w": 64,
@@ -63,23 +63,30 @@
     "h": 54
   },
   {
-    "name": "Orçamento",
+    "name": "Raio-X",
     "x": 4,
     "y": 178,
     "w": 64,
     "h": 56
   },
   {
-    "name": "Relatórios",
+    "name": "Orçamento",
     "x": 4,
     "y": 238,
     "w": 64,
     "h": 56
   },
   {
+    "name": "Relatórios",
+    "x": 4,
+    "y": 298,
+    "w": 64,
+    "h": 56
+  },
+  {
     "name": "Cadastros",
     "x": 4,
-    "y": 302,
+    "y": 362,
     "w": 64,
     "h": 63
   }

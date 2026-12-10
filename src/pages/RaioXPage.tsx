@@ -286,6 +286,12 @@ export function RaioXPage() {
   const loadingRange = months > 1 && yearsBudget.loading && !yearsBudget.data
   const rangeIncome = sumYearField(yearsBudget.data ?? [], monthList, 'receivedIncome')
   const rangeBalance = sumYearField(yearsBudget.data ?? [], monthList, 'monthResult')
+  const firstMonthYm = monthList[0] ?? ym
+  const rangeOpeningBalance =
+    (yearsBudget.data ?? [])
+      .flatMap((year) => year.totals)
+      .find((cell) => cell.competenceYm === firstMonthYm)?.openingBalance ?? 0
+  const openingBalance = months === 1 ? (data?.openingBalance ?? 0) : rangeOpeningBalance
   const incomeActual = months === 1 ? Math.abs(data?.receivedIncome ?? 0) : rangeIncome
   const discountMonth =
     months === 1 && data ? sectionPlannedActual(data, 'Discount') : null
@@ -303,7 +309,8 @@ export function RaioXPage() {
   const discountForSpendable = discountMonth?.actual ?? 0
   const discountIsPlannedOnly =
     discountMonth != null && discountMonth.actual <= 0.001 && discountMonth.planned > 0.001
-  const monthBalance = months === 1 ? incomeActual - expenseActual : rangeBalance
+  const monthBalance =
+    months === 1 ? openingBalance + incomeActual - expenseActual : openingBalance + rangeBalance
   const filterLabel = debtsOnly
     ? 'Filtro Dívidas'
     : leakageOnly
@@ -362,7 +369,7 @@ export function RaioXPage() {
       {(budget.loading && !data) || loadingRange ? <Loading /> : null}
       {data ? (
         <RaioXHero
-          previousMonthBalance={0}
+          previousMonthBalance={openingBalance}
           incomeActual={incomeActual}
           discountActual={discountDisplay}
           expenseActual={expenseActual}

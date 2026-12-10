@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { dashboardApi, entriesApi, exportApi } from '../api/finance'
+import { dashboardApi, exportApi } from '../api/finance'
 import { CompetencePicker } from '../components/CompetencePicker'
 import { PageHeader } from '../components/PageHeader'
 import { Button } from '../components/ui/Button'
 import { ErrorText, Loading } from '../components/ui/Feedback'
 import { useAction } from '../hooks/useAction'
 import { useLoad } from '../hooks/useLoad'
-import { useLookups } from '../hooks/useLookups'
 import { currentCompetence, downloadBlob, formatDate, formatMoney } from '../lib/format'
 import styles from './pageStyles'
 
@@ -16,8 +15,6 @@ const TILES: ReadonlyArray<{ to: string; title: string; text: string }> = []
 export function MorePage() {
   const [ym, setYm] = useState(currentCompetence)
   const report = useLoad(() => dashboardApi.monthlyReport(ym), [ym])
-  const entries = useLoad(() => entriesApi.list({ competenceYm: ym, take: 500 }), [ym])
-  const lookups = useLookups()
   const files = useAction()
 
   async function download(load: () => Promise<{ blob: Blob; fileName: string }>) {
@@ -28,9 +25,7 @@ export function MorePage() {
   }
 
   const data = report.data
-  const launchRows = (entries.data?.items ?? []).filter(
-    (entry) => entry.type === 'Income' || entry.type === 'Expense',
-  )
+  const reportRows = data?.entries ?? []
 
   return (
     <div className={styles.page}>
@@ -38,8 +33,8 @@ export function MorePage() {
 
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Resumo do mês</h2>
-        <ErrorText message={report.error ?? entries.error} />
-        {(report.loading && !data) || (entries.loading && !entries.data) ? <Loading /> : null}
+        <ErrorText message={report.error} />
+        {report.loading && !data ? <Loading /> : null}
         {data ? (
           <>
             <div className={styles.grid3}>
@@ -62,25 +57,28 @@ export function MorePage() {
               Em {data.previousYm}: despesas de {formatMoney(data.previousExpenseTotal)} (variação{' '}
               {formatMoney(data.expenseDelta)}) e resultado de {formatMoney(data.previousResult)}.
             </p>
-            {launchRows.length > 0 ? (
+            {reportRows.length > 0 ? (
               <>
-                <h3 className={styles.sectionTitle}>Lista de lançamentos</h3>
+                <h3 className={styles.sectionTitle}>Lista de registros</h3>
                 <ul className={styles.list}>
-                  {launchRows.map((entry) => {
-                    const categoryName = entry.categoryId
-                      ? lookups.categoryName(entry.categoryId)
-                      : null
-                    const description = entry.description?.trim() || categoryName || 'Lançamento'
+                  {reportRows.map((row, idx) => {
+                    const description = row.description?.trim() || row.category || row.type
+                    const meta = [
+                      formatDate(row.date),
+                      row.type,
+                      row.mainCategory,
+                      row.category,
+                      row.account,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
                     return (
-                      <li key={entry.id} className={styles.row}>
+                      <li key={`${row.date}-${idx}`} className={styles.row}>
                         <span className={styles.rowMain}>
                           <strong>{description}</strong>
-                          <span className={styles.rowSub}>
-                            {formatDate(entry.occurredAt)}
-                            {categoryName ? ` · ${categoryName}` : ''}
-                          </span>
+                          <span className={styles.rowSub}>{meta}</span>
                         </span>
-                        <span className={styles.amount}>{formatMoney(entry.amount)}</span>
+                        <span className={styles.amount}>{formatMoney(row.amount)}</span>
                       </li>
                     )
                   })}

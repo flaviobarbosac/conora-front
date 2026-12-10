@@ -27,7 +27,7 @@ const EXTRA_PATHS = [
   { path: '/novidades', label: 'Novidades' },
   { path: '/relatorios', label: 'Relatórios' },
   { path: '/onboarding', label: 'Onboarding' },
-  { path: '/lancamentos', label: 'Lançamentos' },
+  { path: '/lancamentos', label: 'Registro Mensal' },
   { path: '/retrospectiva', label: 'Retrospectiva' },
   { path: '/diagnostico', label: 'Diagnóstico' },
   { path: '/whatsapp', label: 'WhatsApp' },

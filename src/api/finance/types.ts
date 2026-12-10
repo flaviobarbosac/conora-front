@@ -214,6 +214,19 @@ export type Dashboard = {
   alerts: Alert[]
 }
 
+export type ReportEntryRow = {
+  date: string
+  competence: string
+  type: string
+  amount: number
+  account: string | null
+  destinationAccount: string | null
+  mainCategory: string | null
+  category: string | null
+  member: string | null
+  description: string | null
+}
+
 export type MonthlyReport = {
   summary: Dashboard
   byAccount: { categoryId: string | null; categoryName: string; amount: number }[]
@@ -221,6 +234,7 @@ export type MonthlyReport = {
   previousExpenseTotal: number
   expenseDelta: number
   previousResult: number
+  entries?: ReportEntryRow[]
 }
 
 export type BudgetLine = {
@@ -263,10 +277,12 @@ export type Budget = {
   spendableIncome: number
   receivedIncome: number
   monthResult: number
-  /** Difference inherited from changes in earlier months. Opening of this month stays zero. */
+  /** Difference inherited from changes in earlier months. */
   priorEffect?: number
   /** Own result plus the inherited effect. */
   sequenceBalance?: number
+  /** Closing balance of the previous month when closed; zero while previous month is open. */
+  openingBalance?: number
   incomeSources: BudgetIncomeSource[]
   sections: BudgetSectionBlock[]
   lines: BudgetLine[]
@@ -290,6 +306,7 @@ export type BudgetYearMonthCell = {
   actualAmount: number
   receivedIncome?: number
   monthResult?: number
+  openingBalance?: number
 }
 
 export type BudgetYearLine = {

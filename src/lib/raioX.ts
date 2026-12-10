@@ -345,20 +345,21 @@ export function expenseActualTotal(budget: Budget): number {
   )
 }
 
-/** Renda gastável = renda − descontos (never negative). */
+/** Renda gastável = saldo inicial + renda − descontos (may be negative). */
 export function spendableIncomeBox(budget: Budget): { planned: number; actual: number } {
   const incomePlannedValue = incomePlanned(budget)
   const incomeActual = Math.abs(budget.receivedIncome)
   const discount = discountTotals(budget)
+  const opening = budget.openingBalance ?? 0
   return {
     planned: Math.max(0, incomePlannedValue - discount.planned),
-    actual: Math.max(0, incomeActual - discount.actual),
+    actual: opening + incomeActual - discount.actual,
   }
 }
 
 /**
- * Saldo do mês = renda − descontos − dívidas − projetos − essencial − social.
- * Equals Renda − Total de despesas on the Raio-X hero. Does not include prior cash balance.
+ * Saldo do mês = saldo inicial + renda − descontos − dívidas − projetos − essencial − social.
+ * Equals Saldo inicial + Renda − Total de despesas on the Raio-X hero.
  */
 export function monthBalanceActual(
   incomeActual: number,
@@ -367,8 +368,9 @@ export function monthBalanceActual(
   lifeActual: number,
   essentialActual: number,
   socialActual: number,
+  openingBalance = 0,
 ): number {
-  return incomeActual - discountActual - debtActual - lifeActual - essentialActual - socialActual
+  return openingBalance + incomeActual - discountActual - debtActual - lifeActual - essentialActual - socialActual
 }
 
 export function monthsEndingAt(endYm: string, count: number): string[] {

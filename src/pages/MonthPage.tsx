@@ -12,7 +12,6 @@ import { confirmDestructive } from '../lib/confirm'
 import { useFeedbackScreenResumo } from '../lib/feedbackScreenContext'
 import { currentCompetence, formatCompetence, formatDateTime, formatMoney } from '../lib/format'
 import {
-  budgetOverAmount,
   sumDebtAndSurplus,
   sumNewDebt,
   topLeakages,
@@ -86,9 +85,6 @@ export function MonthPage() {
     () => topUnposted(budget.data?.lines ?? [], 5),
     [budget.data?.lines],
   )
-  const overBudget = budget.data
-    ? budgetOverAmount(budget.data.totalPlanned, budget.data.totalActual)
-    : 0
   const journeyNext = closeSummary?.quietMode ? null : closeSummary?.nextStep ?? null
   const previewNext =
     debtTotal > 0 || priorDebtTotal > 0
@@ -149,7 +145,9 @@ export function MonthPage() {
             <h2 className={styles.sectionTitle}>{ym}</h2>
             <Badge tone={data.isClosed ? 'warning' : 'ok'}>{data.isClosed ? 'Fechado' : 'Aberto'}</Badge>
           </div>
-          {data.closedAt ? <p className={styles.muted}>Fechado em {formatDateTime(data.closedAt)}</p> : null}
+          {data.isClosed && data.closedAt ? (
+            <p className={styles.muted}>Fechado em {formatDateTime(data.closedAt)}</p>
+          ) : null}
 
           {data.isClosed && closeSummary ? (
             <div className={styles.closeRitual}>
@@ -171,11 +169,7 @@ export function MonthPage() {
               </div>
               {closeSummary.celebrationMessage ? (
                 <p className={styles.celebration}>{closeSummary.celebrationMessage}</p>
-              ) : (
-                <p className={styles.muted}>
-                  {closeSummary.withinBudget ? 'Dentro do orçamento.' : 'Acima do orçamento neste mês.'}
-                </p>
-              )}
+              ) : null}
               {closeSummary.nextStep ? (
                 <p className={styles.muted}>
                   Próximo passo:{' '}
@@ -219,25 +213,17 @@ export function MonthPage() {
                   ) : null}
                   <div className={styles.grid3}>
                     <div className={styles.stat}>
+                      <span>Renda</span>
+                      <strong>{formatMoney(closeSummary.incomeTotal)}</strong>
+                    </div>
+                    <div className={styles.stat}>
+                      <span>Despesas</span>
+                      <strong>{formatMoney(closeSummary.expenseTotal)}</strong>
+                    </div>
+                    <div className={styles.stat}>
                       <span>Resultado</span>
                       <strong className={closeSummary.result < 0 ? styles.negative : styles.positive}>
                         {formatMoney(closeSummary.result)}
-                      </strong>
-                    </div>
-                    <div className={styles.stat}>
-                      <span>Orçamento</span>
-                      <strong>
-                        {closeSummary.withinBudget
-                          ? 'Dentro'
-                          : overBudget > 0
-                            ? `Acima · ${formatMoney(overBudget)}`
-                            : 'Acima'}
-                      </strong>
-                    </div>
-                    <div className={styles.stat}>
-                      <span>Renda / despesa</span>
-                      <strong>
-                        {formatMoney(closeSummary.incomeTotal)} / {formatMoney(closeSummary.expenseTotal)}
                       </strong>
                     </div>
                   </div>
