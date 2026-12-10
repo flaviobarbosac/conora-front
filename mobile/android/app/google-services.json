@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "943760588490",
+    "project_id": "conora-app",
+    "storage_bucket": "conora-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:943760588490:android:47c27aa5bcd2c6b4163e33",
+        "android_client_info": {
+          "package_name": "br.com.conora.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "943760588490-ugpetcnbu8s0sac6rkss5r8ingn6g2pl.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCloPp0NTQUtOAbmvTFizsejVIc1BLcP5k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "943760588490-ugpetcnbu8s0sac6rkss5r8ingn6g2pl.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "943760588490-gv2tl2clpm3vfa7lajoj1armj9u4ubc5.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "br.com.conora.app",
+                "app_store_id": "6825791102"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

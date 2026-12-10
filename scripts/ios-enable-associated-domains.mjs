@@ -1,7 +1,7 @@
 /**
- * Enables Associated Domains on br.com.conora.app and recreates the
- * "Conora App Store" provisioning profile. Writes profile.mobileprovision
- * and profile.b64 next to the script (or OUT_DIR).
+ * Enables Associated Domains and Push Notifications on br.com.conora.app
+ * and recreates the "Conora App Store" provisioning profile. Writes
+ * profile.mobileprovision and profile.b64 next to the script (or OUT_DIR).
  *
  * Env: APP_STORE_CONNECT_API_KEY_ID, APP_STORE_CONNECT_ISSUER_ID,
  *      APP_STORE_CONNECT_API_KEY_PATH (or APP_STORE_CONNECT_API_KEY_BASE64)
@@ -83,25 +83,26 @@ async function main() {
   } catch {
     caps = { data: [] }
   }
-  const hasAssociated = (caps.data || []).some((c) => c.attributes?.capabilityType === 'ASSOCIATED_DOMAINS')
-  if (hasAssociated) {
-    console.log('ASSOCIATED_DOMAINS already enabled')
-  } else {
-    console.log('Enabling ASSOCIATED_DOMAINS…')
+  const enabled = new Set((caps.data || []).map((c) => c.attributes?.capabilityType))
+  for (const capabilityType of ['ASSOCIATED_DOMAINS', 'PUSH_NOTIFICATIONS']) {
+    if (enabled.has(capabilityType)) {
+      console.log(`${capabilityType} already enabled`)
+      continue
+    }
+    console.log(`Enabling ${capabilityType}…`)
     try {
       await request('POST', '/v1/bundleIdCapabilities', {
         data: {
           type: 'bundleIdCapabilities',
-          attributes: { capabilityType: 'ASSOCIATED_DOMAINS' },
+          attributes: { capabilityType },
           relationships: {
             bundleId: { data: { type: 'bundleIds', id: bundle.id } },
           },
         },
       })
-      console.log('ASSOCIATED_DOMAINS enabled')
+      console.log(`${capabilityType} enabled`)
     } catch (e) {
-      // Already present under another shape
-      if (e.status === 409) console.log('ASSOCIATED_DOMAINS already present (409)')
+      if (e.status === 409) console.log(`${capabilityType} already present (409)`)
       else throw e
     }
   }
