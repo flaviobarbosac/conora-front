@@ -5,12 +5,17 @@ import { getAccessToken } from '../api/client'
 import { isNativeApp } from './platform'
 
 const TOKEN_KEY = 'conora.pushToken'
+const REGISTER_TIMEOUT_MS = 12_000
 
 type PushPlugin = typeof import('@capacitor/push-notifications').PushNotifications
 
 let started = false
 let registrationHandle: { remove: () => Promise<void> } | null = null
 let errorHandle: { remove: () => Promise<void> } | null = null
+let lastDeviceToken: string | null = null
+let pendingToken:
+  | { resolve: (token: string) => void; reject: (error: Error) => void }
+  | null = null
 
 function platformForApi(): PushPlatform {
   const platform = Capacitor.getPlatform()
@@ -25,13 +30,114 @@ async function loadPlugin(): Promise<PushPlugin | null> {
   return mod.PushNotifications
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(label)), ms)
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (error: unknown) => {
+        clearTimeout(timer)
+        reject(error instanceof Error ? error : new Error(String(error)))
+      },
+    )
+  })
+}
+
+async function registerDailyReminderActions(PushNotifications: PushPlugin): Promise<void> {
+  const register = (PushNotifications as PushPlugin & {
+    registerActionTypes?: (options: {
+      types: Array<{
+        id: string
+        actions: Array<{ id: string; title: string; foreground?: boolean; destructive?: boolean }>
+      }>
+    }) => Promise<void>
+  }).registerActionTypes
+  if (!register) return
+
+  const dayZero = { id: 'day_zero', title: 'Não gastei nada hoje', foreground: false }
+  const launch = { id: 'launch_entry', title: 'Lançar agora', foreground: true }
+  const snooze = { id: 'snooze', title: 'Lembrar mais tarde', foreground: false }
+  try {
+    await register({
+      types: [
+        { id: 'DAILY_REMINDER', actions: [dayZero, launch, snooze] },
+        { id: 'DAILY_REMINDER_NOSNOOZE', actions: [dayZero, launch] },
+      ],
+    })
+  } catch {
+    // Action buttons are best-effort; token registration must still proceed.
+  }
+}
+
+async function attachListeners(PushNotifications: PushPlugin): Promise<void> {
+  if (started) return
+  started = true
+
+  registrationHandle = await PushNotifications.addListener('registration', (event) => {
+    lastDeviceToken = event.value
+    void persistToken(event.value).then((ok) => {
+      if (ok) {
+        pendingToken?.resolve(event.value)
+        pendingToken = null
+      } else {
+        pendingToken?.reject(new Error('token-persist-failed'))
+        pendingToken = null
+      }
+    })
+  })
+
+  errorHandle = await PushNotifications.addListener('registrationError', () => {
+    pendingToken?.reject(new Error('registration-error'))
+    pendingToken = null
+  })
+}
+
+async function persistToken(token: string): Promise<boolean> {
+  const trimmed = token.trim()
+  if (trimmed.length < 20 || !getAccessToken()) return false
+
+  try {
+    await pushApi.registerToken(trimmed, platformForApi())
+    localStorage.setItem(TOKEN_KEY, trimmed)
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function waitForDeviceToken(): Promise<string> {
+  const existing = localStorage.getItem(TOKEN_KEY)
+  if (existing && existing.length >= 20) {
+    return existing
+  }
+
+  if (lastDeviceToken && lastDeviceToken.trim().length >= 20) {
+    const ok = await persistToken(lastDeviceToken)
+    if (ok) return lastDeviceToken
+  }
+
+  return withTimeout(
+    new Promise<string>((resolve, reject) => {
+      pendingToken = { resolve, reject }
+    }),
+    REGISTER_TIMEOUT_MS,
+    'push-timeout',
+  )
+}
+
 async function registerWhenGranted(PushNotifications: PushPlugin): Promise<'registered' | 'failed'> {
   try {
     await registerDailyReminderActions(PushNotifications)
     await attachListeners(PushNotifications)
-    await PushNotifications.register()
+    const tokenWait = waitForDeviceToken()
+    await withTimeout(PushNotifications.register(), REGISTER_TIMEOUT_MS, 'push-register-timeout')
+    await tokenWait
     return 'registered'
   } catch {
+    pendingToken = null
     return 'failed'
   }
 }
@@ -82,53 +188,6 @@ export async function ensurePushRegistration(): Promise<'registered' | 'denied' 
     return await registerWhenGranted(PushNotifications)
   } catch {
     return 'failed'
-  }
-}
-
-async function registerDailyReminderActions(PushNotifications: PushPlugin): Promise<void> {
-  const register = (PushNotifications as PushPlugin & {
-    registerActionTypes?: (options: {
-      types: Array<{
-        id: string
-        actions: Array<{ id: string; title: string; foreground?: boolean; destructive?: boolean }>
-      }>
-    }) => Promise<void>
-  }).registerActionTypes
-  if (!register) return
-
-  const dayZero = { id: 'day_zero', title: 'Não gastei nada hoje', foreground: false }
-  const launch = { id: 'launch_entry', title: 'Lançar agora', foreground: true }
-  const snooze = { id: 'snooze', title: 'Lembrar mais tarde', foreground: false }
-  await register({
-    types: [
-      { id: 'DAILY_REMINDER', actions: [dayZero, launch, snooze] },
-      { id: 'DAILY_REMINDER_NOSNOOZE', actions: [dayZero, launch] },
-    ],
-  })
-}
-
-async function attachListeners(PushNotifications: PushPlugin): Promise<void> {
-  if (started) return
-  started = true
-
-  registrationHandle = await PushNotifications.addListener('registration', (event) => {
-    void persistToken(event.value)
-  })
-
-  errorHandle = await PushNotifications.addListener('registrationError', () => {
-    // Permission was granted but APNs/FCM registration failed — keep the app usable.
-  })
-}
-
-async function persistToken(token: string): Promise<void> {
-  const trimmed = token.trim()
-  if (trimmed.length < 20 || !getAccessToken()) return
-
-  try {
-    await pushApi.registerToken(trimmed, platformForApi())
-    localStorage.setItem(TOKEN_KEY, trimmed)
-  } catch {
-    // Network / auth errors must not break the session.
   }
 }
 
@@ -249,6 +308,8 @@ export async function clearPushRegistration(): Promise<void> {
     }
   }
   localStorage.removeItem(TOKEN_KEY)
+  lastDeviceToken = null
+  pendingToken = null
 
   if (registrationHandle) {
     await registrationHandle.remove().catch(() => undefined)
