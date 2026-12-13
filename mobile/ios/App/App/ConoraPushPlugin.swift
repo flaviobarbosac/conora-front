@@ -32,21 +32,25 @@ public class ConoraPushPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
 
-            // Always request — this creates the Settings → Notifications entry.
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
-                DispatchQueue.main.async {
-                    if granted {
-                        UIApplication.shared.registerForRemoteNotifications()
+            // Must run on the main queue or iOS may skip the system dialog.
+            DispatchQueue.main.async {
+                UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
+                    DispatchQueue.main.async {
+                        if granted {
+                            UIApplication.shared.registerForRemoteNotifications()
+                        }
+                        if let error {
+                            call.reject(error.localizedDescription)
+                            return
+                        }
+                        let receive = granted ? "granted" : "denied"
+                        call.resolve([
+                            "receive": receive,
+                            "authorizationStatus": granted
+                                ? UNAuthorizationStatus.authorized.rawValue
+                                : UNAuthorizationStatus.denied.rawValue
+                        ])
                     }
-                    if let error {
-                        call.reject(error.localizedDescription)
-                        return
-                    }
-                    let receive = granted ? "granted" : "denied"
-                    call.resolve([
-                        "receive": receive,
-                        "authorizationStatus": granted ? UNAuthorizationStatus.authorized.rawValue : UNAuthorizationStatus.denied.rawValue
-                    ])
                 }
             }
         }

@@ -338,16 +338,23 @@ export function SettingsPage() {
                 disabled={savePrefs.busy || privacy.busy}
                 onClick={() => {
                   void (async () => {
-                    showSaveToast('Ativando avisos…', 4000)
+                    showSaveToast('Ativando avisos…', 5000)
                     const { ensurePushRegistration } = await import('../lib/pushNotifications')
-                    const result = await ensurePushRegistration()
+                    // Hard ceiling so the button never "disappears" without a final message
+                    // (iOS hung when ConoraPush was missing from packageClassList).
+                    const result = await Promise.race([
+                      ensurePushRegistration(),
+                      new Promise<'failed'>((resolve) => {
+                        window.setTimeout(() => resolve('failed'), 20_000)
+                      }),
+                    ])
                     if (result === 'registered') {
                       showSaveToast('Avisos ativados neste aparelho.', 4000)
                       return
                     }
                     if (result === 'denied') {
                       showSaveToast(
-                        'O iPhone não liberou avisos. Se não apareceu o pedido, force fechar o Conora e toque de novo.',
+                        'O celular não liberou avisos. Se não apareceu o pedido do sistema, force fechar o Conora e toque de novo. No Android 13+, aceite a permissão de notificações.',
                         6000,
                       )
                       return
@@ -357,8 +364,8 @@ export function SettingsPage() {
                       return
                     }
                     showSaveToast(
-                      'Não deu para registrar este iPhone/Android. Confira a permissão de notificação e tente de novo.',
-                      5000,
+                      'Não deu para ativar os avisos neste aparelho. Atualize o app na loja de teste, force fechar e tente de novo.',
+                      6000,
                     )
                   })()
                 }}
