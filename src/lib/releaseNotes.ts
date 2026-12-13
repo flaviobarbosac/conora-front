@@ -7,6 +7,13 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.128',
+    date: '13/12/2026',
+    items: [
+      'No Android, o lembrete diário passa a mostrar os atalhos na notificação: não gastei nada hoje, lançar agora e lembrar mais tarde.',
+    ],
+  },
+  {
     version: '26.127',
     date: '13/12/2026',
     items: [
