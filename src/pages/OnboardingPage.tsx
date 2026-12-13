@@ -27,6 +27,7 @@ import {
   ONBOARDING_INSTRUCTIONS_VIDEO_ID,
   ONBOARDING_WELCOME_VIDEO_ID,
 } from '../lib/onboardingVideos'
+import { PushPermissionPanel } from '../components/PushPermissionPanel'
 import { showSaveToast } from '../lib/saveToast'
 import pageStyles from './pageStyles'
 import onboardingStyles from './onboarding/onboarding.module.css'
@@ -48,9 +49,14 @@ const STEPS: { id: Step; title: string; hint: string }[] = [
     title: 'Instruções iniciais',
     hint: 'Panorama rápido do Conora.',
   },
+  {
+    id: 'notifications',
+    title: 'Avisos no celular',
+    hint: 'O Conora te chama pra lançar, sem cobrança.',
+  },
 ]
 
-const STEP_ORDER: Step[] = ['video', 'profile', 'diagnosis', 'instructions']
+const STEP_ORDER: Step[] = ['video', 'profile', 'diagnosis', 'instructions', 'notifications']
 
 function formatPhone(value: string): string {
   const d = digitsOnly(value).slice(0, 11)
@@ -195,8 +201,14 @@ export function OnboardingPage() {
     if (id === 'video') return true
     if (id === 'profile') return welcomeSeen || !!profile.data?.welcomeVideoSeen
     if (id === 'diagnosis') return (welcomeSeen || !!profile.data?.welcomeVideoSeen) && profileReady
+    if (id === 'instructions') {
+      return (welcomeSeen || !!profile.data?.welcomeVideoSeen) && profileReady && hasDiagnostico
+    }
     return (
-      (welcomeSeen || !!profile.data?.welcomeVideoSeen) && profileReady && hasDiagnostico
+      (welcomeSeen || !!profile.data?.welcomeVideoSeen) &&
+      profileReady &&
+      hasDiagnostico &&
+      instructionsSeen
     )
   }
 
@@ -311,7 +323,7 @@ export function OnboardingPage() {
 
   function finishFromInstructions() {
     setInstructionsSeen(true)
-    void finish({ instructionsDone: true })
+    setStep('notifications')
   }
 
   if (welcomeOnly && !replay && !profile.data) {
@@ -480,9 +492,23 @@ export function OnboardingPage() {
           )}
           <div className={styles.formActions}>
             <Button disabled={!instructionsEnded || complete.busy} onClick={() => finishFromInstructions()}>
-              Concluir e entrar
+              Continuar
             </Button>
           </div>
+        </AccordionSection>
+
+        <AccordionSection
+          index={5}
+          title="Avisos no celular"
+          hint="O Conora te chama pra lançar, sem cobrança."
+          unlocked={isUnlocked('notifications')}
+          active={step === 'notifications'}
+          done={false}
+        >
+          <PushPermissionPanel
+            submitLabel="Concluir e entrar"
+            onDone={() => void finish({ instructionsDone: true })}
+          />
         </AccordionSection>
       </div>
     </div>

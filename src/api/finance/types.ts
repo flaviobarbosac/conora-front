@@ -564,6 +564,14 @@ export type FamilyProfile = {
   voiceEnabled?: boolean
   /** Home spending tape. Treat missing as false. */
   spendingTickerEnabled?: boolean
+  dailyReminderHour?: number
+  pushDailyReminderEnabled?: boolean
+  pushSummariesEnabled?: boolean
+  pushTipsEnabled?: boolean
+  pushNewsEnabled?: boolean
+  pushPermissionExplained?: boolean
+  priorTrackingAnswer?: string | null
+  restartFromUtc?: string | null
   /** meta | google | youtube | organic | unknown — set once from install referrer / UTM */
   acquisitionChannel?: string | null
   hasAppleLogin?: boolean
@@ -612,6 +620,11 @@ export type UserPreferencesInput = {
   photoEvolutionEnabled?: boolean
   homeJourneyTimelineEnabled?: boolean
   whatsAppNoticesEnabled?: boolean
+  dailyReminderHour?: number
+  pushDailyReminderEnabled?: boolean
+  pushSummariesEnabled?: boolean
+  pushTipsEnabled?: boolean
+  pushNewsEnabled?: boolean
 }
 
 export type FamilyMemberUser = {

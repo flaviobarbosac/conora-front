@@ -126,7 +126,7 @@ const STAT_HINTS = {
   users:
     'Cadastros de usuário ativos. Conta excluída não entra. Não é conta bancária nem conta do plano de contas.',
   trial:
-    'Ainda na degustação: 7 dias, ou 90 para aluno do curso. Sem plano pago ativo e sem concessão do console. Quem já assinou e o plano venceu não entra.',
+    'Ainda na degustação: 30 dias, ou 90 para aluno do curso. Sem plano pago ativo e sem concessão do console. Quem já assinou e o plano venceu não entra.',
   paying:
     'Assinatura própria ativa, ainda dentro do prazo pago. Quem só usa o plano de outra pessoa da família não entra.',
   granted: 'Acesso liberado pelo console, com ou sem data para acabar. Não é degustação nem plano pago.',

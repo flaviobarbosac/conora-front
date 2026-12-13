@@ -13,7 +13,35 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Push permission is requested from JS (@capacitor/push-notifications) after login.
         FirebaseApp.configure()
         UNUserNotificationCenter.current().delegate = self
+        registerDailyReminderCategories()
         return true
+    }
+
+    private func registerDailyReminderCategories() {
+        let dayZero = UNNotificationAction(
+            identifier: "day_zero",
+            title: "Não gastei nada hoje",
+            options: [])
+        let launch = UNNotificationAction(
+            identifier: "launch_entry",
+            title: "Lançar agora",
+            options: [.foreground])
+        let snooze = UNNotificationAction(
+            identifier: "snooze",
+            title: "Lembrar mais tarde",
+            options: [])
+
+        let withSnooze = UNNotificationCategory(
+            identifier: "DAILY_REMINDER",
+            actions: [dayZero, launch, snooze],
+            intentIdentifiers: [],
+            options: [])
+        let noSnooze = UNNotificationCategory(
+            identifier: "DAILY_REMINDER_NOSNOOZE",
+            actions: [dayZero, launch],
+            intentIdentifiers: [],
+            options: [])
+        UNUserNotificationCenter.current().setNotificationCategories([withSnooze, noSnooze])
     }
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {

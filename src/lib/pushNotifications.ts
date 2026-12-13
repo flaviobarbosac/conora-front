@@ -1,3 +1,4 @@
+import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { pushApi, type PushPlatform } from '../api/finance/pushApi'
 import { getAccessToken } from '../api/client'
@@ -43,12 +44,35 @@ export async function ensurePushRegistration(): Promise<'registered' | 'denied' 
       return 'denied'
     }
 
+    await registerDailyReminderActions(PushNotifications)
     await attachListeners(PushNotifications)
     await PushNotifications.register()
     return 'registered'
   } catch {
     return 'failed'
   }
+}
+
+async function registerDailyReminderActions(PushNotifications: PushPlugin): Promise<void> {
+  const register = (PushNotifications as PushPlugin & {
+    registerActionTypes?: (options: {
+      types: Array<{
+        id: string
+        actions: Array<{ id: string; title: string; foreground?: boolean; destructive?: boolean }>
+      }>
+    }) => Promise<void>
+  }).registerActionTypes
+  if (!register) return
+
+  const dayZero = { id: 'day_zero', title: 'Não gastei nada hoje', foreground: false }
+  const launch = { id: 'launch_entry', title: 'Lançar agora', foreground: true }
+  const snooze = { id: 'snooze', title: 'Lembrar mais tarde', foreground: false }
+  await register({
+    types: [
+      { id: 'DAILY_REMINDER', actions: [dayZero, launch, snooze] },
+      { id: 'DAILY_REMINDER_NOSNOOZE', actions: [dayZero, launch] },
+    ],
+  })
 }
 
 async function attachListeners(PushNotifications: PushPlugin): Promise<void> {
@@ -87,16 +111,57 @@ export function pushRouteFromData(data: Record<string, unknown> | null | undefin
     route === '/plano' ||
     route === '/atencao' ||
     route.startsWith('/atencao?') ||
-    route.startsWith('/raio-x?competenceYm=') ||
+    route === '/raio-x' ||
+    route.startsWith('/raio-x?') ||
     route === '/feedbacks' ||
-    route.startsWith('/feedbacks?aberto=')
+    route.startsWith('/feedbacks?aberto=') ||
+    route === '/lancamentos/novo' ||
+    route.startsWith('/lancamentos/') ||
+    route === '/diagnostico' ||
+    route === '/orcamento' ||
+    route.startsWith('/orcamento?') ||
+    route === '/membros' ||
+    route === '/configuracoes' ||
+    route.startsWith('/configuracoes?') ||
+    route === '/categorias' ||
+    route.startsWith('/categorias?') ||
+    route === '/jornada/como-controlava'
   ) {
     return route
   }
   return null
 }
 
-/** Opens the attention list when the user taps a budget push. */
+function handlePushActionId(actionId: string, onRoute: (route: string) => void): boolean {
+  if (actionId === 'day_zero' || actionId === 'nao_gastei') {
+    void pushApi.markDayZero()
+    return true
+  }
+  if (actionId === 'snooze' || actionId === 'lembrar_depois') {
+    void pushApi.snoozeDaily()
+    return true
+  }
+  if (actionId === 'launch_entry' || actionId === 'lancar_agora') {
+    onRoute('/lancamentos/novo')
+    return true
+  }
+  return false
+}
+
+/** Android daily-reminder buttons open conora://push-action/{id}. */
+function actionIdFromPushDeepLink(url: string): string | null {
+  try {
+    const parsed = new URL(url)
+    if (parsed.protocol !== 'conora:') return null
+    if (parsed.host !== 'push-action') return null
+    const id = parsed.pathname.replace(/^\//, '').trim()
+    return id.length > 0 ? id : null
+  } catch {
+    return null
+  }
+}
+
+/** Opens the right route / runs day-zero / snooze when the user taps a push or action button. */
 export function listenPushOpens(onRoute: (route: string) => void): () => void {
   if (!isNativeApp()) {
     return () => undefined
@@ -109,6 +174,10 @@ export function listenPushOpens(onRoute: (route: string) => void): () => void {
       return
     }
     handle = await PushNotifications.addListener('pushNotificationActionPerformed', (event) => {
+      const actionId = String(event.actionId ?? '')
+      if (handlePushActionId(actionId, onRoute)) {
+        return
+      }
       const route = pushRouteFromData(event.notification.data)
       if (route) {
         onRoute(route)
@@ -116,9 +185,25 @@ export function listenPushOpens(onRoute: (route: string) => void): () => void {
     })
   })
 
+  const deepLink = App.addListener('appUrlOpen', (event) => {
+    const actionId = actionIdFromPushDeepLink(event.url)
+    if (actionId) {
+      handlePushActionId(actionId, onRoute)
+    }
+  })
+
+  void App.getLaunchUrl().then((launch) => {
+    if (!launch?.url || removed) return
+    const actionId = actionIdFromPushDeepLink(launch.url)
+    if (actionId) {
+      handlePushActionId(actionId, onRoute)
+    }
+  })
+
   return () => {
     removed = true
     void handle?.remove()
+    void deepLink.then((listener) => listener.remove())
   }
 }
 

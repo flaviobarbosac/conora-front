@@ -24,7 +24,7 @@ export type OnboardingResumeInput = {
   hasCard?: boolean
 }
 
-export type OnboardingStep = 'video' | 'profile' | 'diagnosis' | 'instructions'
+export type OnboardingStep = 'video' | 'profile' | 'diagnosis' | 'instructions' | 'notifications'
 
 /** Exact wizard labels — keep in sync with OnboardingPage stepper. */
 export const ONBOARDING_STEP_LABELS: Record<OnboardingStep, string> = {
@@ -32,6 +32,7 @@ export const ONBOARDING_STEP_LABELS: Record<OnboardingStep, string> = {
   profile: 'Seus dados',
   diagnosis: 'Diagnóstico',
   instructions: 'Instruções iniciais',
+  notifications: 'Avisos no celular',
 }
 
 /** Finished onboarding before the welcome clip was recorded as seen. One catch-up, not a new onboard. */
