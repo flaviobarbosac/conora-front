@@ -183,10 +183,13 @@ export async function ensurePushRegistration(): Promise<'registered' | 'denied' 
     const PushNotifications = await loadPlugin()
     if (!PushNotifications) return 'skipped'
 
-    // iOS: ask via native UNUserNotificationCenter so the system dialog always runs
-    // when status is notDetermined (Capacitor alone was not showing it on TestFlight).
+    // iOS: native plugin (must be in packageClassList) asks UNUserNotificationCenter.
     if (isIosApp()) {
-      const native = await ConoraPush.requestPermission()
+      const native = await withTimeout(
+        ConoraPush.requestPermission(),
+        REGISTER_TIMEOUT_MS,
+        'ios-permission-timeout',
+      )
       if (native.receive !== 'granted') {
         return 'denied'
       }

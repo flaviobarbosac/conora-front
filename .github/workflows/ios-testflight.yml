@@ -98,6 +98,7 @@ jobs:
           fi
           npx cap sync ios
           node scripts/ensure-ios-share-extension.mjs
+          node scripts/ensure-ios-local-plugins.mjs
 
       - name: Apply version to the share extension
         if: github.event_name != 'workflow_dispatch' || inputs.build_number == ''

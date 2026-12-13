@@ -15,7 +15,7 @@
     "test:watch": "vitest",
     "preview": "vite preview",
     "cap:sync": "npm run build:android && node scripts/sync-android-google-auth.mjs --mode android && npx cap sync android && node scripts/patch-android-share-intent.mjs",
-    "cap:sync:ios": "npm run build:ios && node scripts/sync-ios-google-auth.mjs && npx cap sync ios && node scripts/ensure-ios-share-extension.mjs",
+    "cap:sync:ios": "npm run build:ios && node scripts/sync-ios-google-auth.mjs && npx cap sync ios && node scripts/ensure-ios-share-extension.mjs && node scripts/ensure-ios-local-plugins.mjs",
     "cap:open": "npx cap open android",
     "cap:open:ios": "npx cap open ios",
     "cap:run:android": "npx cap run android",
