@@ -199,11 +199,8 @@
 }
 
 .menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: auto;
-  z-index: 5;
+  position: fixed;
+  z-index: 40;
   min-width: 12rem;
   padding: var(--space-1);
   border-radius: var(--radius-md);

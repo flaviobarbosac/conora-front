@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { consoleApi, type ConsoleUserAccess, type PlanKind } from '../api/finance'
 import { Button } from '../components/ui/Button'
 import { Field } from '../components/ui/Field'
@@ -97,10 +98,12 @@ function sharedMonthText(user: ConsoleUserAccess): string {
 
 /** Registered accounts, newest first. Trial extension and plan grants are free operator actions. */
 export function ConsoleUsersPage() {
+  const navigate = useNavigate()
   const data = useLoad(() => consoleApi.listUsers(), [])
   const save = useAction()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [menuId, setMenuId] = useState<string | null>(null)
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null)
   const [panel, setPanel] = useState<Panel>(null)
   const [until, setUntil] = useState('')
   const [planKind, setPlanKind] = useState<PlanKind>('IndividualMonthly')
@@ -157,27 +160,47 @@ export function ConsoleUsersPage() {
     if (!menuId) return
     function close() {
       setMenuId(null)
+      setMenuPos(null)
     }
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') setMenuId(null)
+      if (event.key === 'Escape') close()
     }
     document.addEventListener('click', close)
     document.addEventListener('keydown', onKey)
+    window.addEventListener('resize', close)
+    window.addEventListener('scroll', close, true)
     return () => {
       document.removeEventListener('click', close)
       document.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', close)
+      window.removeEventListener('scroll', close, true)
     }
   }, [menuId])
+
+  function openRowMenu(user: ConsoleUserAccess, button: HTMLButtonElement) {
+    setSelectedId(user.id)
+    setMenuId((current) => {
+      if (current === user.id) {
+        setMenuPos(null)
+        return null
+      }
+      const box = button.getBoundingClientRect()
+      setMenuPos({ top: box.bottom + 4, right: window.innerWidth - box.right })
+      return user.id
+    })
+  }
 
   function selectRow(user: ConsoleUserAccess) {
     if (user.id !== selectedId) setPanel(null)
     setSelectedId(user.id)
     setMenuId(null)
+    setMenuPos(null)
   }
 
   function openExtend(user: ConsoleUserAccess) {
     setSelectedId(user.id)
     setMenuId(null)
+    setMenuPos(null)
     setUntil('')
     setPanel('extend')
     save.setError(null)
@@ -192,9 +215,15 @@ export function ConsoleUsersPage() {
   function openPlan(user: ConsoleUserAccess) {
     setSelectedId(user.id)
     setMenuId(null)
+    setMenuPos(null)
     setPlanKind('IndividualMonthly')
     setPanel('plan')
     save.setError(null)
+  }
+
+  function closeMenu() {
+    setMenuId(null)
+    setMenuPos(null)
   }
 
   async function onSave(event: FormEvent) {
@@ -463,16 +492,20 @@ export function ConsoleUsersPage() {
                         aria-expanded={menuId === user.id}
                         onClick={(event) => {
                           event.stopPropagation()
-                          setSelectedId(user.id)
-                          setMenuId((current) => (current === user.id ? null : user.id))
+                          openRowMenu(user, event.currentTarget)
                         }}
                       >
                         <span />
                         <span />
                         <span />
                       </button>
-                      {menuId === user.id ? (
-                        <div className={styles.menu} role="menu" onClick={(event) => event.stopPropagation()}>
+                      {menuId === user.id && menuPos ? (
+                        <div
+                          className={styles.menu}
+                          role="menu"
+                          style={{ top: menuPos.top, right: menuPos.right }}
+                          onClick={(event) => event.stopPropagation()}
+                        >
                           <button
                             type="button"
                             role="menuitem"
@@ -489,6 +522,39 @@ export function ConsoleUsersPage() {
                           >
                             Alterar plano
                           </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className={styles.menuItem}
+                            onClick={() => {
+                              closeMenu()
+                              navigate(`/console/comunicacao?canal=email&usuarios=${user.id}`)
+                            }}
+                          >
+                            Enviar e-mail
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className={styles.menuItem}
+                            onClick={() => {
+                              closeMenu()
+                              navigate(`/console/comunicacao?canal=whatsapp&guia=manual&usuarios=${user.id}`)
+                            }}
+                          >
+                            Enviar WhatsApp
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className={styles.menuItem}
+                            onClick={() => {
+                              closeMenu()
+                              navigate(`/console/comunicacao?canal=push&usuarios=${user.id}`)
+                            }}
+                          >
+                            Enviar notificação push
+                          </button>
                           {(user.sharedMonths ?? []).length > 0 && panel !== 'plan' ? (
                             <button
                               type="button"
@@ -496,7 +562,7 @@ export function ConsoleUsersPage() {
                               className={styles.menuItem}
                               onClick={() => {
                                 setSelectedId(user.id)
-                                setMenuId(null)
+                                closeMenu()
                                 setPanel('months')
                               }}
                             >

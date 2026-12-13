@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   consoleApi,
   type ConsoleEmailKind,
+  type ConsoleManualWhatsAppTemplate,
+  type ConsoleSendResult,
   type ConsoleUserAccess,
   type LiveBroadcastJob,
   type LiveBroadcastTemplate,
@@ -11,9 +14,18 @@ import { Field } from '../components/ui/Field'
 import { ErrorText, Loading } from '../components/ui/Feedback'
 import { MultiSelectCombo } from '../components/ui/MultiSelectCombo'
 import { Select } from '../components/ui/Select'
+import { TextArea } from '../components/ui/TextArea'
 import { useAction } from '../hooks/useAction'
 import { useLoad } from '../hooks/useLoad'
 import { confirmDestructive } from '../lib/confirm'
+import {
+  parseComunicacaoChannel,
+  parseComunicacaoUserIds,
+  parseWhatsAppGuide,
+  SENDABLE_EMAIL_KEYS,
+  type ComunicacaoChannel,
+  type WhatsAppGuide,
+} from '../lib/consoleComunicacao'
 import {
   BROADCAST_ACCESS_GROUPS,
   LIVE_TEMPLATES,
@@ -26,11 +38,32 @@ import { showSaveToast } from '../lib/saveToast'
 import layout from './pageStyles'
 import styles from './ConsoleComunicacaoPage.module.css'
 
-type Channel = 'email' | 'whatsapp'
+function resultToast(result: ConsoleSendResult, label: string) {
+  const parts = [`${label}: ${result.sent} enviada(s)`]
+  if (result.skipped > 0) parts.push(`${result.skipped} pulada(s)`)
+  if (result.failed > 0) parts.push(`${result.failed} falha(s)`)
+  if (result.detail) parts.push(result.detail)
+  showSaveToast(parts.join(' · '), 6000)
+}
 
-/** Console: e-mail previews and scheduled WhatsApp live broadcasts. */
+function firstName(full: string | null | undefined): string {
+  const clean = (full || '').trim()
+  if (!clean) return 'você'
+  const space = clean.indexOf(' ')
+  return space < 0 ? clean : clean.slice(0, space)
+}
+
+/** Console: e-mail, WhatsApp (live + manual) and push to chosen people. */
 export function ConsoleComunicacaoPage() {
-  const [channel, setChannel] = useState<Channel>('email')
+  const [params] = useSearchParams()
+  const [channel, setChannel] = useState<ComunicacaoChannel>(() => parseComunicacaoChannel(params.get('canal')))
+  const [whatsGuide, setWhatsGuide] = useState<WhatsAppGuide>(() => parseWhatsAppGuide(params.get('guia')))
+  const seedIds = useMemo(() => parseComunicacaoUserIds(params.get('usuarios')), [params])
+
+  useEffect(() => {
+    setChannel(parseComunicacaoChannel(params.get('canal')))
+    setWhatsGuide(parseWhatsAppGuide(params.get('guia')))
+  }, [params])
 
   return (
     <div className={`${layout.page} ${styles.page}`}>
@@ -38,7 +71,8 @@ export function ConsoleComunicacaoPage() {
         <div>
           <h1>Comunicação</h1>
           <p className={layout.muted}>
-            E-mails do produto e WhatsApp das lives. O WhatsApp entra na fila e só sai na data e hora agendadas.
+            E-mail, WhatsApp e notificação push para as pessoas que você escolher. O WhatsApp de live continua
+            agendado; o envio manual e o push saem na hora.
           </p>
         </div>
       </header>
@@ -62,34 +96,116 @@ export function ConsoleComunicacaoPage() {
         >
           WhatsApp
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={channel === 'push'}
+          className={channel === 'push' ? styles.tabActive : styles.tab}
+          onClick={() => setChannel('push')}
+        >
+          Notificação push
+        </button>
       </div>
 
-      {channel === 'email' ? <EmailSection /> : <WhatsAppSection />}
+      {channel === 'email' ? <EmailSection seedIds={seedIds} /> : null}
+      {channel === 'whatsapp' ? (
+        <WhatsAppSection seedIds={seedIds} guide={whatsGuide} onGuideChange={setWhatsGuide} />
+      ) : null}
+      {channel === 'push' ? <PushSection seedIds={seedIds} /> : null}
     </div>
   )
 }
 
-function EmailSection() {
+function RecipientPicker({
+  users,
+  selected,
+  onChange,
+  label = 'Quem recebe',
+}: {
+  users: ConsoleUserAccess[]
+  selected: string[]
+  onChange: (ids: string[]) => void
+  label?: string
+}) {
+  const options = useMemo(
+    () =>
+      users.map((user) => ({
+        id: user.id,
+        label: `${user.name || user.email} · ${user.email}`,
+      })),
+    [users],
+  )
+
+  function toggle(id: string) {
+    onChange(selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id])
+  }
+
+  return (
+    <div className={styles.recipients}>
+      <MultiSelectCombo
+        label={label}
+        ariaLabel={label}
+        emptyLabel="Pessoas"
+        options={options}
+        selected={selected}
+        onToggle={toggle}
+      />
+      <p className={styles.audienceCount}>{selected.length} pessoa(s) selecionada(s)</p>
+      <Button type="button" variant="secondary" disabled={selected.length === 0} onClick={() => onChange([])}>
+        Limpar usuários
+      </Button>
+    </div>
+  )
+}
+
+function EmailSection({ seedIds }: { seedIds: string[] }) {
   const list = useLoad(() => consoleApi.emails(), [])
+  const users = useLoad(() => consoleApi.listUsers(), [])
+  const save = useAction()
   const emails = list.data ?? []
+  const rows = users.data ?? []
   const [key, setKey] = useState('')
+  const [selected, setSelected] = useState<string[]>(seedIds)
   const [subject, setSubject] = useState('')
+  const [message, setMessage] = useState('')
+  const [previewSubject, setPreviewSubject] = useState('')
   const [html, setHtml] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (seedIds.length > 0) setSelected(seedIds)
+  }, [seedIds])
+
+  useEffect(() => {
     if (!key && emails.length > 0) setKey(emails[0].key)
   }, [emails, key])
+
+  const sendable = key === 'personalizado' || SENDABLE_EMAIL_KEYS.has(key)
+  const firstSelected = rows.find((user) => user.id === selected[0])
 
   async function preview() {
     if (!key) return
     setBusy(true)
     setError(null)
     try {
-      const result = await consoleApi.emailPreview(key)
-      setSubject(result.subject)
-      setHtml(result.html)
+      if (key === 'personalizado') {
+        if (!subject.trim() || !message.trim()) {
+          setError('Informe assunto e mensagem para a prévia.')
+          return
+        }
+        const result = await consoleApi.emailCustomPreview(
+          subject.trim(),
+          message.trim(),
+          firstSelected?.name || 'você',
+        )
+        setPreviewSubject(result.subject)
+        setHtml(result.html)
+      } else {
+        const result = await consoleApi.emailPreview(key)
+        setPreviewSubject(result.subject)
+        setHtml(result.html)
+      }
     } catch {
       setError('Não foi possível abrir a prévia.')
     } finally {
@@ -97,23 +213,54 @@ function EmailSection() {
     }
   }
 
+  async function onSend(event: FormEvent) {
+    event.preventDefault()
+    save.setError(null)
+    if (!sendable) {
+      save.setError('Este e-mail só pode ser visto na prévia.')
+      return
+    }
+    if (selected.length === 0) {
+      save.setError('Escolha ao menos uma pessoa.')
+      return
+    }
+    if (key === 'personalizado' && (!subject.trim() || !message.trim())) {
+      save.setError('Informe assunto e mensagem.')
+      return
+    }
+
+    const confirmed = await confirmDestructive(
+      `Enviar este e-mail para ${selected.length} pessoa(s)? Quem desligou o e-mail ou está na lista de rejeição é pulado.`,
+      { title: 'Enviar e-mail', confirmLabel: 'Enviar', cancelLabel: 'Cancelar', danger: false },
+    )
+    if (!confirmed) return
+
+    const ok = await save.run(async () => {
+      const result = await consoleApi.sendEmail({
+        key,
+        userIds: selected,
+        subject: key === 'personalizado' ? subject.trim() : undefined,
+        message: key === 'personalizado' ? message.trim() : undefined,
+      })
+      resultToast(result, 'E-mail')
+    })
+    if (!ok) return
+  }
+
   return (
     <section className={styles.section} aria-label="E-mail">
       <p className={layout.muted}>
-        Quem entra recebe um e-mail por dia. Quem já está no Conora recebe os seis de uso, um atrás do outro.
+        Quem entra recebe um e-mail por dia. Quem já está no Conora recebe os seis de uso, um atrás do outro. Dá
+        para disparar só os e-mails seguros da lista e o personalizado.
       </p>
 
-      <ErrorText message={list.error} />
-      {list.loading && !list.data ? <Loading /> : null}
+      <ErrorText message={list.error || users.error || save.error || error} />
+      {(list.loading && !list.data) || (users.loading && !users.data) ? <Loading /> : null}
 
       {emails.length > 0 ? (
-        <form
-          className={styles.form}
-          onSubmit={(event) => {
-            event.preventDefault()
-            void preview()
-          }}
-        >
+        <form className={styles.formWide} onSubmit={(event) => void onSend(event)}>
+          <RecipientPicker users={rows} selected={selected} onChange={setSelected} />
+
           <Select
             label="E-mail"
             name="email"
@@ -126,20 +273,53 @@ function EmailSection() {
             {emails.map((item: ConsoleEmailKind) => (
               <option key={item.key} value={item.key}>
                 {item.label}
+                {SENDABLE_EMAIL_KEYS.has(item.key) ? '' : ' (só prévia)'}
               </option>
             ))}
+            <option value="personalizado">Personalizado</option>
           </Select>
-          <Button type="submit" disabled={!key || busy}>
-            {busy ? 'Abrindo…' : 'Ver prévia'}
-          </Button>
+
+          {key === 'personalizado' ? (
+            <>
+              <p className={layout.muted}>
+                Escreva só o recado. O Conora coloca “Olá {firstName(firstSelected?.name)},”, pula a linha, insere
+                o texto e fecha no padrão dos outros e-mails (bordão, Central de Ajuda e rodapé).
+              </p>
+              <Field
+                label="Assunto"
+                name="customSubject"
+                value={subject}
+                onChange={(event) => setSubject(event.target.value)}
+              />
+              <TextArea
+                label="Mensagem"
+                name="customMessage"
+                rows={6}
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+              />
+            </>
+          ) : null}
+
+          <div className={layout.formActions}>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!key || busy}
+              onClick={() => void preview()}
+            >
+              {busy ? 'Abrindo…' : 'Ver prévia'}
+            </Button>
+            <Button type="submit" disabled={!sendable || selected.length === 0 || save.busy}>
+              {save.busy ? 'Enviando…' : 'Enviar'}
+            </Button>
+          </div>
         </form>
       ) : null}
 
-      <ErrorText message={error} />
-
       {html ? (
         <div className={styles.preview}>
-          <p className={styles.subject}>{subject}</p>
+          <p className={styles.subject}>{previewSubject}</p>
           <iframe className={styles.frame} title="Prévia do e-mail" sandbox="" srcDoc={html} />
         </div>
       ) : null}
@@ -147,27 +327,78 @@ function EmailSection() {
   )
 }
 
-function WhatsAppSection() {
+function WhatsAppSection({
+  seedIds,
+  guide,
+  onGuideChange,
+}: {
+  seedIds: string[]
+  guide: WhatsAppGuide
+  onGuideChange: (value: WhatsAppGuide) => void
+}) {
+  return (
+    <section className={styles.section} aria-label="WhatsApp">
+      <div className={styles.subTabs} role="tablist" aria-label="WhatsApp">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={guide === 'live'}
+          className={guide === 'live' ? styles.tabActive : styles.tab}
+          onClick={() => onGuideChange('live')}
+        >
+          Agendamento de Live
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={guide === 'manual'}
+          className={guide === 'manual' ? styles.tabActive : styles.tab}
+          onClick={() => onGuideChange('manual')}
+        >
+          Mensagens manuais
+        </button>
+      </div>
+      {guide === 'live' ? <LiveSection seedIds={seedIds} /> : <ManualWhatsAppSection seedIds={seedIds} />}
+    </section>
+  )
+}
+
+function LiveSection({ seedIds }: { seedIds: string[] }) {
   const users = useLoad(() => consoleApi.listUsers(), [])
   const jobs = useLoad(() => consoleApi.listLiveJobs(), [])
   const save = useAction()
   const [groups, setGroups] = useState<BroadcastAccessGroup[]>(['subscribed', 'granted', 'trial'])
+  const [selected, setSelected] = useState<string[]>(seedIds)
   const [templates, setTemplates] = useState<LiveBroadcastTemplate[]>(['convite'])
   const [liveName, setLiveName] = useState('')
   const [liveDate, setLiveDate] = useState('')
   const [liveTime, setLiveTime] = useState('')
   const [liveUrl, setLiveUrl] = useState('')
   const [scheduleAt, setScheduleAt] = useState(defaultScheduleLocal)
+  const [seedApplied, setSeedApplied] = useState(seedIds.length > 0)
 
   const rows = users.data ?? []
   const queue = jobs.data ?? []
-  const audience = useMemo(() => {
+
+  const groupAudience = useMemo(() => {
     if (groups.length === 0) return [] as ConsoleUserAccess[]
     return rows.filter((user) => {
       const group = user.accessGroup
       return group != null && groups.includes(group)
     })
   }, [rows, groups])
+
+  useEffect(() => {
+    if (seedIds.length > 0) {
+      setSelected(seedIds)
+      setSeedApplied(true)
+    }
+  }, [seedIds])
+
+  useEffect(() => {
+    if (seedApplied) return
+    setSelected(groupAudience.map((user) => user.id))
+  }, [groupAudience, seedApplied])
 
   const selectedTemplates = useMemo(
     () => LIVE_TEMPLATES.filter((item) => templates.includes(item.id)),
@@ -177,6 +408,7 @@ function WhatsAppSection() {
   const needsTime = selectedTemplates.some((item) => item.needsTime)
 
   function toggleGroup(id: BroadcastAccessGroup) {
+    setSeedApplied(false)
     setGroups((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
   }
 
@@ -187,8 +419,8 @@ function WhatsAppSection() {
   async function onSchedule(event: FormEvent) {
     event.preventDefault()
     save.setError(null)
-    if (audience.length === 0) {
-      save.setError('Escolha ao menos um tipo de usuário com pessoas na lista.')
+    if (selected.length === 0) {
+      save.setError('Escolha ao menos uma pessoa.')
       return
     }
     if (selectedTemplates.length === 0) {
@@ -218,7 +450,7 @@ function WhatsAppSection() {
 
     const names = selectedTemplates.map((item) => item.label).join('; ')
     const confirmed = await confirmDestructive(
-      `Agendar ${selectedTemplates.length} mensagem(ns) (${names}) para ${audience.length} pessoas em ${formatScheduledLocal(scheduleAt)}? Só recebe quem autorizou o WhatsApp e tem número vinculado.`,
+      `Agendar ${selectedTemplates.length} mensagem(ns) (${names}) para ${selected.length} pessoas em ${formatScheduledLocal(scheduleAt)}? Só recebe quem autorizou o WhatsApp e tem número vinculado.`,
       { title: 'Agendar WhatsApp', confirmLabel: 'Agendar', cancelLabel: 'Cancelar', danger: false },
     )
     if (!confirmed) return
@@ -226,7 +458,7 @@ function WhatsAppSection() {
     const ok = await save.run(async () => {
       await consoleApi.scheduleLive({
         templates: selectedTemplates.map((item) => item.id),
-        userIds: audience.map((user) => user.id),
+        userIds: selected,
         accessGroups: groups,
         eventName: liveName.trim(),
         date: needsDate ? liveDate.trim() : undefined,
@@ -255,7 +487,7 @@ function WhatsAppSection() {
   }
 
   return (
-    <section className={styles.section} aria-label="WhatsApp">
+    <>
       <p className={layout.muted}>
         Monte o disparo, escolha quando sai, e a mensagem fica na fila. O worker envia na hora certa. Modelo Meta
         aprovado; só quem autorizou e vinculou o número.
@@ -266,14 +498,16 @@ function WhatsAppSection() {
 
       <form className={styles.formWide} onSubmit={(event) => void onSchedule(event)}>
         <MultiSelectCombo
-          label="Quem recebe"
-          ariaLabel="Quem recebe"
+          label="Tipo de usuário"
+          ariaLabel="Tipo de usuário"
           emptyLabel="Tipos de usuário"
           options={BROADCAST_ACCESS_GROUPS}
           selected={groups}
           onToggle={toggleGroup}
         />
-        <p className={styles.audienceCount}>{audience.length} pessoas no filtro</p>
+        <p className={styles.audienceCount}>{groupAudience.length} pessoas no filtro de tipo</p>
+
+        <RecipientPicker users={rows} selected={selected} onChange={setSelected} />
 
         <MultiSelectCombo
           label="Tipo de mensagem"
@@ -320,7 +554,7 @@ function WhatsAppSection() {
           onChange={(event) => setScheduleAt(event.target.value)}
         />
         <div className={layout.formActions}>
-          <Button type="submit" disabled={save.busy || audience.length === 0 || selectedTemplates.length === 0}>
+          <Button type="submit" disabled={save.busy || selected.length === 0 || selectedTemplates.length === 0}>
             {save.busy ? 'Agendando…' : 'Agendar'}
           </Button>
         </div>
@@ -354,6 +588,262 @@ function WhatsAppSection() {
           ))}
         </ul>
       </div>
+    </>
+  )
+}
+
+function ManualWhatsAppSection({ seedIds }: { seedIds: string[] }) {
+  const users = useLoad(() => consoleApi.listUsers(), [])
+  const save = useAction()
+  const [selected, setSelected] = useState<string[]>(seedIds)
+  const [template, setTemplate] = useState<ConsoleManualWhatsAppTemplate>('convite')
+  const [liveName, setLiveName] = useState('Teste Conora')
+  const [liveDate, setLiveDate] = useState('')
+  const [liveTime, setLiveTime] = useState('')
+  const [liveUrl, setLiveUrl] = useState('https://conora.com.br')
+  const [message, setMessage] = useState('')
+  const [windowOpen, setWindowOpen] = useState(false)
+
+  const rows = users.data ?? []
+  const singleId = selected.length === 1 ? selected[0] : null
+  const canFree = Boolean(singleId && windowOpen)
+
+  useEffect(() => {
+    if (seedIds.length > 0) setSelected(seedIds)
+  }, [seedIds])
+
+  useEffect(() => {
+    if (!singleId) {
+      setWindowOpen(false)
+      return
+    }
+    let cancelled = false
+    void consoleApi
+      .whatsappWindow(singleId)
+      .then((result) => {
+        if (!cancelled) setWindowOpen(result.open)
+      })
+      .catch(() => {
+        if (!cancelled) setWindowOpen(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [singleId])
+
+  useEffect(() => {
+    if (!canFree && template === 'livre') setTemplate('convite')
+  }, [canFree, template])
+
+  const meta = LIVE_TEMPLATES.find((item) => item.id === template)
+  const isFree = template === 'livre'
+  const needsDate = Boolean(meta?.needsDate)
+  const needsTime = Boolean(meta?.needsTime)
+
+  async function onSend(event: FormEvent) {
+    event.preventDefault()
+    save.setError(null)
+    if (selected.length === 0) {
+      save.setError('Escolha ao menos uma pessoa.')
+      return
+    }
+    if (isFree) {
+      if (selected.length !== 1) {
+        save.setError('A mensagem livre só pode ir para uma pessoa.')
+        return
+      }
+      if (!message.trim()) {
+        save.setError('Informe a mensagem.')
+        return
+      }
+    } else {
+      if (!liveName.trim()) {
+        save.setError('Informe o nome da live.')
+        return
+      }
+      if (needsDate && !liveDate.trim()) {
+        save.setError('Informe a data da live.')
+        return
+      }
+      if (needsTime && !liveTime.trim()) {
+        save.setError('Informe o horário da live.')
+        return
+      }
+      if (!liveUrl.trim()) {
+        save.setError('Informe o link completo da live.')
+        return
+      }
+    }
+
+    const confirmed = await confirmDestructive(
+      isFree
+        ? `Enviar mensagem livre agora para 1 pessoa? Só funciona se ela escreveu nas últimas 24 horas.`
+        : `Enviar o modelo agora para ${selected.length} pessoa(s)? Isto é um teste de admin. Só recebe quem autorizou e vinculou o número.`,
+      { title: 'Enviar WhatsApp', confirmLabel: 'Enviar', cancelLabel: 'Cancelar', danger: false },
+    )
+    if (!confirmed) return
+
+    const ok = await save.run(async () => {
+      const result = await consoleApi.sendWhatsAppManual({
+        template,
+        userIds: selected,
+        eventName: isFree ? undefined : liveName.trim(),
+        date: !isFree && needsDate ? liveDate.trim() : undefined,
+        time: !isFree && needsTime ? liveTime.trim() : undefined,
+        urlSuffix: isFree ? undefined : liveUrl.trim(),
+        message: isFree ? message.trim() : undefined,
+      })
+      resultToast(result, 'WhatsApp')
+    })
+    if (!ok) return
+  }
+
+  return (
+    <>
+      <p className={layout.muted}>
+        Envio imediato de teste, só para o admin. Escolha um modelo aprovado. A mensagem livre só aparece quando a
+        lista tem uma pessoa e essa pessoa escreveu para o Conora nas últimas 24 horas.
+      </p>
+
+      <ErrorText message={users.error || save.error} />
+      {users.loading && !users.data ? <Loading /> : null}
+
+      <form className={styles.formWide} onSubmit={(event) => void onSend(event)}>
+        <RecipientPicker users={rows} selected={selected} onChange={setSelected} />
+
+        <Select
+          label="Modelo"
+          name="template"
+          value={template}
+          onChange={(event) => setTemplate(event.target.value as ConsoleManualWhatsAppTemplate)}
+        >
+          {LIVE_TEMPLATES.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
+            </option>
+          ))}
+          {canFree ? <option value="livre">Mensagem livre</option> : null}
+        </Select>
+
+        {isFree ? (
+          <TextArea
+            label="Mensagem"
+            name="freeMessage"
+            rows={6}
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+          />
+        ) : (
+          <>
+            <Field
+              label="Nome da live"
+              name="manualLiveName"
+              value={liveName}
+              onChange={(event) => setLiveName(event.target.value)}
+            />
+            {needsDate ? (
+              <Field
+                label="Data da live"
+                name="manualLiveDate"
+                value={liveDate}
+                placeholder="05/12/2026"
+                onChange={(event) => setLiveDate(event.target.value)}
+              />
+            ) : null}
+            {needsTime ? (
+              <Field
+                label="Horário da live"
+                name="manualLiveTime"
+                value={liveTime}
+                placeholder="19h"
+                onChange={(event) => setLiveTime(event.target.value)}
+              />
+            ) : null}
+            <Field
+              label="Link da live"
+              name="manualLiveUrl"
+              value={liveUrl}
+              placeholder="https://youtu.be/…"
+              onChange={(event) => setLiveUrl(event.target.value)}
+            />
+          </>
+        )}
+
+        <div className={layout.formActions}>
+          <Button type="submit" disabled={save.busy || selected.length === 0}>
+            {save.busy ? 'Enviando…' : 'Enviar agora'}
+          </Button>
+        </div>
+      </form>
+    </>
+  )
+}
+
+function PushSection({ seedIds }: { seedIds: string[] }) {
+  const users = useLoad(() => consoleApi.listUsers(), [])
+  const save = useAction()
+  const [selected, setSelected] = useState<string[]>(seedIds)
+  const [message, setMessage] = useState('')
+  const rows = users.data ?? []
+
+  useEffect(() => {
+    if (seedIds.length > 0) setSelected(seedIds)
+  }, [seedIds])
+
+  async function onSend(event: FormEvent) {
+    event.preventDefault()
+    save.setError(null)
+    if (selected.length === 0) {
+      save.setError('Escolha ao menos uma pessoa.')
+      return
+    }
+    if (!message.trim()) {
+      save.setError('Informe a mensagem.')
+      return
+    }
+
+    const confirmed = await confirmDestructive(
+      `Enviar notificação push para ${selected.length} pessoa(s)? Quem não tem o app com permissão fica de fora.`,
+      { title: 'Enviar push', confirmLabel: 'Enviar', cancelLabel: 'Cancelar', danger: false },
+    )
+    if (!confirmed) return
+
+    const ok = await save.run(async () => {
+      const result = await consoleApi.sendPush({
+        userIds: selected,
+        body: message.trim(),
+        title: 'Conora',
+      })
+      resultToast(result, 'Push')
+    })
+    if (!ok) return
+  }
+
+  return (
+    <section className={styles.section} aria-label="Notificação push">
+      <p className={layout.muted}>
+        Envio imediato. O título é Conora e o corpo é a mensagem. Só chega em aparelhos com o app e a permissão
+        ligada.
+      </p>
+
+      <ErrorText message={users.error || save.error} />
+      {users.loading && !users.data ? <Loading /> : null}
+
+      <form className={styles.formWide} onSubmit={(event) => void onSend(event)}>
+        <RecipientPicker users={rows} selected={selected} onChange={setSelected} />
+        <TextArea
+          label="Mensagem"
+          name="pushMessage"
+          rows={5}
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+        />
+        <div className={layout.formActions}>
+          <Button type="submit" disabled={save.busy || selected.length === 0 || !message.trim()}>
+            {save.busy ? 'Enviando…' : 'Enviar'}
+          </Button>
+        </div>
+      </form>
     </section>
   )
 }
