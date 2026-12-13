@@ -173,6 +173,34 @@ export async function syncPushRegistration(): Promise<'registered' | 'denied' | 
   }
 }
 
+/**
+ * Asks the OS for notification permission.
+ * iOS: ConoraPush native plugin (must be in packageClassList) — Capacitor alone hung
+ * without a system dialog on TestFlight.
+ * Android 13+: Capacitor PushNotifications.requestPermissions → POST_NOTIFICATIONS.
+ */
+async function askOsPermission(PushNotifications: PushPlugin): Promise<'granted' | 'denied' | 'failed'> {
+  try {
+    if (isIosApp()) {
+      const native = await withTimeout(
+        ConoraPush.requestPermission(),
+        REGISTER_TIMEOUT_MS,
+        'ios-permission-timeout',
+      )
+      return native.receive === 'granted' ? 'granted' : 'denied'
+    }
+
+    const permission = await withTimeout(
+      PushNotifications.requestPermissions(),
+      REGISTER_TIMEOUT_MS,
+      'android-permission-timeout',
+    )
+    return permission.receive === 'granted' ? 'granted' : 'denied'
+  } catch {
+    return 'failed'
+  }
+}
+
 /** Asks for notification permission, then registers for FCM/APNs and POSTs the token. */
 export async function ensurePushRegistration(): Promise<'registered' | 'denied' | 'skipped' | 'failed'> {
   if (!isNativeApp() || !getAccessToken()) {
@@ -183,23 +211,9 @@ export async function ensurePushRegistration(): Promise<'registered' | 'denied' 
     const PushNotifications = await loadPlugin()
     if (!PushNotifications) return 'skipped'
 
-    // iOS: native plugin (must be in packageClassList) asks UNUserNotificationCenter.
-    if (isIosApp()) {
-      const native = await withTimeout(
-        ConoraPush.requestPermission(),
-        REGISTER_TIMEOUT_MS,
-        'ios-permission-timeout',
-      )
-      if (native.receive !== 'granted') {
-        return 'denied'
-      }
-      return await registerWhenGranted(PushNotifications)
-    }
-
-    const permission = await PushNotifications.requestPermissions()
-    if (permission.receive !== 'granted') {
-      return 'denied'
-    }
+    const permission = await askOsPermission(PushNotifications)
+    if (permission === 'failed') return 'failed'
+    if (permission !== 'granted') return 'denied'
 
     return await registerWhenGranted(PushNotifications)
   } catch {

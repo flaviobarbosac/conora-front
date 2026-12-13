@@ -110,6 +110,7 @@ jobs:
           node scripts/sync-android-google-auth.mjs --mode android
           npx cap sync android
           node scripts/patch-android-share-intent.mjs
+          node scripts/ensure-android-push-plugin.mjs
 
       - name: Install upload keystore
         env:
