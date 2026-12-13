@@ -7,6 +7,18 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.127',
+    date: '13/12/2026',
+    items: [
+      'No fim do primeiro acesso, o Conora explica o que chega no celular e pede permissão para avisar. Quem já usa e ainda não autorizou vê essa tela uma vez.',
+      'Em Configurações, Comunicação: horário do lembrete diário, interruptores de lembrete, resumos, dicas e novidades, e o botão Recomeçar do zero.',
+      'No celular, o lembrete do horário escolhido traz atalhos: não gastei nada hoje, lançar agora e, se o horário for até 18h, lembrar mais tarde.',
+      'O Conora passa a avisar no ritmo do dia a dia: lembrete, dicas dos primeiros 30 dias, conta fixa dois dias antes, atenção no orçamento, família quando alguém lança um gasto ou fecha uma meta, e convite a assinar no meio e no fim do teste. As mensagens não mostram valores da sua vida.',
+      'Na jornada, a pergunta de como você controlava antes (planilha, outro app ou nada) fica gravada. Planilha ou outro app abre Categorias para revisar os nomes.',
+      'No cadastro, se o e-mail tiver um domínio digitado errado, o Conora sugere a correção.',
+    ],
+  },
+  {
     version: '26.126',
     date: '10/12/2026',
     items: [

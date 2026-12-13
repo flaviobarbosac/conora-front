@@ -40,12 +40,13 @@ describe('onboarding walkthrough (ponta a ponta)', () => {
     ])
   })
 
-  it('exposes the four wizard labels in order', () => {
+  it('exposes the wizard labels in order', () => {
     expect(Object.values(ONBOARDING_STEP_LABELS)).toEqual([
       'Vídeo boas-vindas',
       'Seus dados',
       'Diagnóstico',
       'Instruções iniciais',
+      'Avisos no celular',
     ])
     expect(ONBOARDING_STEP_LABELS.instructions).not.toBe(ONBOARDING_STEP_LABELS.video)
   })
