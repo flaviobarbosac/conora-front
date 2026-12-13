@@ -4,6 +4,7 @@ const checkPermissions = vi.fn()
 const requestPermissions = vi.fn()
 const register = vi.fn()
 const addListener = vi.fn()
+const registerToken = vi.fn()
 
 vi.mock('@capacitor/core', () => ({
   Capacitor: {
@@ -27,12 +28,7 @@ vi.mock('../api/client', () => ({
 
 vi.mock('../api/finance/pushApi', () => ({
   pushApi: {
-    registerToken: vi.fn(async () => ({
-      id: '1',
-      token: 'abcdefghijklmnopqrstuvwxyz',
-      platform: 'android',
-      lastSeenAt: new Date().toISOString(),
-    })),
+    registerToken: (...args: unknown[]) => registerToken(...args),
     unregisterToken: vi.fn(async () => undefined),
   },
 }))
@@ -42,23 +38,51 @@ vi.mock('./platform', () => ({
 }))
 
 describe('pushNotifications', () => {
+  const memory = new Map<string, string>()
+
   beforeEach(() => {
     vi.resetModules()
+    memory.clear()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        memory.set(key, value)
+      },
+      removeItem: (key: string) => {
+        memory.delete(key)
+      },
+      clear: () => memory.clear(),
+    })
     checkPermissions.mockReset()
     requestPermissions.mockReset()
     register.mockReset()
     addListener.mockReset()
-    addListener.mockResolvedValue({ remove: vi.fn(async () => undefined) })
+    registerToken.mockReset()
+    registerToken.mockResolvedValue({
+      id: '1',
+      token: 'abcdefghijklmnopqrstuvwxyz',
+      platform: 'android',
+      lastSeenAt: new Date().toISOString(),
+    })
+    let registrationCb: ((payload: { value: string }) => void) | null = null
+    addListener.mockImplementation(async (event: string, cb: (payload: { value: string }) => void) => {
+      if (event === 'registration') {
+        registrationCb = cb
+      }
+      return { remove: vi.fn(async () => undefined) }
+    })
+    register.mockImplementation(async () => {
+      registrationCb?.({ value: 'abcdefghijklmnopqrstuvwxyz0123456789' })
+    })
   })
 
   it('does not register token when permission is denied', async () => {
     checkPermissions.mockResolvedValue({ receive: 'denied' })
     const { ensurePushRegistration } = await import('./pushNotifications')
-    const { pushApi } = await import('../api/finance/pushApi')
 
     await expect(ensurePushRegistration()).resolves.toBe('denied')
     expect(register).not.toHaveBeenCalled()
-    expect(pushApi.registerToken).not.toHaveBeenCalled()
+    expect(registerToken).not.toHaveBeenCalled()
   })
 
   it('keeps only the attention list as a push destination', async () => {
@@ -78,22 +102,22 @@ describe('pushNotifications', () => {
   it('requests permission then registers when granted', async () => {
     checkPermissions.mockResolvedValue({ receive: 'prompt' })
     requestPermissions.mockResolvedValue({ receive: 'granted' })
-    register.mockResolvedValue(undefined)
 
     const { ensurePushRegistration } = await import('./pushNotifications')
     await expect(ensurePushRegistration()).resolves.toBe('registered')
     expect(requestPermissions).toHaveBeenCalled()
     expect(register).toHaveBeenCalled()
+    expect(registerToken).toHaveBeenCalled()
   })
 
   it('syncs token without asking when permission already granted', async () => {
     checkPermissions.mockResolvedValue({ receive: 'granted' })
-    register.mockResolvedValue(undefined)
 
     const { syncPushRegistration } = await import('./pushNotifications')
     await expect(syncPushRegistration()).resolves.toBe('registered')
     expect(requestPermissions).not.toHaveBeenCalled()
     expect(register).toHaveBeenCalled()
+    expect(registerToken).toHaveBeenCalled()
   })
 
   it('skips sync when permission was never asked', async () => {

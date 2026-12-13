@@ -335,24 +335,32 @@ export function SettingsPage() {
                 id="settings-push-register"
                 type="button"
                 variant="secondary"
+                disabled={savePrefs.busy || privacy.busy}
                 onClick={() => {
-                  void privacy.run(async () => {
+                  void (async () => {
+                    showSaveToast('Ativando avisos…', 4000)
                     const { ensurePushRegistration } = await import('../lib/pushNotifications')
                     const result = await ensurePushRegistration()
                     if (result === 'registered') {
-                      showSaveToast('Avisos ativados neste aparelho.')
+                      showSaveToast('Avisos ativados neste aparelho.', 4000)
                       return
                     }
                     if (result === 'denied') {
-                      showSaveToast('Permissão negada no celular. Ative nas configurações do sistema.')
+                      showSaveToast(
+                        'Permissão negada no celular. Em Ajustes → Conora → Notificações, ligue Permitir.',
+                        5000,
+                      )
                       return
                     }
                     if (result === 'skipped') {
-                      showSaveToast('Só funciona no app do celular.')
+                      showSaveToast('Só funciona no app do celular.', 4000)
                       return
                     }
-                    showSaveToast('Não deu para ativar. Tente de novo.')
-                  })
+                    showSaveToast(
+                      'Não deu para registrar este iPhone/Android. Confira a permissão de notificação e tente de novo.',
+                      5000,
+                    )
+                  })()
                 }}
               >
                 Ativar avisos neste aparelho
