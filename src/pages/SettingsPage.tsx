@@ -364,8 +364,8 @@ export function SettingsPage() {
                       return
                     }
                     showSaveToast(
-                      'Não deu para ativar os avisos neste aparelho. Atualize o app na loja de teste, force fechar e tente de novo.',
-                      6000,
+                      'Não deu para registrar o aparelho nos avisos. Atualize o app de teste, force fechar, toque de novo e aceite o pedido do sistema se aparecer.',
+                      7000,
                     )
                   })()
                 }}

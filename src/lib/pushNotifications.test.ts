@@ -14,6 +14,11 @@ vi.mock('@capacitor/core', () => ({
   registerPlugin: vi.fn(() => ({
     requestPermission: vi.fn(async () => ({ receive: 'granted', authorizationStatus: 2 })),
     getPermissionStatus: vi.fn(async () => ({ receive: 'prompt', authorizationStatus: 0 })),
+    activate: vi.fn(async () => ({
+      receive: 'granted',
+      authorizationStatus: 2,
+      token: 'abcdefghijklmnopqrstuvwxyz0123456789',
+    })),
   })),
 }))
 
@@ -37,9 +42,11 @@ vi.mock('../api/finance/pushApi', () => ({
   },
 }))
 
+const isIosApp = vi.fn(() => false)
+
 vi.mock('./platform', () => ({
   isNativeApp: vi.fn(() => true),
-  isIosApp: vi.fn(() => false),
+  isIosApp: (...args: unknown[]) => isIosApp(...args),
   isAndroidApp: vi.fn(() => true),
 }))
 
@@ -48,6 +55,7 @@ describe('pushNotifications', () => {
 
   beforeEach(() => {
     vi.resetModules()
+    isIosApp.mockReturnValue(false)
     memory.clear()
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => memory.get(key) ?? null,
@@ -133,5 +141,13 @@ describe('pushNotifications', () => {
     const { syncPushRegistration } = await import('./pushNotifications')
     await expect(syncPushRegistration()).resolves.toBe('skipped')
     expect(register).not.toHaveBeenCalled()
+  })
+
+  it('on iOS registers the native FCM token without Capacitor register()', async () => {
+    isIosApp.mockReturnValue(true)
+    const { ensurePushRegistration } = await import('./pushNotifications')
+    await expect(ensurePushRegistration()).resolves.toBe('registered')
+    expect(register).not.toHaveBeenCalled()
+    expect(registerToken).toHaveBeenCalled()
   })
 })
