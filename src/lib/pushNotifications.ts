@@ -176,11 +176,10 @@ export async function ensurePushRegistration(): Promise<'registered' | 'denied' 
     const PushNotifications = await loadPlugin()
     if (!PushNotifications) return 'skipped'
 
-    let permission = await PushNotifications.checkPermissions()
-    if (permission.receive === 'prompt' || permission.receive === 'prompt-with-rationale') {
-      permission = await PushNotifications.requestPermissions()
-    }
-
+    // Always call requestPermissions. On iOS this is what creates the app under
+    // Settings → Notifications; checking first and skipping left some installs stuck
+    // with no Conora entry and no system dialog.
+    const permission = await PushNotifications.requestPermissions()
     if (permission.receive !== 'granted') {
       return 'denied'
     }

@@ -77,10 +77,11 @@ describe('pushNotifications', () => {
   })
 
   it('does not register token when permission is denied', async () => {
-    checkPermissions.mockResolvedValue({ receive: 'denied' })
+    requestPermissions.mockResolvedValue({ receive: 'denied' })
     const { ensurePushRegistration } = await import('./pushNotifications')
 
     await expect(ensurePushRegistration()).resolves.toBe('denied')
+    expect(requestPermissions).toHaveBeenCalled()
     expect(register).not.toHaveBeenCalled()
     expect(registerToken).not.toHaveBeenCalled()
   })
@@ -99,8 +100,8 @@ describe('pushNotifications', () => {
     expect(pushRouteFromData(undefined)).toBeNull()
   })
 
-  it('requests permission then registers when granted', async () => {
-    checkPermissions.mockResolvedValue({ receive: 'prompt' })
+  it('always requests permission then registers when granted', async () => {
+    checkPermissions.mockResolvedValue({ receive: 'denied' })
     requestPermissions.mockResolvedValue({ receive: 'granted' })
 
     const { ensurePushRegistration } = await import('./pushNotifications')

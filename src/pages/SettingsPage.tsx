@@ -347,8 +347,8 @@ export function SettingsPage() {
                     }
                     if (result === 'denied') {
                       showSaveToast(
-                        'Permissão negada no celular. Em Ajustes → Conora → Notificações, ligue Permitir.',
-                        5000,
+                        'O iPhone não liberou avisos. Se não apareceu o pedido, force fechar o Conora e toque de novo.',
+                        6000,
                       )
                       return
                     }
