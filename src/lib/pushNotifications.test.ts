@@ -11,6 +11,10 @@ vi.mock('@capacitor/core', () => ({
     isNativePlatform: vi.fn(() => true),
     getPlatform: vi.fn(() => 'android'),
   },
+  registerPlugin: vi.fn(() => ({
+    requestPermission: vi.fn(async () => ({ receive: 'granted', authorizationStatus: 2 })),
+    getPermissionStatus: vi.fn(async () => ({ receive: 'prompt', authorizationStatus: 0 })),
+  })),
 }))
 
 vi.mock('@capacitor/push-notifications', () => ({
@@ -35,6 +39,8 @@ vi.mock('../api/finance/pushApi', () => ({
 
 vi.mock('./platform', () => ({
   isNativeApp: vi.fn(() => true),
+  isIosApp: vi.fn(() => false),
+  isAndroidApp: vi.fn(() => true),
 }))
 
 describe('pushNotifications', () => {
