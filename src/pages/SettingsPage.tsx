@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   familyApi,
   lgpdApi,
   monthsApi,
   planApi,
+  pushApi,
   type DeleteAccountInput,
   type UserPreferencesInput,
 } from '../api/finance'
@@ -46,6 +47,11 @@ function fromProfile(
   budgetAlertPercent: number,
   photoEvolutionEnabled: boolean,
   homeJourneyTimelineEnabled: boolean,
+  dailyReminderHour: number,
+  pushDailyReminderEnabled: boolean,
+  pushSummariesEnabled: boolean,
+  pushTipsEnabled: boolean,
+  pushNewsEnabled: boolean,
 ): PrefDraft {
   return {
     quietMode,
@@ -60,6 +66,11 @@ function fromProfile(
     budgetAlertPercent,
     photoEvolutionEnabled,
     homeJourneyTimelineEnabled,
+    dailyReminderHour,
+    pushDailyReminderEnabled,
+    pushSummariesEnabled,
+    pushTipsEnabled,
+    pushNewsEnabled,
   }
 }
 
@@ -71,6 +82,8 @@ export function SettingsPage() {
   const plan = useLoad(() => planApi.get(), [])
   const exportOnlyUntil = accessPlan?.exportOnlyUntil
   const exportOnly = Boolean(exportOnlyUntil && new Date(exportOnlyUntil).getTime() > Date.now())
+  const [searchParams] = useSearchParams()
+  const highlightRestart = searchParams.has('recomeçar') || searchParams.has('recomecar')
   const savePrefs = useAction()
   const privacy = useAction()
   const share = useAction()
@@ -81,6 +94,11 @@ export function SettingsPage() {
   const [saved, setSaved] = useState<PrefDraft | null>(null)
   const dirty = Boolean(draft && saved && JSON.stringify(draft) !== JSON.stringify(saved))
   useRegisterDirty('settings-form', dirty)
+
+  useEffect(() => {
+    if (!highlightRestart) return
+    document.getElementById('settings-restart-zero')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [highlightRestart, draft])
 
   useEffect(() => {
     if (!profile.data) return
@@ -97,6 +115,11 @@ export function SettingsPage() {
       profile.data.budgetAlertPercent ?? 70,
       profile.data.photoEvolutionEnabled !== false,
       profile.data.homeJourneyTimelineEnabled !== false,
+      profile.data.dailyReminderHour ?? 18,
+      profile.data.pushDailyReminderEnabled !== false,
+      profile.data.pushSummariesEnabled !== false,
+      profile.data.pushTipsEnabled !== false,
+      profile.data.pushNewsEnabled !== false,
     )
     setDraft(next)
     setSaved(next)
@@ -130,6 +153,11 @@ export function SettingsPage() {
         budgetAlertPercent: draft.budgetAlertPercent,
         photoEvolutionEnabled: draft.photoEvolutionEnabled,
         homeJourneyTimelineEnabled: draft.homeJourneyTimelineEnabled,
+        dailyReminderHour: draft.dailyReminderHour ?? 18,
+        pushDailyReminderEnabled: draft.pushDailyReminderEnabled !== false,
+        pushSummariesEnabled: draft.pushSummariesEnabled !== false,
+        pushTipsEnabled: draft.pushTipsEnabled !== false,
+        pushNewsEnabled: draft.pushNewsEnabled !== false,
       }),
     )
     if (!ok) return
@@ -263,6 +291,63 @@ export function SettingsPage() {
                 checked={draft.whatsAppNoticesEnabled !== false}
                 onChange={(event) => patch({ whatsAppNoticesEnabled: event.target.checked })}
               />
+            </fieldset>
+            <fieldset className={settingsStyles.commBox}>
+              <legend>Avisos no celular</legend>
+              <Field
+                className={settingsStyles.shortNumber}
+                label="Horário do lembrete diário"
+                name="dailyReminderHour"
+                type="number"
+                min={8}
+                max={20}
+                value={draft.dailyReminderHour ?? 18}
+                onChange={(event) =>
+                  patch({ dailyReminderHour: Number(event.target.value) || 18 })
+                }
+                hint="Entre 8h e 20h. Padrão 18h."
+              />
+              <CheckboxField
+                label="Lembrete diário pra lançar"
+                name="pushDailyReminderEnabled"
+                checked={draft.pushDailyReminderEnabled !== false}
+                onChange={(event) => patch({ pushDailyReminderEnabled: event.target.checked })}
+              />
+              <CheckboxField
+                label="Resumos da semana e do mês"
+                name="pushSummariesEnabled"
+                checked={draft.pushSummariesEnabled !== false}
+                onChange={(event) => patch({ pushSummariesEnabled: event.target.checked })}
+              />
+              <CheckboxField
+                label="Dicas da jornada"
+                name="pushTipsEnabled"
+                checked={draft.pushTipsEnabled !== false}
+                onChange={(event) => patch({ pushTipsEnabled: event.target.checked })}
+              />
+              <CheckboxField
+                label="Novidades e marcos"
+                name="pushNewsEnabled"
+                checked={draft.pushNewsEnabled !== false}
+                onChange={(event) => patch({ pushNewsEnabled: event.target.checked })}
+              />
+              <Button
+                id="settings-restart-zero"
+                type="button"
+                variant={highlightRestart ? 'primary' : 'secondary'}
+                onClick={() => {
+                  void privacy.run(async () => {
+                    await pushApi.restartFromZero()
+                    showSaveToast('Recomeçou do zero. A sequência conta a partir de agora.')
+                    profile.reload()
+                  })
+                }}
+              >
+                Recomeçar do zero
+              </Button>
+              <p className={styles.muted}>
+                Não apaga lançamentos. Só marca a data de volta e a sequência começa de novo.
+              </p>
             </fieldset>
             <Field
               className={settingsStyles.shortNumber}

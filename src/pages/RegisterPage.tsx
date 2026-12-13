@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { suggestEmailFix } from '../auth/emailTypo'
 import { formatCpfInput } from '../auth/loginIdentifier'
 import { useAuth } from '../auth/AuthProvider'
 import { appleSignInAvailable, requestAppleIdentityToken } from '../auth/apple'
@@ -52,6 +53,7 @@ export function RegisterPage() {
   const [error, setError] = useState<string | null>(null)
   const [googleMessage, setGoogleMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const emailSuggestion = emailLocked ? null : suggestEmailFix(email)
 
   if (session) {
     // A new account always still has to onboard. Going straight there avoids the blank
@@ -195,6 +197,15 @@ export function RegisterPage() {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
+        {emailSuggestion ? (
+          <p className={styles.notice} role="status">
+            Você quis dizer{' '}
+            <button type="button" className={styles.linkBtn} onClick={() => setEmail(emailSuggestion)}>
+              {emailSuggestion}
+            </button>
+            ?
+          </p>
+        ) : null}
         <Field
           label="CPF"
           name="cpf"

@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { familyApi, feedbackApi, gamificationApi } from '../api/finance'
+import { familyApi, feedbackApi, gamificationApi, pushApi } from '../api/finance'
 import { useAuth } from '../auth/AuthProvider'
 import { consoleShell } from '../auth/consoleAccess'
 import { AlertsBell } from '../components/AlertsBell'
@@ -204,6 +204,11 @@ export function AppShell() {
     if (!session) return
     trackJourney(pathname, 'Navigate')
   }, [pathname, session])
+
+  useEffect(() => {
+    if (!session) return
+    void pushApi.touchOpened().catch(() => undefined)
+  }, [session])
 
   async function applyTheme(themeId: ThemeId) {
     setTheme(themeId)
