@@ -305,7 +305,7 @@ export function SettingsPage() {
                 onChange={(event) =>
                   patch({ dailyReminderHour: Number(event.target.value) || 18 })
                 }
-                description="Entre 8h e 20h. Padrão 18h."
+                hint="Entre 8h e 20h. Padrão 18h."
               />
               <CheckboxField
                 label="Lembrete diário pra lançar"
