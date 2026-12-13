@@ -7,8 +7,9 @@ describe('release notes', () => {
     expect(RELEASE_NOTES[0]).toBe(current)
     expect(current.version).toBe('26.128')
     expect(current.date).toBe('13/12/2026')
-    expect(current.items.join(' ')).toContain('Android')
-    expect(current.items.join(' ')).toContain('iPhone')
+    expect(current.items.join(' ')).toContain('primeiro acesso')
+    expect(current.items.join(' ')).toContain('passa te informar')
+    expect(current.items.join(' ')).toContain('Ativar avisos neste aparelho')
     expect(RELEASE_NOTES.find((release) => release.version === '26.127')?.items.join(' ')).toContain(
       'primeiro acesso',
     )

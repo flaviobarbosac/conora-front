@@ -10,11 +10,11 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     version: '26.128',
     date: '13/12/2026',
     items: [
-      'iPhone e Android ficam na mesma versão.',
-      'No Android, o lembrete diário passa a mostrar os atalhos na notificação: não gastei nada hoje, lançar agora e lembrar mais tarde. No iPhone esses atalhos já estavam na 26.127.',
-      'No Raio-X, se a conta não tem valor orçado, o percentual fica amarelo e abre o Orçamento naquela conta e mês. Ao voltar, você cai de novo na mesma conta.',
-      'A tela de avisos no celular fecha depois do aceite. Em Configurações, dá para ativar avisos neste aparelho.',
-      'No menu do perfil, a opção Onboarding não aparece mais.',
+      'No fim do primeiro acesso, o Conora explica o que chega no celular e pede permissão para avisar. Quem já usa e ainda não autorizou vê essa tela uma vez.',
+      'Em Configurações, Comunicação: horário do lembrete diário, interruptores de lembrete, resumos, dicas e novidades, Recomeçar do zero e Ativar avisos neste aparelho.',
+      'O Conora passa te informar no ritmo do dia a dia: lembrete, dicas, conta fixa dois dias antes, atenção no orçamento e família quando alguém lança um gasto ou fecha uma meta. As mensagens não mostram valores da sua vida.',
+      'Na jornada, a pergunta de como você controlava antes (planilha, outro app ou nada) fica gravada. Planilha ou outro app abre Categorias para revisar os nomes.',
+      'No cadastro, se o e-mail tiver um domínio digitado errado, o Conora sugere a correção.',
     ],
   },
   {
