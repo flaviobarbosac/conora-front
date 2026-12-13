@@ -35,6 +35,8 @@ vi.mock('../api/finance/pushApi', () => ({
 
 vi.mock('./platform', () => ({
   isNativeApp: vi.fn(() => true),
+  isIosApp: vi.fn(() => false),
+  isAndroidApp: vi.fn(() => true),
 }))
 
 describe('pushNotifications', () => {

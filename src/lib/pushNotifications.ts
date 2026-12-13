@@ -1,8 +1,15 @@
 import { App } from '@capacitor/app'
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { pushApi, type PushPlatform } from '../api/finance/pushApi'
 import { getAccessToken } from '../api/client'
-import { isNativeApp } from './platform'
+import { isIosApp, isNativeApp } from './platform'
+
+type ConoraPushNative = {
+  requestPermission: () => Promise<{ receive: string; authorizationStatus: number }>
+  getPermissionStatus: () => Promise<{ receive: string; authorizationStatus: number }>
+}
+
+const ConoraPush = registerPlugin<ConoraPushNative>('ConoraPush')
 
 const TOKEN_KEY = 'conora.pushToken'
 const REGISTER_TIMEOUT_MS = 12_000
@@ -176,9 +183,16 @@ export async function ensurePushRegistration(): Promise<'registered' | 'denied' 
     const PushNotifications = await loadPlugin()
     if (!PushNotifications) return 'skipped'
 
-    // Always call requestPermissions. On iOS this is what creates the app under
-    // Settings → Notifications; checking first and skipping left some installs stuck
-    // with no Conora entry and no system dialog.
+    // iOS: ask via native UNUserNotificationCenter so the system dialog always runs
+    // when status is notDetermined (Capacitor alone was not showing it on TestFlight).
+    if (isIosApp()) {
+      const native = await ConoraPush.requestPermission()
+      if (native.receive !== 'granted') {
+        return 'denied'
+      }
+      return await registerWhenGranted(PushNotifications)
+    }
+
     const permission = await PushNotifications.requestPermissions()
     if (permission.receive !== 'granted') {
       return 'denied'
