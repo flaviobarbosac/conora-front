@@ -72,6 +72,8 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // Needed by ConoraMessagingService / DailyReminderNotifier (not exposed by the Capacitor module).
+    implementation "com.google.firebase:firebase-messaging:25.0.1"
     // Meta SDK: install and app activation events for Meta Ads app campaigns.
     implementation "com.facebook.android:facebook-core:19.0.1"
     // Play Install Referrer for acquisition channel in the console.
