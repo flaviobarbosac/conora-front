@@ -10,7 +10,8 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     version: '26.128',
     date: '13/12/2026',
     items: [
-      'No Android, o lembrete diário passa a mostrar os atalhos na notificação: não gastei nada hoje, lançar agora e lembrar mais tarde.',
+      'iPhone e Android ficam na mesma versão.',
+      'No Android, o lembrete diário passa a mostrar os atalhos na notificação: não gastei nada hoje, lançar agora e lembrar mais tarde. No iPhone esses atalhos já estavam na 26.127.',
     ],
   },
   {

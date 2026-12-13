@@ -1177,6 +1177,43 @@ export type ConsoleUserAccess = {
 
 export type LiveBroadcastTemplate = 'convite' | 'confirmacao' | 'lembrete' | 'agora'
 
+export type ConsoleManualWhatsAppTemplate = LiveBroadcastTemplate | 'livre'
+
+export type ConsoleSendResult = {
+  targeted: number
+  sent: number
+  skipped: number
+  failed: number
+  detail: string | null
+}
+
+export type ConsoleEmailSendInput = {
+  key: string
+  userIds: string[]
+  subject?: string
+  message?: string
+}
+
+export type ConsoleWhatsAppManualInput = {
+  template: ConsoleManualWhatsAppTemplate
+  userIds: string[]
+  eventName?: string
+  date?: string
+  time?: string
+  urlSuffix?: string
+  message?: string
+}
+
+export type ConsolePushSendInput = {
+  userIds: string[]
+  body: string
+  title?: string
+}
+
+export type WhatsAppWindowResponse = {
+  open: boolean
+}
+
 export type LiveBroadcastInput = {
   template: LiveBroadcastTemplate
   userIds: string[]
