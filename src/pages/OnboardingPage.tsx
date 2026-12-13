@@ -52,7 +52,7 @@ const STEPS: { id: Step; title: string; hint: string }[] = [
   {
     id: 'notifications',
     title: 'Avisos no celular',
-    hint: 'O Conora te chama pra lançar, sem cobrança.',
+    hint: 'Lembrete, resumo e avisos — no máximo dois por dia.',
   },
 ]
 
@@ -500,7 +500,7 @@ export function OnboardingPage() {
         <AccordionSection
           index={5}
           title="Avisos no celular"
-          hint="O Conora te chama pra lançar, sem cobrança."
+          hint="Lembrete, resumo e avisos — no máximo dois por dia."
           unlocked={isUnlocked('notifications')}
           active={step === 'notifications'}
           done={false}

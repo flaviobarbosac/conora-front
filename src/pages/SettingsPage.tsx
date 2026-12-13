@@ -332,6 +332,32 @@ export function SettingsPage() {
                 onChange={(event) => patch({ pushNewsEnabled: event.target.checked })}
               />
               <Button
+                id="settings-push-register"
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  void privacy.run(async () => {
+                    const { ensurePushRegistration } = await import('../lib/pushNotifications')
+                    const result = await ensurePushRegistration()
+                    if (result === 'registered') {
+                      showSaveToast('Avisos ativados neste aparelho.')
+                      return
+                    }
+                    if (result === 'denied') {
+                      showSaveToast('Permissão negada no celular. Ative nas configurações do sistema.')
+                      return
+                    }
+                    if (result === 'skipped') {
+                      showSaveToast('Só funciona no app do celular.')
+                      return
+                    }
+                    showSaveToast('Não deu para ativar. Tente de novo.')
+                  })
+                }}
+              >
+                Ativar avisos neste aparelho
+              </Button>
+              <Button
                 id="settings-restart-zero"
                 type="button"
                 variant={highlightRestart ? 'primary' : 'secondary'}
