@@ -12,6 +12,9 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     items: [
       'iPhone e Android ficam na mesma versão.',
       'No Android, o lembrete diário passa a mostrar os atalhos na notificação: não gastei nada hoje, lançar agora e lembrar mais tarde. No iPhone esses atalhos já estavam na 26.127.',
+      'No Raio-X, se a conta não tem valor orçado, o percentual fica amarelo e abre o Orçamento naquela conta e mês. Ao voltar, você cai de novo na mesma conta.',
+      'A tela de avisos no celular fecha depois do aceite. Em Configurações, dá para ativar avisos neste aparelho.',
+      'No menu do perfil, a opção Onboarding não aparece mais.',
     ],
   },
   {

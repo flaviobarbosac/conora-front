@@ -25,6 +25,41 @@ async function loadPlugin(): Promise<PushPlugin | null> {
   return mod.PushNotifications
 }
 
+async function registerWhenGranted(PushNotifications: PushPlugin): Promise<'registered' | 'failed'> {
+  try {
+    await registerDailyReminderActions(PushNotifications)
+    await attachListeners(PushNotifications)
+    await PushNotifications.register()
+    return 'registered'
+  } catch {
+    return 'failed'
+  }
+}
+
+/**
+ * Re-registers FCM/APNs when the OS already granted permission.
+ * Safe on every login: never opens the system prompt.
+ */
+export async function syncPushRegistration(): Promise<'registered' | 'denied' | 'skipped' | 'failed'> {
+  if (!isNativeApp() || !getAccessToken()) {
+    return 'skipped'
+  }
+
+  try {
+    const PushNotifications = await loadPlugin()
+    if (!PushNotifications) return 'skipped'
+
+    const permission = await PushNotifications.checkPermissions()
+    if (permission.receive !== 'granted') {
+      return permission.receive === 'denied' ? 'denied' : 'skipped'
+    }
+
+    return await registerWhenGranted(PushNotifications)
+  } catch {
+    return 'failed'
+  }
+}
+
 /** Asks for notification permission, then registers for FCM/APNs and POSTs the token. */
 export async function ensurePushRegistration(): Promise<'registered' | 'denied' | 'skipped' | 'failed'> {
   if (!isNativeApp() || !getAccessToken()) {
@@ -44,10 +79,7 @@ export async function ensurePushRegistration(): Promise<'registered' | 'denied' 
       return 'denied'
     }
 
-    await registerDailyReminderActions(PushNotifications)
-    await attachListeners(PushNotifications)
-    await PushNotifications.register()
-    return 'registered'
+    return await registerWhenGranted(PushNotifications)
   } catch {
     return 'failed'
   }

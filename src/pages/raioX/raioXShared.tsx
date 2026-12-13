@@ -125,7 +125,10 @@ export function TotalsCell({
 }: {
   totals: RaioXTotals
   stock?: boolean
-  /** Percent colors apply only on synthetic accounts. Analytical rows stay plain. */
+  /**
+   * Full progress tones (ok/over/muted) stay on synthetic rows.
+   * Analytical leaves stay plain — except unbudgeted (yellow + budget link).
+   */
   synthetic?: boolean
   onUnbudgetedClick?: () => void
   onActualClick?: () => void
@@ -146,7 +149,8 @@ export function TotalsCell({
   }
 
   const percent = progressPercent(totals)
-  const tone = synthetic ? progressTone(percent, totals) : null
+  const unbudgeted = Math.abs(totals.planned) <= 0.001
+  const tone = synthetic ? progressTone(percent, totals) : unbudgeted ? 'unbudgeted' : null
   const shown = percent === null ? 0 : percent
   const percentClass = tone ? `${styles.raioxPercent} ${toneClass(tone)}` : styles.raioxPercent
   const actualClass = `${styles.raioxAmount} ${styles.moneyValue}`
@@ -168,8 +172,9 @@ export function TotalsCell({
       ) : (
         <MoneyDisplay value={totals.actual} className={actualClass} />
       )}
-      {tone === 'unbudgeted' && onUnbudgetedClick ? (
-        <span
+      {unbudgeted && onUnbudgetedClick ? (
+        <button
+          type="button"
           className={`${percentClass} ${styles.raioxPercentLink}`}
           title="Definir orçamento desta conta"
           aria-label={`${formatPercent(shown)}. Definir orçamento desta conta`}
@@ -179,7 +184,7 @@ export function TotalsCell({
           }}
         >
           {formatPercentValue(shown)}
-        </span>
+        </button>
       ) : (
         <span className={percentClass} aria-label={formatPercent(shown)}>
           {formatPercentValue(shown)}

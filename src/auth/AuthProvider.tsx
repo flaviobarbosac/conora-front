@@ -79,7 +79,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!authReady || !session) {
       return
     }
-    // Push permission is asked after the explainer (onboarding / catch-up), not on login.
+    // Explainer/OS prompt: onboarding or catch-up. Here only re-POST the token if already granted.
+    void import('../lib/pushNotifications').then(({ syncPushRegistration }) => {
+      void syncPushRegistration()
+    })
     void import('../api/finance').then(({ pushApi }) => {
       void pushApi.touchOpened()
     })

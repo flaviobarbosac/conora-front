@@ -85,4 +85,22 @@ describe('pushNotifications', () => {
     expect(requestPermissions).toHaveBeenCalled()
     expect(register).toHaveBeenCalled()
   })
+
+  it('syncs token without asking when permission already granted', async () => {
+    checkPermissions.mockResolvedValue({ receive: 'granted' })
+    register.mockResolvedValue(undefined)
+
+    const { syncPushRegistration } = await import('./pushNotifications')
+    await expect(syncPushRegistration()).resolves.toBe('registered')
+    expect(requestPermissions).not.toHaveBeenCalled()
+    expect(register).toHaveBeenCalled()
+  })
+
+  it('skips sync when permission was never asked', async () => {
+    checkPermissions.mockResolvedValue({ receive: 'prompt' })
+
+    const { syncPushRegistration } = await import('./pushNotifications')
+    await expect(syncPushRegistration()).resolves.toBe('skipped')
+    expect(register).not.toHaveBeenCalled()
+  })
 })

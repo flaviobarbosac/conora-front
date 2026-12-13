@@ -18,14 +18,15 @@ export function PushPermissionPanel({ onDone, submitLabel = 'Continuar' }: Props
     setBusy(true)
     setError(null)
     try {
+      // Persist the explainer first, close the UI, then register in the background.
+      // Waiting on OS/FCM here used to leave the panel stuck after the person tapped Allow.
       await pushApi.markPermissionExplained()
-      if (requestPermission) {
-        await ensurePushRegistration()
-      }
       onDone()
+      if (requestPermission) {
+        void ensurePushRegistration()
+      }
     } catch {
       setError('Não deu para gravar. Tente de novo.')
-    } finally {
       setBusy(false)
     }
   }
@@ -33,8 +34,8 @@ export function PushPermissionPanel({ onDone, submitLabel = 'Continuar' }: Props
   return (
     <div>
       <p>
-        O Conora pode te chamar no celular, como um amigo: lembrete pra lançar o dia, resumo da semana, dicas
-        do método e avisos de conta. No máximo duas por dia, e você desliga o que quiser em Configurações.
+        Você pode receber no celular: lembrete pra lançar o dia, resumo da semana, dicas do método e avisos
+        de conta. No máximo dois por dia. Desliga o que quiser em Configurações.
       </p>
       <ErrorText message={error} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginTop: '1rem' }}>
