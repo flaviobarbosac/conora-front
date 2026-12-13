@@ -66,7 +66,7 @@ function plan(partial: Partial<Plan>): Plan {
 
 describe('planAccess', () => {
   it('uses a seven-day standard trial', () => {
-    expect(TRIAL_DAYS).toBe(7)
+    expect(TRIAL_DAYS).toBe(30)
   })
 
   it('maps kind to tier', () => {

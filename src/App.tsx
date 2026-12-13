@@ -58,6 +58,8 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { VerifyEmailPage } from './pages/VerifyEmailPage'
 import { WelcomePage } from './pages/WelcomePage'
 import { RetrospectivePage } from './pages/RetrospectivePage'
+import { PushPermissionCatchUp } from './components/PushPermissionCatchUp'
+import { PriorTrackingPage } from './pages/PriorTrackingPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { ShareTargetPage } from './pages/ShareTargetPage'
 import { WhatsAppPage } from './pages/WhatsAppPage'
@@ -196,6 +198,7 @@ export default function App() {
       {splashDone ? null : <Splash onFinished={() => setSplashDone(true)} />}
       <ConfirmDialogHost />
       <SaveToastHost />
+      <PushPermissionCatchUp />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/recuperar-senha" element={<ForgotPasswordPage />} />
@@ -243,6 +246,7 @@ export default function App() {
                 <Route path="/perfil" element={<ProfilePage />} />
                 <Route path="/perfil/senha" element={<ChangePasswordPage />} />
                 <Route path="/configuracoes" element={<SettingsPage />} />
+                <Route path="/jornada/como-controlava" element={<PriorTrackingPage />} />
                 <Route path="/feedbacks" element={<FeedbacksPage />} />
                 <Route path="/feedbacks/:id" element={<FeedbackRespostaPage />} />
                 <Route element={<RequireConsole />}>

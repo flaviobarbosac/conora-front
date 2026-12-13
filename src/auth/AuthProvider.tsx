@@ -79,8 +79,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!authReady || !session) {
       return
     }
-    void import('../lib/pushNotifications').then(({ ensurePushRegistration }) => {
-      void ensurePushRegistration()
+    // Push permission is asked after the explainer (onboarding / catch-up), not on login.
+    void import('../api/finance').then(({ pushApi }) => {
+      void pushApi.touchOpened()
     })
     void import('../lib/acquisitionCapture').then(({ captureAcquisitionOnce, stashWebAcquisitionFromUrl }) => {
       stashWebAcquisitionFromUrl()
