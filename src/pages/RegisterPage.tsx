@@ -12,6 +12,7 @@ import { Button } from '../components/ui/Button'
 import { Field } from '../components/ui/Field'
 import { PasswordField } from '../components/ui/PasswordField'
 import { AuthLayout } from '../layouts/AuthLayout'
+import { ApiError } from '../api/client'
 import { confirmInfo } from '../lib/confirm'
 import styles from './auth.module.css'
 
@@ -62,6 +63,7 @@ export function RegisterPage() {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [mailboxFull, setMailboxFull] = useState(false)
   const [googleMessage, setGoogleMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const emailSuggestion = emailLocked ? null : suggestEmailFix(email)
@@ -91,7 +93,37 @@ export function RegisterPage() {
     navigate(withUser, { replace: true })
   }
 
-  async function handleRegisterError(message: string, usuario?: string) {
+  function isMailboxFullError(caught: unknown): boolean {
+    return caught instanceof ApiError && caught.code === 'mailbox-full'
+  }
+
+  async function sendByWhatsApp() {
+    setChannel('whatsapp')
+    setError(null)
+    if (digitsOnly(whatsapp).length < 10) {
+      setError('Informe o WhatsApp com DDD.')
+      return
+    }
+
+    setBusy(true)
+    try {
+      await register(name, email, cpf, password, digitsOnly(whatsapp), 'whatsapp')
+      setMailboxFull(false)
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : 'Não foi possível criar o acesso.'
+      await handleRegisterError(message, email, caught)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleRegisterError(message: string, usuario?: string, caught?: unknown) {
+    if (isMailboxFullError(caught)) {
+      setMailboxFull(true)
+      setChannel('email')
+      setError(message)
+      return
+    }
     if (isValidationSent(message)) {
       const title = /whatsapp/i.test(message) ? 'Verifique seu WhatsApp' : 'Verifique seu e-mail'
       await confirmInfo(message, { title })
@@ -111,6 +143,7 @@ export function RegisterPage() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    setMailboxFull(false)
     if (password.length < 8) {
       setError('Senha deve ter no mínimo 8 caracteres.')
       return
@@ -129,7 +162,7 @@ export function RegisterPage() {
       await register(name, email, cpf, password, channel === 'whatsapp' ? digitsOnly(whatsapp) : '', channel)
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : 'Não foi possível criar o acesso.'
-      await handleRegisterError(message, email)
+      await handleRegisterError(message, email, caught)
     } finally {
       setBusy(false)
     }
@@ -269,7 +302,7 @@ export function RegisterPage() {
             />
             E-mail
           </label>
-          <label className={styles.hint}>
+          <label className={mailboxFull ? `${styles.hint} ${styles.channelAlert}` : styles.hint}>
             <input
               type="radio"
               name="channel"
@@ -280,6 +313,14 @@ export function RegisterPage() {
             WhatsApp
           </label>
         </fieldset>
+        {mailboxFull ? (
+          <div className={styles.notice} role="status">
+            <p>A confirmação pode ir pelo WhatsApp.</p>
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => void sendByWhatsApp()}>
+              Enviar pelo WhatsApp
+            </Button>
+          </div>
+        ) : null}
         {channel === 'whatsapp' ? (
           <Field
             label="WhatsApp"

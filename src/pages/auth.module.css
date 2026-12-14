@@ -99,6 +99,12 @@
   font-weight: var(--weight-medium);
 }
 
+.channelAlert {
+  outline: 2px solid var(--primary);
+  border-radius: 8px;
+  padding: var(--space-2);
+}
+
 .linkBtn {
   border: 0;
   padding: 0;

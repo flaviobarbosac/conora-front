@@ -126,17 +126,31 @@ type RequestOptions = {
   auth?: boolean
 }
 
-async function parseError(response: Response): Promise<string> {
+export class ApiError extends Error {
+  readonly code?: string
+
+  constructor(message: string, code?: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = code
+  }
+}
+
+async function parseError(response: Response): Promise<{ message: string; code?: string }> {
   try {
     const payload = (await response.json()) as {
       title?: string
       detail?: string
+      code?: string
       errors?: Record<string, string[]>
     }
     const fieldError = payload.errors ? Object.values(payload.errors).flat().find(Boolean) : undefined
-    return fieldError ?? payload.detail ?? payload.title ?? response.statusText
+    return {
+      message: fieldError ?? payload.detail ?? payload.title ?? response.statusText,
+      code: payload.code,
+    }
   } catch {
-    return response.statusText
+    return { message: response.statusText }
   }
 }
 
@@ -237,7 +251,8 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   }
 
   if (!response.ok) {
-    throw new Error(await parseError(response))
+    const parsed = await parseError(response)
+    throw new ApiError(parsed.message, parsed.code)
   }
 
   return (await response.json()) as T
@@ -263,7 +278,8 @@ export async function apiFormData<T>(path: string, form: FormData, method = 'POS
   }
 
   if (!response.ok) {
-    throw new Error(await parseError(response))
+    const parsed = await parseError(response)
+    throw new ApiError(parsed.message, parsed.code)
   }
 
   return (await response.json()) as T
@@ -344,7 +360,8 @@ export async function apiBlob(path: string): Promise<{ blob: Blob; fileName: str
   }
 
   if (!response.ok) {
-    throw new Error(await parseError(response))
+    const parsed = await parseError(response)
+    throw new ApiError(parsed.message, parsed.code)
   }
 
   const disposition = response.headers.get('Content-Disposition') ?? ''
