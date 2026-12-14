@@ -74,31 +74,6 @@ export function RegisterPage() {
   const [busy, setBusy] = useState(false)
   const emailSuggestion = emailLocked ? null : suggestEmailFix(email)
 
-  if (session) {
-    // A new account always still has to onboard. Going straight there avoids the blank
-    // frame on "/" while the app checks the profile.
-    const next = afterRegister === '/' ? '/onboarding' : afterRegister
-    return <Navigate to={next} replace />
-  }
-
-  function goRecover() {
-    const usuario = cpf.trim() || email.trim()
-    const to = usuario ? `/recuperar-senha?usuario=${encodeURIComponent(usuario)}` : '/recuperar-senha'
-    navigate(to)
-  }
-
-  async function goLoginBecauseExists(message: string, usuario?: string) {
-    const base =
-      loginTo.includes('?')
-        ? `${loginTo}&aviso=conta-existe`
-        : `${loginTo}?aviso=conta-existe`
-    const withUser = usuario?.trim()
-      ? `${base}&usuario=${encodeURIComponent(usuario.trim())}`
-      : base
-    await confirmInfo(message, { title: 'Conta existente' })
-    navigate(withUser, { replace: true })
-  }
-
   useEffect(() => {
     if (!pendingDeliveryEmail) return
     let stopped = false
@@ -133,6 +108,31 @@ export function RegisterPage() {
       window.clearInterval(timer)
     }
   }, [pendingDeliveryEmail])
+
+  if (session) {
+    // A new account always still has to onboard. Going straight there avoids the blank
+    // frame on "/" while the app checks the profile.
+    const next = afterRegister === '/' ? '/onboarding' : afterRegister
+    return <Navigate to={next} replace />
+  }
+
+  function goRecover() {
+    const usuario = cpf.trim() || email.trim()
+    const to = usuario ? `/recuperar-senha?usuario=${encodeURIComponent(usuario)}` : '/recuperar-senha'
+    navigate(to)
+  }
+
+  async function goLoginBecauseExists(message: string, usuario?: string) {
+    const base =
+      loginTo.includes('?')
+        ? `${loginTo}&aviso=conta-existe`
+        : `${loginTo}?aviso=conta-existe`
+    const withUser = usuario?.trim()
+      ? `${base}&usuario=${encodeURIComponent(usuario.trim())}`
+      : base
+    await confirmInfo(message, { title: 'Conta existente' })
+    navigate(withUser, { replace: true })
+  }
 
   function isMailboxFullError(caught: unknown): boolean {
     return caught instanceof ApiError && caught.code === 'mailbox-full'
