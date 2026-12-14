@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { latestRelease, RELEASE_NOTES } from './releaseNotes'
 
 describe('release notes', () => {
-  it('starts with 26.130 and keeps the shared-month note and 26.100', () => {
+  it('starts with 26.131 and keeps the shared-month note and 26.100', () => {
     const current = latestRelease()
     expect(RELEASE_NOTES[0]).toBe(current)
-    expect(current.version).toBe('26.130')
+    expect(current.version).toBe('26.131')
     expect(current.date).toBe('14/12/2026')
     expect(current.items.join(' ')).toContain('caixa de e-mail')
     expect(current.items.join(' ')).toContain('WhatsApp')
+    expect(current.items.join(' ')).toContain('Recuperar conta')
+    expect(current.items.join(' ')).toContain('Recuperar senha')
+    expect(current.items.join(' ')).toContain('7 dias')
     expect(current.items.join(' ').toLowerCase()).not.toContain('console')
-    expect(RELEASE_NOTES.find((release) => release.version === '26.129')?.items.join(' ')).toContain(
-      'Recuperar conta',
-    )
-    expect(RELEASE_NOTES.find((release) => release.version === '26.129')?.items.join(' ')).toContain('7 dias')
+    expect(RELEASE_NOTES.find((release) => release.version === '26.129')).toBeUndefined()
     expect(RELEASE_NOTES.find((release) => release.version === '26.128')?.items.join(' ')).toContain(
       'primeiro acesso',
     )
