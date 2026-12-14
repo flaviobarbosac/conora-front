@@ -28,6 +28,7 @@ import {
   ONBOARDING_WELCOME_VIDEO_ID,
 } from '../lib/onboardingVideos'
 import { PushPermissionPanel } from '../components/PushPermissionPanel'
+import { isMobileDevice } from '../lib/platform'
 import { showSaveToast } from '../lib/saveToast'
 import pageStyles from './pageStyles'
 import onboardingStyles from './onboarding/onboarding.module.css'
@@ -323,8 +324,17 @@ export function OnboardingPage() {
 
   function finishFromInstructions() {
     setInstructionsSeen(true)
+    if (!isMobileDevice()) {
+      void finish({ instructionsDone: true })
+      return
+    }
     setStep('notifications')
   }
+
+  useEffect(() => {
+    if (!hydrated || step !== 'notifications' || isMobileDevice()) return
+    void finish({ instructionsDone: true })
+  }, [hydrated, step])
 
   if (welcomeOnly && !replay && !profile.data) {
     return <Loading />
@@ -492,11 +502,12 @@ export function OnboardingPage() {
           )}
           <div className={styles.formActions}>
             <Button disabled={!instructionsEnded || complete.busy} onClick={() => finishFromInstructions()}>
-              Continuar
+              {isMobileDevice() ? 'Continuar' : 'Concluir e entrar'}
             </Button>
           </div>
         </AccordionSection>
 
+        {isMobileDevice() ? (
         <AccordionSection
           index={5}
           title="Avisos no celular"
@@ -508,8 +519,10 @@ export function OnboardingPage() {
           <PushPermissionPanel
             submitLabel="Concluir e entrar"
             onDone={() => void finish({ instructionsDone: true })}
+            onSkip={() => void finish({ instructionsDone: true })}
           />
         </AccordionSection>
+        ) : null}
       </div>
     </div>
   )

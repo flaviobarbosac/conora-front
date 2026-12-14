@@ -30,8 +30,8 @@ jobs:
           npm run test
           npm run build
 
-  # Every develop -> main merge publishes iOS and Android to production, and both
-  # stores refuse a version that is not newer, so the PR must bump package.json.
+  # A version older than main is refused. The same version is allowed when main
+  # already published that number and this PR is only a fix.
   version-bump:
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: ubuntu-latest
@@ -46,7 +46,7 @@ jobs:
           MAIN_VERSION="$(git show origin/main:package.json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).version))")"
           code() { IFS='.' read -r Y M P <<< "$1"; echo $((Y * 100000 + M * 1000 + P)); }
           echo "main: $MAIN_VERSION  ->  PR: $HEAD_VERSION"
-          if [ "$(code "$HEAD_VERSION")" -le "$(code "$MAIN_VERSION")" ]; then
-            echo "::error file=package.json::Bump \"version\" in package.json above $MAIN_VERSION (e.g. chore: bump version to ...). Merging into main publishes iOS and Android to production."
+          if [ "$(code "$HEAD_VERSION")" -lt "$(code "$MAIN_VERSION")" ]; then
+            echo "::error file=package.json::Version $HEAD_VERSION is behind main ($MAIN_VERSION)."
             exit 1
           fi

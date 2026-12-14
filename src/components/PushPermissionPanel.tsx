@@ -6,11 +6,13 @@ import { ErrorText } from './ui/Feedback'
 
 type Props = {
   onDone: () => void
+  /** Leaves the step without calling the API that records the choice. */
+  onSkip?: () => void
   submitLabel?: string
 }
 
 /** Explains what the person will receive, then asks for OS permission. */
-export function PushPermissionPanel({ onDone, submitLabel = 'Continuar' }: Props) {
+export function PushPermissionPanel({ onDone, onSkip, submitLabel = 'Continuar' }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -42,9 +44,15 @@ export function PushPermissionPanel({ onDone, submitLabel = 'Continuar' }: Props
         <Button disabled={busy} onClick={() => void finish(true)}>
           {submitLabel}
         </Button>
-        <Button variant="ghost" disabled={busy} onClick={() => void finish(false)}>
-          Agora não
-        </Button>
+        {onSkip ? (
+          <Button variant="ghost" disabled={busy} onClick={onSkip}>
+            Pular
+          </Button>
+        ) : (
+          <Button variant="ghost" disabled={busy} onClick={() => void finish(false)}>
+            Agora não
+          </Button>
+        )}
       </div>
     </div>
   )
