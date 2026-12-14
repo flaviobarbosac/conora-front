@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { suggestEmailFix } from '../auth/emailTypo'
 import { formatCpfInput } from '../auth/loginIdentifier'
@@ -12,7 +12,8 @@ import { Button } from '../components/ui/Button'
 import { Field } from '../components/ui/Field'
 import { PasswordField } from '../components/ui/PasswordField'
 import { AuthLayout } from '../layouts/AuthLayout'
-import { ApiError, authApi } from '../api/client'
+import { ApiError, authApi, type AuthResponse } from '../api/client'
+import { logCompleteRegistration } from '../lib/metaEvents'
 import { confirmInfo } from '../lib/confirm'
 import styles from './auth.module.css'
 
@@ -51,7 +52,7 @@ function formatPhone(value: string): string {
 }
 
 export function RegisterPage() {
-  const { session, register, registerGoogle, registerApple } = useAuth()
+  const { session, register, registerGoogle, registerApple, acceptSession } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const afterRegister = safeReturnTo(searchParams.get('returnTo'))
@@ -72,6 +73,10 @@ export function RegisterPage() {
   const [pendingDeliveryEmail, setPendingDeliveryEmail] = useState<string | null>(null)
   const [googleMessage, setGoogleMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [awaitingCode, setAwaitingCode] = useState(false)
+  const [digits, setDigits] = useState<string[]>(() => Array(6).fill(''))
+  const codeBoxes = useRef<Array<HTMLInputElement | null>>([])
+  const confirmingCode = useRef(false)
   const emailSuggestion = emailLocked ? null : suggestEmailFix(email)
 
   useEffect(() => {
@@ -168,12 +173,15 @@ export function RegisterPage() {
     }
     if (isValidationSent(message)) {
       const byWhatsApp = /whatsapp/i.test(message)
-      if (!byWhatsApp) {
-        const watched = emailInValidationMessage(message) ?? email.trim()
-        if (watched.includes('@')) setPendingDeliveryEmail(watched)
+      if (byWhatsApp) {
+        setAwaitingCode(true)
+        setDigits(Array(6).fill(''))
+        setError(null)
+        return
       }
-      const title = byWhatsApp ? 'Verifique seu WhatsApp' : 'Verifique seu e-mail'
-      await confirmInfo(message, { title })
+      const watched = emailInValidationMessage(message) ?? email.trim()
+      if (watched.includes('@')) setPendingDeliveryEmail(watched)
+      await confirmInfo(message, { title: 'Verifique seu e-mail' })
       return
     }
     if (isDuplicateCpfMessage(message)) {
@@ -185,6 +193,51 @@ export function RegisterPage() {
       return
     }
     setError(message)
+  }
+
+  async function confirmCode(typed: string) {
+    if (typed.length !== 6 || confirmingCode.current) return
+    confirmingCode.current = true
+    setBusy(true)
+    setError(null)
+    try {
+      const auth: AuthResponse = await authApi.verifyEmail(typed)
+      logCompleteRegistration(auth.userId)
+      acceptSession(auth)
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Código inválido. Tente de novo.')
+    } finally {
+      confirmingCode.current = false
+      setBusy(false)
+    }
+  }
+
+  function onCodeBoxChange(index: number, raw: string) {
+    const incoming = digitsOnly(raw)
+    if (!incoming) {
+      setDigits((current) => current.map((digit, i) => (i === index ? '' : digit)))
+      return
+    }
+    const next = [...digits]
+    incoming
+      .slice(0, 6 - index)
+      .split('')
+      .forEach((char, offset) => {
+        next[index + offset] = char
+      })
+    setDigits(next)
+    const focusAt = Math.min(index + incoming.length, 5)
+    codeBoxes.current[focusAt]?.focus()
+    if (next.every((digit) => digit.length === 1)) void confirmCode(next.join(''))
+  }
+
+  function onCodeBoxKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key !== 'Backspace' || digits[index] || index === 0) return
+    event.preventDefault()
+    const next = [...digits]
+    next[index - 1] = ''
+    setDigits(next)
+    codeBoxes.current[index - 1]?.focus()
   }
 
   async function onSubmit(event: FormEvent) {
@@ -250,11 +303,13 @@ export function RegisterPage() {
 
   return (
     <AuthLayout
-      title="Criar conta"
+      title={awaitingCode ? 'Código do WhatsApp' : 'Criar conta'}
       subtitle={
-        emailLocked
-          ? `Convite para ${invitedEmail}. Complete o cadastro com este e-mail.`
-          : 'Crie um acesso novo com e-mail e senha, Google ou Apple. Cada provedor gera uma conta Conora separada.'
+        awaitingCode
+          ? 'Digite o código de 6 dígitos que chegou no WhatsApp. Ele vale 7 dias.'
+          : emailLocked
+            ? `Convite para ${invitedEmail}. Complete o cadastro com este e-mail.`
+            : 'Crie um acesso novo com e-mail e senha, Google ou Apple. Cada provedor gera uma conta Conora separada.'
       }
       footer={
         <>
@@ -262,6 +317,37 @@ export function RegisterPage() {
         </>
       }
     >
+      {awaitingCode ? (
+        <form className={styles.form} onSubmit={(event) => event.preventDefault()}>
+          <p className={styles.notice} role="status">
+            Digite o código de 6 dígitos que chegou no WhatsApp.
+          </p>
+          <div className={styles.codeBoxes} role="group" aria-label="Código">
+            {digits.map((digit, index) => (
+              <input
+                key={index}
+                ref={(element) => {
+                  codeBoxes.current[index] = element
+                }}
+                className={styles.codeBox}
+                inputMode="numeric"
+                autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                aria-label={`Dígito ${index + 1}`}
+                maxLength={index === 0 ? 6 : 1}
+                value={digit}
+                onChange={(event) => onCodeBoxChange(index, event.target.value)}
+                onKeyDown={(event) => onCodeBoxKeyDown(index, event)}
+              />
+            ))}
+          </div>
+          {error ? (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          ) : null}
+        </form>
+      ) : null}
+      {!awaitingCode ? (
       <form className={styles.form} onSubmit={(event) => void onSubmit(event)}>
         {missingAccount ? (
           <p className={styles.notice} role="status">
@@ -395,6 +481,7 @@ export function RegisterPage() {
           </Button>
         </div>
       </form>
+      ) : null}
     </AuthLayout>
   )
 }
