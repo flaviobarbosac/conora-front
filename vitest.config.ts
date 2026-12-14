@@ -1,9 +1,12 @@
+import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
+  plugins: [react()],
+  esbuild: { jsx: 'automatic' },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'text-summary', 'json-summary'],
@@ -11,6 +14,7 @@ export default defineConfig({
       include: ['src/lib/**/*.ts', 'src/theme/**/*.ts'],
       exclude: [
         'src/**/*.test.ts',
+        'src/**/*.test.tsx',
         'src/**/*.d.ts',
         // Native / DOM / Capacitor adapters — covered by device/E2E, not Vitest node.
         'src/lib/voiceDraft.ts',

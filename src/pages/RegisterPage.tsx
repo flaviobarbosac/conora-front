@@ -38,7 +38,7 @@ function isValidationSent(message: string): boolean {
 }
 
 function emailInValidationMessage(message: string): string | null {
-  const match = /para\s+(\S+?)\./i.exec(message)
+  const match = /para\s+(\S+@\S+?)\.\s/i.exec(message)
   return match?.[1]?.includes('@') ? match[1] : null
 }
 
