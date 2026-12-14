@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { suggestEmailFix } from '../auth/emailTypo'
 import { formatCpfInput } from '../auth/loginIdentifier'
+import { digitsOnly } from '../lib/onboardingFlow'
 import { useAuth } from '../auth/AuthProvider'
 import { appleSignInAvailable, requestAppleIdentityToken } from '../auth/apple'
 import { requestGoogleIdToken } from '../auth/google'
@@ -31,8 +32,16 @@ function isAlreadyRegisteredMessage(message: string): boolean {
   )
 }
 
-function isPreRegistrationEmailSent(message: string): boolean {
-  return /enviamos um e-mail de validação/i.test(message)
+function isValidationSent(message: string): boolean {
+  return /enviamos um e-mail de validação|enviamos uma mensagem no whatsapp/i.test(message)
+}
+
+function formatPhone(value: string): string {
+  const d = digitsOnly(value).slice(0, 11)
+  if (d.length <= 2) return d
+  if (d.length <= 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
 }
 
 export function RegisterPage() {
@@ -47,6 +56,8 @@ export function RegisterPage() {
   const showApple = appleSignInAvailable()
   const [name, setName] = useState('')
   const [email, setEmail] = useState(invitedEmail)
+  const [whatsapp, setWhatsapp] = useState('')
+  const [channel, setChannel] = useState<'email' | 'whatsapp'>('email')
   const [cpf, setCpf] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -62,6 +73,12 @@ export function RegisterPage() {
     return <Navigate to={next} replace />
   }
 
+  function goRecover() {
+    const usuario = cpf.trim() || email.trim()
+    const to = usuario ? `/recuperar-senha?usuario=${encodeURIComponent(usuario)}` : '/recuperar-senha'
+    navigate(to)
+  }
+
   async function goLoginBecauseExists(message: string, usuario?: string) {
     const base =
       loginTo.includes('?')
@@ -75,8 +92,9 @@ export function RegisterPage() {
   }
 
   async function handleRegisterError(message: string, usuario?: string) {
-    if (isPreRegistrationEmailSent(message)) {
-      await confirmInfo(message, { title: 'Verifique seu e-mail' })
+    if (isValidationSent(message)) {
+      const title = /whatsapp/i.test(message) ? 'Verifique seu WhatsApp' : 'Verifique seu e-mail'
+      await confirmInfo(message, { title })
       return
     }
     if (isDuplicateCpfMessage(message)) {
@@ -101,10 +119,14 @@ export function RegisterPage() {
       setError('As senhas não conferem.')
       return
     }
+    if (channel === 'whatsapp' && digitsOnly(whatsapp).length < 10) {
+      setError('Informe o WhatsApp com DDD.')
+      return
+    }
 
     setBusy(true)
     try {
-      await register(name, email, cpf, password)
+      await register(name, email, cpf, password, channel === 'whatsapp' ? digitsOnly(whatsapp) : '', channel)
     } catch (caught) {
       const message = caught instanceof Error ? caught.message : 'Não foi possível criar o acesso.'
       await handleRegisterError(message, email)
@@ -235,6 +257,41 @@ export function RegisterPage() {
           onChange={(event) => setConfirmPassword(event.target.value)}
           hint="Digite a mesma senha de novo."
         />
+        <fieldset className={styles.channel}>
+          <legend>Onde enviar a validação</legend>
+          <label className={styles.hint}>
+            <input
+              type="radio"
+              name="channel"
+              value="email"
+              checked={channel === 'email'}
+              onChange={() => setChannel('email')}
+            />
+            E-mail
+          </label>
+          <label className={styles.hint}>
+            <input
+              type="radio"
+              name="channel"
+              value="whatsapp"
+              checked={channel === 'whatsapp'}
+              onChange={() => setChannel('whatsapp')}
+            />
+            WhatsApp
+          </label>
+        </fieldset>
+        {channel === 'whatsapp' ? (
+          <Field
+            label="WhatsApp"
+            name="whatsapp"
+            inputMode="numeric"
+            autoComplete="tel"
+            required
+            value={whatsapp}
+            onChange={(event) => setWhatsapp(formatPhone(event.target.value))}
+            hint="Com DDD. A validação chega nesse número."
+          />
+        ) : null}
         {error ? (
           <p className={styles.error} role="alert">
             {error}
@@ -243,6 +300,9 @@ export function RegisterPage() {
         <div className={styles.actions}>
           <Button type="submit" disabled={busy} aria-busy={busy}>
             {busy ? 'Criando…' : 'Criar conta'}
+          </Button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={goRecover}>
+            Recuperar senha
           </Button>
         </div>
       </form>

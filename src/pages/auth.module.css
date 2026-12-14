@@ -84,6 +84,21 @@
   background: var(--border-subtle);
 }
 
+.channel {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.channel legend {
+  padding: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
 .linkBtn {
   border: 0;
   padding: 0;

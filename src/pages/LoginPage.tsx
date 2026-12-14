@@ -186,7 +186,7 @@ export function LoginPage() {
           onChange={(event) => setPassword(event.target.value)}
           hint={
             <Link className={styles.linkBtn} to={forgotTo}>
-              Esqueci a senha
+              Recuperar senha
             </Link>
           }
         />
@@ -198,6 +198,9 @@ export function LoginPage() {
         <div className={styles.actions}>
           <Button type="submit" disabled={busy} aria-busy={busy}>
             {busy ? 'Entrando…' : 'Entrar'}
+          </Button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={() => navigate(forgotTo)}>
+            Recuperar conta
           </Button>
           {fromInvite ? null : (
             <>

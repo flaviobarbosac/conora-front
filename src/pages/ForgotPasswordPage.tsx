@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { authApi } from '../api/client'
 import { formatLoginUsuario } from '../auth/loginIdentifier'
 import { Button } from '../components/ui/Button'
@@ -8,10 +8,10 @@ import { AuthLayout } from '../layouts/AuthLayout'
 import styles from './auth.module.css'
 
 export function ForgotPasswordPage() {
-  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [usuario, setUsuario] = useState(() => searchParams.get('usuario') ?? '')
   const [error, setError] = useState<string | null>(null)
+  const [sentTo, setSentTo] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   async function onSubmit(event: FormEvent) {
@@ -19,12 +19,12 @@ export function ForgotPasswordPage() {
     setBusy(true)
     setError(null)
     try {
-      await authApi.forgotPassword(usuario)
-      const params = new URLSearchParams({ aviso: 'email-enviado' })
-      if (usuario.trim()) {
-        params.set('usuario', usuario.trim())
+      const result = await authApi.forgotPassword(usuario)
+      if (!result.email) {
+        setError('Não encontramos uma conta com esse CPF ou e-mail.')
+        return
       }
-      navigate(`/login?${params.toString()}`, { replace: true })
+      setSentTo(result.email)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Não foi possível enviar o link.')
     } finally {
@@ -42,29 +42,35 @@ export function ForgotPasswordPage() {
         </>
       }
     >
-      <form className={styles.form} onSubmit={(event) => void onSubmit(event)} noValidate>
-        <Field
-          label="CPF ou e-mail"
-          name="usuario"
-          type="text"
-          inputMode="email"
-          autoComplete="username"
-          autoFocus
-          required
-          value={usuario}
-          onChange={(event) => setUsuario(formatLoginUsuario(event.target.value))}
-        />
-        {error ? (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        ) : null}
-        <div className={styles.actions}>
-          <Button type="submit" disabled={busy} aria-busy={busy}>
-            {busy ? 'Enviando…' : 'Enviar link'}
-          </Button>
-        </div>
-      </form>
+      {sentTo ? (
+        <p className={styles.notice} role="status">
+          Enviamos um e-mail para {sentTo}
+        </p>
+      ) : (
+        <form className={styles.form} onSubmit={(event) => void onSubmit(event)} noValidate>
+          <Field
+            label="CPF ou e-mail"
+            name="usuario"
+            type="text"
+            inputMode="email"
+            autoComplete="username"
+            autoFocus
+            required
+            value={usuario}
+            onChange={(event) => setUsuario(formatLoginUsuario(event.target.value))}
+          />
+          {error ? (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className={styles.actions}>
+            <Button type="submit" disabled={busy} aria-busy={busy}>
+              {busy ? 'Enviando…' : 'Enviar link'}
+            </Button>
+          </div>
+        </form>
+      )}
     </AuthLayout>
   )
 }

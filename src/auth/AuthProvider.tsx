@@ -21,7 +21,14 @@ type AuthContextValue = {
   /** Persist tokens and set session without a full page reload (e-mail validation handoff). */
   acceptSession: (auth: AuthResponse) => void
   login: (usuario: string, password: string) => Promise<void>
-  register: (name: string, email: string, cpf: string, password: string) => Promise<void>
+  register: (
+    name: string,
+    email: string,
+    cpf: string,
+    password: string,
+    whatsapp: string,
+    channel: 'email' | 'whatsapp',
+  ) => Promise<void>
   loginGoogle: (idToken: string) => Promise<void>
   registerGoogle: (idToken: string) => Promise<void>
   loginApple: (identityToken: string, name?: string | null, email?: string | null) => Promise<void>
@@ -106,8 +113,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const register = useCallback(
-    async (name: string, email: string, cpf: string, password: string) => {
-      const auth = await authApi.register(name, email, cpf, password)
+    async (name: string, email: string, cpf: string, password: string, whatsapp: string, channel: 'email' | 'whatsapp') => {
+      const auth = await authApi.register(name, email, cpf, password, whatsapp, channel)
       applyAuth(auth)
       logCompleteRegistration(auth.userId, 'email')
       void import('../lib/journeyTrack').then(({ trackJourney }) => trackJourney('/', 'Register'))
