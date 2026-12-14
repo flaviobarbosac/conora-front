@@ -7,6 +7,13 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.130',
+    date: '14/12/2026',
+    items: [
+      'No cadastro, se a confirmação não sair porque a caixa de e-mail está cheia, o Conora avisa e oferece enviar pelo WhatsApp.',
+    ],
+  },
+  {
     version: '26.129',
     date: '14/12/2026',
     items: [
