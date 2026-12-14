@@ -1,12 +1,6 @@
-import { registerPlugin } from '@capacitor/core'
 import { familyApi } from '../api/finance'
+import { ConoraMetaSdk } from './conoraMetaSdk'
 import { isNativeApp } from './platform'
-
-type ConoraMetaSdkPlugin = {
-  getInstallReferrer(): Promise<{ referrer: string }>
-}
-
-const ConoraMetaSdk = registerPlugin<ConoraMetaSdkPlugin>('ConoraMetaSdk')
 
 const STORAGE_KEY = 'conora.acquisition.done'
 

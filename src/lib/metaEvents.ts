@@ -1,5 +1,5 @@
-import { registerPlugin } from '@capacitor/core'
 import type { Achievement, PlanOffer } from '../api/finance/types'
+import { ConoraMetaSdk } from './conoraMetaSdk'
 import { isNativeApp } from './platform'
 
 /**
@@ -22,12 +22,6 @@ export const META_EVENTS = {
 
 export type MetaEventName = (typeof META_EVENTS)[keyof typeof META_EVENTS]
 export type MetaEventParams = Record<string, string | number>
-
-type ConoraMetaSdkPlugin = {
-  logEvent(options: { name: string; params?: MetaEventParams; valueToSum?: number }): Promise<{ logged: boolean }>
-}
-
-const ConoraMetaSdk = registerPlugin<ConoraMetaSdkPlugin>('ConoraMetaSdk')
 
 /** Milestones earned longer ago than this are treated as history, not a new conquest. */
 export const MILESTONE_FRESH_MS = 7 * 24 * 60 * 60 * 1000
