@@ -7,7 +7,7 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
-    version: '26.131',
+    version: '26.130',
     date: '14/12/2026',
     items: [
       'No cadastro, dá para escolher se a confirmação da conta chega por e-mail ou por WhatsApp. O e-mail já vem marcado. O número do WhatsApp só aparece quando essa opção é escolhida, e precisa do DDD.',
