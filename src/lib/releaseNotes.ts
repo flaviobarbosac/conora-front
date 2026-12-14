@@ -10,6 +10,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     version: '26.131',
     date: '14/12/2026',
     items: [
+      'Os cálculos do mês, do orçamento e do Raio-X ficaram mais precisos.',
       'No cadastro, a confirmação por WhatsApp pede o código de 6 dígitos que chegou na mensagem. O e-mail continua com o link.',
       'No primeiro acesso pelo site, o passo de avisos no celular não aparece. No celular, esse passo pode ser pulado.',
       'Se a confirmação do cadastro não chegar porque a caixa de e-mail está cheia, mesmo quando o aviso só aparece depois, o Conora mostra o aviso e oferece enviar pelo WhatsApp.',
