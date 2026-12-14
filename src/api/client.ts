@@ -379,6 +379,12 @@ export const authApi = {
       auth: false,
       body: { usuario, password },
     }),
+  signupDelivery: (email: string) =>
+    apiFetch<{ code: string | null; message: string | null }>('/auth/register/delivery', {
+      method: 'POST',
+      auth: false,
+      body: { email },
+    }),
   register: (
     name: string,
     email: string,
