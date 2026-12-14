@@ -362,11 +362,18 @@ export const authApi = {
       auth: false,
       body: { usuario, password },
     }),
-  register: (name: string, email: string, cpf: string, password: string) =>
+  register: (
+    name: string,
+    email: string,
+    cpf: string,
+    password: string,
+    whatsapp: string,
+    channel: 'email' | 'whatsapp',
+  ) =>
     apiFetch<AuthResponse>('/auth/register', {
       method: 'POST',
       auth: false,
-      body: { name, email, cpf, password },
+      body: { name, email, cpf, password, whatsapp, channel },
     }),
   google: (idToken: string, intent: 'login' | 'register' = 'login') =>
     apiFetch<AuthResponse>('/auth/google', {
@@ -387,7 +394,7 @@ export const authApi = {
     }),
   logout: () => apiFetch<void>('/auth/logout', { method: 'POST' }),
   forgotPassword: (usuario: string) =>
-    apiFetch<void>('/auth/forgot-password', {
+    apiFetch<{ email: string | null }>('/auth/forgot-password', {
       method: 'POST',
       auth: false,
       body: { usuario },

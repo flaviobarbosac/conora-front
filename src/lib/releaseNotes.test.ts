@@ -2,14 +2,24 @@ import { describe, expect, it } from 'vitest'
 import { latestRelease, RELEASE_NOTES } from './releaseNotes'
 
 describe('release notes', () => {
-  it('starts with 26.128 and keeps the shared-month note and 26.100', () => {
+  it('starts with 26.129 and keeps the shared-month note and 26.100', () => {
     const current = latestRelease()
     expect(RELEASE_NOTES[0]).toBe(current)
-    expect(current.version).toBe('26.128')
-    expect(current.date).toBe('13/12/2026')
-    expect(current.items.join(' ')).toContain('primeiro acesso')
-    expect(current.items.join(' ')).toContain('passa te informar')
-    expect(current.items.join(' ')).toContain('Ativar avisos neste aparelho')
+    expect(current.version).toBe('26.129')
+    expect(current.date).toBe('14/12/2026')
+    expect(current.items.join(' ')).toContain('WhatsApp')
+    expect(current.items.join(' ')).toContain('Recuperar conta')
+    expect(current.items.join(' ')).toContain('7 dias')
+    expect(current.items.join(' ').toLowerCase()).not.toContain('console')
+    expect(RELEASE_NOTES.find((release) => release.version === '26.128')?.items.join(' ')).toContain(
+      'primeiro acesso',
+    )
+    expect(RELEASE_NOTES.find((release) => release.version === '26.128')?.items.join(' ')).toContain(
+      'passa te informar',
+    )
+    expect(RELEASE_NOTES.find((release) => release.version === '26.128')?.items.join(' ')).toContain(
+      'Ativar avisos neste aparelho',
+    )
     expect(RELEASE_NOTES.find((release) => release.version === '26.127')?.items.join(' ')).toContain(
       'primeiro acesso',
     )

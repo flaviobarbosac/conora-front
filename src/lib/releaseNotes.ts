@@ -7,6 +7,17 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.129',
+    date: '14/12/2026',
+    items: [
+      'No cadastro, dá para escolher se a confirmação da conta chega por e-mail ou por WhatsApp. O e-mail já vem marcado. O número do WhatsApp só aparece quando essa opção é escolhida, e precisa do DDD.',
+      'O link para criar a conta vale 7 dias.',
+      'Em Criar conta, Recuperar senha fica na tela.',
+      'Em Entrar, Recuperar conta pede o CPF ou o e-mail e envia o link para definir uma senha nova.',
+      'Depois do pedido, a tela mostra para qual e-mail o link foi enviado.',
+    ],
+  },
+  {
     version: '26.128',
     date: '13/12/2026',
     items: [
