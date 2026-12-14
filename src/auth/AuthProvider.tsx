@@ -91,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void syncPushRegistration()
     })
     void import('../api/finance').then(({ pushApi }) => {
-      void pushApi.touchOpened()
+      void pushApi.touchOpened().catch(() => undefined)
     })
     void import('../lib/acquisitionCapture').then(({ captureAcquisitionOnce, stashWebAcquisitionFromUrl }) => {
       stashWebAcquisitionFromUrl()

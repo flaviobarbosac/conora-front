@@ -169,6 +169,7 @@ export default defineConfig(({ mode }) => {
           '/help',
           '/ai',
           '/whatsapp',
+          '/push',
           '/receipts',
           '/audit-events',
           '/console',

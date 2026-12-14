@@ -38,12 +38,20 @@ import { showSaveToast } from '../lib/saveToast'
 import layout from './pageStyles'
 import styles from './ConsoleComunicacaoPage.module.css'
 
+function describeSend(result: ConsoleSendResult, label: string): { ok: boolean; text: string } {
+  const sent = Number(result?.sent ?? 0)
+  const failed = Number(result?.failed ?? 0)
+  const reason = result?.detail?.trim()
+  if (sent > 0 && failed === 0) {
+    return { ok: true, text: reason ? `${label}: a Meta aceitou. ${reason}` : `${label}: a Meta aceitou ${sent}.` }
+  }
+  return { ok: false, text: reason || `${label}: a mensagem não saiu.` }
+}
+
 function resultToast(result: ConsoleSendResult, label: string) {
-  const parts = [`${label}: ${result.sent} enviada(s)`]
-  if (result.skipped > 0) parts.push(`${result.skipped} pulada(s)`)
-  if (result.failed > 0) parts.push(`${result.failed} falha(s)`)
-  if (result.detail) parts.push(result.detail)
-  showSaveToast(parts.join(' · '), 6000)
+  const outcome = describeSend(result, label)
+  if (!outcome.ok) throw new Error(outcome.text)
+  showSaveToast(outcome.text, 6000)
 }
 
 function firstName(full: string | null | undefined): string {
@@ -116,32 +124,245 @@ export function ConsoleComunicacaoPage() {
   )
 }
 
+function fold(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+}
+
 function RecipientPicker({
   users,
   selected,
   onChange,
   label = 'Quem recebe',
+  withName = false,
+  withType = false,
+  panel = false,
 }: {
   users: ConsoleUserAccess[]
   selected: string[]
   onChange: (ids: string[]) => void
   label?: string
+  withName?: boolean
+  withType?: boolean
+  panel?: boolean
 }) {
+  const [query, setQuery] = useState('')
+  const [groups, setGroups] = useState<BroadcastAccessGroup[]>([])
+  const [showAllTypes, setShowAllTypes] = useState(true)
+  const byType = useMemo(() => {
+    if (!panel) return users
+    if (showAllTypes) return users
+    if (groups.length === 0) return []
+    return users.filter((user) => user.accessGroup != null && groups.includes(user.accessGroup))
+  }, [users, panel, showAllTypes, groups])
+  const visible = useMemo(() => {
+    const name = fold(query.trim())
+    const source = panel ? byType : users
+    return source.filter((user) => {
+      const haystack = fold(`${user.name || ''} ${user.email}`)
+      const matchesName = !withName || name.length === 0 || haystack.includes(name)
+      const matchesGroup =
+        panel ||
+        !withType ||
+        groups.length === 0 ||
+        (user.accessGroup != null && groups.includes(user.accessGroup))
+      return matchesName && matchesGroup
+    })
+  }, [byType, users, query, groups, withName, withType, panel])
   const options = useMemo(
     () =>
-      users.map((user) => ({
+      visible.map((user) => ({
         id: user.id,
         label: `${user.name || user.email} · ${user.email}`,
       })),
-    [users],
+    [visible],
   )
 
   function toggle(id: string) {
     onChange(selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id])
   }
 
+  function toggleGroup(id: BroadcastAccessGroup) {
+    setShowAllTypes(false)
+    setGroups((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
+  }
+
+  function chooseAllTypes() {
+    setShowAllTypes(true)
+    setGroups([])
+  }
+
+  function markEveryType() {
+    setShowAllTypes(false)
+    setGroups(BROADCAST_ACCESS_GROUPS.map((item) => item.id))
+  }
+
+  function clearEveryType() {
+    setShowAllTypes(false)
+    setGroups([])
+  }
+
+  function selectVisible() {
+    const ids = new Set(selected)
+    for (const user of visible) ids.add(user.id)
+    onChange([...ids])
+  }
+
+  const lookup = (
+    <>
+      {withName ? (
+        <Field
+          label="Buscar pessoa"
+          name="recipientSearch"
+          value={query}
+          placeholder="Digite o nome"
+          autoComplete="off"
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      ) : null}
+      {withType ? (
+        <MultiSelectCombo
+          label="Tipo"
+          ariaLabel="Tipo de usuário"
+          emptyLabel="Todos os tipos"
+          options={BROADCAST_ACCESS_GROUPS}
+          selected={groups}
+          onToggle={toggleGroup}
+        />
+      ) : null}
+    </>
+  )
+
+  const actions = (
+    <div className={styles.recipientActions}>
+      {withName || withType ? (
+        <Button type="button" variant="secondary" disabled={visible.length === 0} onClick={selectVisible}>
+          Selecionar estas
+        </Button>
+      ) : null}
+      <Button type="button" variant="secondary" disabled={selected.length === 0} onClick={() => onChange([])}>
+        Limpar usuários
+      </Button>
+    </div>
+  )
+
+  if (panel) {
+    const nameQuery = query.trim()
+    const emptyCopy = !showAllTypes && groups.length === 0
+      ? 'Escolha um tipo à esquerda.'
+      : nameQuery
+        ? 'Nenhuma pessoa com esse nome neste tipo.'
+        : 'Nenhuma pessoa nesse tipo.'
+    return (
+      <div className={styles.audienceSplit}>
+        <fieldset className={styles.typePanel}>
+          <legend>Tipo</legend>
+          <ul className={styles.typeList}>
+            <li>
+              <label className={styles.typeRow}>
+                <input type="checkbox" checked={showAllTypes} onChange={chooseAllTypes} />
+                <span>Todos</span>
+              </label>
+            </li>
+            {BROADCAST_ACCESS_GROUPS.map((item) => (
+              <li key={item.id}>
+                <label className={styles.typeRow}>
+                  <input
+                    type="checkbox"
+                    checked={!showAllTypes && groups.includes(item.id)}
+                    onChange={() => toggleGroup(item.id)}
+                  />
+                  <span>{item.label}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <div className={styles.recipientActions}>
+            <Button type="button" variant="secondary" onClick={markEveryType}>
+              Marcar todos
+            </Button>
+            <Button type="button" variant="secondary" onClick={clearEveryType}>
+              Desmarcar todos
+            </Button>
+          </div>
+        </fieldset>
+
+        <fieldset className={styles.peoplePanel}>
+          <legend>Quem recebe</legend>
+          <Field
+            label="Buscar pessoa"
+            name="recipientSearch"
+            value={query}
+            placeholder="Nome neste tipo"
+            autoComplete="off"
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <p className={styles.audienceCount}>
+            {visible.length} {visible.length === 1 ? 'pessoa' : 'pessoas'}
+            {nameQuery ? ' com esse nome' : ''}
+            {' · '}
+            {selected.length} selecionada(s)
+          </p>
+          {visible.length === 0 ? (
+            <p className={styles.audienceEmpty}>{emptyCopy}</p>
+          ) : (
+            <ul className={styles.personList} aria-label="Quem recebe">
+              {visible.map((user) => {
+                const checked = selected.includes(user.id)
+                const typeLabel = BROADCAST_ACCESS_GROUPS.find((item) => item.id === user.accessGroup)?.label
+                return (
+                  <li key={user.id}>
+                    <div
+                      className={styles.personRow}
+                      role="checkbox"
+                      aria-checked={checked}
+                      tabIndex={0}
+                      onClick={() => toggle(user.id)}
+                      onKeyDown={(event) => {
+                        if (event.key === ' ' || event.key === 'Enter') {
+                          event.preventDefault()
+                          toggle(user.id)
+                        }
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        readOnly
+                        tabIndex={-1}
+                        onClick={(event) => event.preventDefault()}
+                      />
+                      <span className={styles.personText}>
+                        <span className={styles.personName}>{user.name || user.email}</span>
+                        <span className={styles.personMeta}>
+                          {user.email}
+                          {typeLabel ? ` · ${typeLabel}` : ''}
+                        </span>
+                      </span>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+          <div className={styles.recipientActions}>
+            <Button type="button" variant="secondary" disabled={visible.length === 0} onClick={selectVisible}>
+              Selecionar estas
+            </Button>
+            <Button type="button" variant="secondary" disabled={selected.length === 0} onClick={() => onChange([])}>
+              Limpar usuários
+            </Button>
+          </div>
+        </fieldset>
+      </div>
+    )
+  }
+
   return (
     <div className={styles.recipients}>
+      {lookup}
+      {withName || withType ? (
+        <p className={styles.audienceCount}>{visible.length} pessoas neste filtro</p>
+      ) : null}
       <MultiSelectCombo
         label={label}
         ariaLabel={label}
@@ -151,9 +372,7 @@ function RecipientPicker({
         onToggle={toggle}
       />
       <p className={styles.audienceCount}>{selected.length} pessoa(s) selecionada(s)</p>
-      <Button type="button" variant="secondary" disabled={selected.length === 0} onClick={() => onChange([])}>
-        Limpar usuários
-      </Button>
+      {actions}
     </div>
   )
 }
@@ -259,7 +478,7 @@ function EmailSection({ seedIds }: { seedIds: string[] }) {
 
       {emails.length > 0 ? (
         <form className={styles.formWide} onSubmit={(event) => void onSend(event)}>
-          <RecipientPicker users={rows} selected={selected} onChange={setSelected} />
+          <RecipientPicker users={rows} selected={selected} onChange={setSelected} withName withType panel />
 
           <Select
             label="E-mail"
@@ -367,7 +586,6 @@ function LiveSection({ seedIds }: { seedIds: string[] }) {
   const users = useLoad(() => consoleApi.listUsers(), [])
   const jobs = useLoad(() => consoleApi.listLiveJobs(), [])
   const save = useAction()
-  const [groups, setGroups] = useState<BroadcastAccessGroup[]>(['subscribed', 'granted', 'trial'])
   const [selected, setSelected] = useState<string[]>(seedIds)
   const [templates, setTemplates] = useState<LiveBroadcastTemplate[]>(['convite'])
   const [liveName, setLiveName] = useState('')
@@ -375,30 +593,13 @@ function LiveSection({ seedIds }: { seedIds: string[] }) {
   const [liveTime, setLiveTime] = useState('')
   const [liveUrl, setLiveUrl] = useState('')
   const [scheduleAt, setScheduleAt] = useState(defaultScheduleLocal)
-  const [seedApplied, setSeedApplied] = useState(seedIds.length > 0)
 
-  const rows = users.data ?? []
   const queue = jobs.data ?? []
-
-  const groupAudience = useMemo(() => {
-    if (groups.length === 0) return [] as ConsoleUserAccess[]
-    return rows.filter((user) => {
-      const group = user.accessGroup
-      return group != null && groups.includes(group)
-    })
-  }, [rows, groups])
+  const rows = users.data ?? []
 
   useEffect(() => {
-    if (seedIds.length > 0) {
-      setSelected(seedIds)
-      setSeedApplied(true)
-    }
+    if (seedIds.length > 0) setSelected(seedIds)
   }, [seedIds])
-
-  useEffect(() => {
-    if (seedApplied) return
-    setSelected(groupAudience.map((user) => user.id))
-  }, [groupAudience, seedApplied])
 
   const selectedTemplates = useMemo(
     () => LIVE_TEMPLATES.filter((item) => templates.includes(item.id)),
@@ -406,11 +607,6 @@ function LiveSection({ seedIds }: { seedIds: string[] }) {
   )
   const needsDate = selectedTemplates.some((item) => item.needsDate)
   const needsTime = selectedTemplates.some((item) => item.needsTime)
-
-  function toggleGroup(id: BroadcastAccessGroup) {
-    setSeedApplied(false)
-    setGroups((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
-  }
 
   function toggleTemplate(id: LiveBroadcastTemplate) {
     setTemplates((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
@@ -450,7 +646,7 @@ function LiveSection({ seedIds }: { seedIds: string[] }) {
 
     const names = selectedTemplates.map((item) => item.label).join('; ')
     const confirmed = await confirmDestructive(
-      `Agendar ${selectedTemplates.length} mensagem(ns) (${names}) para ${selected.length} pessoas em ${formatScheduledLocal(scheduleAt)}? Só recebe quem autorizou o WhatsApp e tem número vinculado.`,
+      `Agendar ${selectedTemplates.length} mensagem(ns) (${names}) para ${selected.length} pessoas em ${formatScheduledLocal(scheduleAt)}? Sai pelo mesmo envio das mensagens manuais, para o telefone cadastrado.`,
       { title: 'Agendar WhatsApp', confirmLabel: 'Agendar', cancelLabel: 'Cancelar', danger: false },
     )
     if (!confirmed) return
@@ -459,7 +655,13 @@ function LiveSection({ seedIds }: { seedIds: string[] }) {
       await consoleApi.scheduleLive({
         templates: selectedTemplates.map((item) => item.id),
         userIds: selected,
-        accessGroups: groups,
+        accessGroups: [
+          ...new Set(
+            rows
+              .filter((user) => selected.includes(user.id) && user.accessGroup)
+              .map((user) => user.accessGroup as string),
+          ),
+        ],
         eventName: liveName.trim(),
         date: needsDate ? liveDate.trim() : undefined,
         time: needsTime ? liveTime.trim() : undefined,
@@ -489,25 +691,15 @@ function LiveSection({ seedIds }: { seedIds: string[] }) {
   return (
     <>
       <p className={layout.muted}>
-        Monte o disparo, escolha quando sai, e a mensagem fica na fila. O worker envia na hora certa. Modelo Meta
-        aprovado; só quem autorizou e vinculou o número.
+        Monte o disparo e escolha quando sai. Na hora, a fila usa o mesmo envio das mensagens manuais: o modelo
+        aprovado vai para o telefone cadastrado.
       </p>
 
       <ErrorText message={users.error || jobs.error || save.error} />
       {(users.loading && !users.data) || (jobs.loading && !jobs.data) ? <Loading /> : null}
 
       <form className={styles.formWide} onSubmit={(event) => void onSchedule(event)}>
-        <MultiSelectCombo
-          label="Tipo de usuário"
-          ariaLabel="Tipo de usuário"
-          emptyLabel="Tipos de usuário"
-          options={BROADCAST_ACCESS_GROUPS}
-          selected={groups}
-          onToggle={toggleGroup}
-        />
-        <p className={styles.audienceCount}>{groupAudience.length} pessoas no filtro de tipo</p>
-
-        <RecipientPicker users={rows} selected={selected} onChange={setSelected} />
+        <RecipientPicker users={rows} selected={selected} onChange={setSelected} withName withType panel />
 
         <MultiSelectCombo
           label="Tipo de mensagem"
@@ -541,8 +733,8 @@ function LiveSection({ seedIds }: { seedIds: string[] }) {
           label="Link da live"
           name="liveUrl"
           value={liveUrl}
-          placeholder="https://youtu.be/…"
-          hint="Cole o link completo. Envia como está, sem prefixo."
+          placeholder="https://conora.com.br/live/…"
+          hint="O modelo aprovado abre essa página. Cole o link completo em conora.com.br."
           onChange={(event) => setLiveUrl(event.target.value)}
         />
         <Field
@@ -596,17 +788,13 @@ function ManualWhatsAppSection({ seedIds }: { seedIds: string[] }) {
   const users = useLoad(() => consoleApi.listUsers(), [])
   const save = useAction()
   const [selected, setSelected] = useState<string[]>(seedIds)
-  const [template, setTemplate] = useState<ConsoleManualWhatsAppTemplate>('convite')
-  const [liveName, setLiveName] = useState('Teste Conora')
-  const [liveDate, setLiveDate] = useState('')
-  const [liveTime, setLiveTime] = useState('')
-  const [liveUrl, setLiveUrl] = useState('https://conora.com.br')
+  const [template, setTemplate] = useState<ConsoleManualWhatsAppTemplate>('livre')
   const [message, setMessage] = useState('')
   const [windowOpen, setWindowOpen] = useState(false)
+  const [outcome, setOutcome] = useState<{ ok: boolean; text: string } | null>(null)
 
   const rows = users.data ?? []
   const singleId = selected.length === 1 ? selected[0] : null
-  const canFree = Boolean(singleId && windowOpen)
 
   useEffect(() => {
     if (seedIds.length > 0) setSelected(seedIds)
@@ -631,14 +819,8 @@ function ManualWhatsAppSection({ seedIds }: { seedIds: string[] }) {
     }
   }, [singleId])
 
-  useEffect(() => {
-    if (!canFree && template === 'livre') setTemplate('convite')
-  }, [canFree, template])
-
-  const meta = LIVE_TEMPLATES.find((item) => item.id === template)
   const isFree = template === 'livre'
-  const needsDate = Boolean(meta?.needsDate)
-  const needsTime = Boolean(meta?.needsTime)
+  const isWelcome = template === 'boasvindas'
 
   async function onSend(event: FormEvent) {
     event.preventDefault()
@@ -656,60 +838,47 @@ function ManualWhatsAppSection({ seedIds }: { seedIds: string[] }) {
         save.setError('Informe a mensagem.')
         return
       }
-    } else {
-      if (!liveName.trim()) {
-        save.setError('Informe o nome da live.')
-        return
-      }
-      if (needsDate && !liveDate.trim()) {
-        save.setError('Informe a data da live.')
-        return
-      }
-      if (needsTime && !liveTime.trim()) {
-        save.setError('Informe o horário da live.')
-        return
-      }
-      if (!liveUrl.trim()) {
-        save.setError('Informe o link completo da live.')
-        return
-      }
+    } else if (!isWelcome) {
+      save.setError('Escolha a mensagem livre ou Boas-vindas. Os modelos de live ficam no agendamento.')
+      return
     }
 
     const confirmed = await confirmDestructive(
       isFree
         ? `Enviar mensagem livre agora para 1 pessoa? Só funciona se ela escreveu nas últimas 24 horas.`
-        : `Enviar o modelo agora para ${selected.length} pessoa(s)? Isto é um teste de admin. Só recebe quem autorizou e vinculou o número.`,
+        : `Enviar o modelo aprovado agora para ${selected.length} pessoa(s)? Vai para o telefone cadastrado, pela Meta. Não precisa de WhatsApp vinculado.`,
       { title: 'Enviar WhatsApp', confirmLabel: 'Enviar', cancelLabel: 'Cancelar', danger: false },
     )
     if (!confirmed) return
 
-    const ok = await save.run(async () => {
+    setOutcome(null)
+    const report = await save.run(async () => {
       const result = await consoleApi.sendWhatsAppManual({
         template,
         userIds: selected,
-        eventName: isFree ? undefined : liveName.trim(),
-        date: !isFree && needsDate ? liveDate.trim() : undefined,
-        time: !isFree && needsTime ? liveTime.trim() : undefined,
-        urlSuffix: isFree ? undefined : liveUrl.trim(),
         message: isFree ? message.trim() : undefined,
       })
-      resultToast(result, 'WhatsApp')
+      const next = describeSend(result, 'WhatsApp')
+      setOutcome(next)
+      if (!next.ok) throw new Error(next.text)
+      showSaveToast(next.text, 8000)
+      return next
     })
-    if (!ok) return
+    if (!report) return
   }
 
   return (
     <>
       <p className={layout.muted}>
-        Envio imediato de teste, só para o admin. Escolha um modelo aprovado. A mensagem livre só aparece quando a
-        lista tem uma pessoa e essa pessoa escreveu para o Conora nas últimas 24 horas.
+        Mensagem livre para uma pessoa, ou o modelo Boas-vindas. Convite, confirmação, lembrete e live começou
+        ficam no agendamento. A mensagem livre só sai se essa pessoa escreveu para o Conora nas últimas 24 horas.
       </p>
 
       <ErrorText message={users.error || save.error} />
       {users.loading && !users.data ? <Loading /> : null}
 
       <form className={styles.formWide} onSubmit={(event) => void onSend(event)}>
-        <RecipientPicker users={rows} selected={selected} onChange={setSelected} />
+        <RecipientPicker users={rows} selected={selected} onChange={setSelected} withName withType panel />
 
         <Select
           label="Modelo"
@@ -717,62 +886,38 @@ function ManualWhatsAppSection({ seedIds }: { seedIds: string[] }) {
           value={template}
           onChange={(event) => setTemplate(event.target.value as ConsoleManualWhatsAppTemplate)}
         >
-          {LIVE_TEMPLATES.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label}
-            </option>
-          ))}
-          {canFree ? <option value="livre">Mensagem livre</option> : null}
+          <option value="livre">Mensagem livre</option>
+          <option value="boasvindas">Boas-vindas</option>
         </Select>
 
         {isFree ? (
-          <TextArea
-            label="Mensagem"
-            name="freeMessage"
-            rows={6}
-            value={message}
-            onChange={(event) => setMessage(event.target.value)}
-          />
-        ) : (
           <>
-            <Field
-              label="Nome da live"
-              name="manualLiveName"
-              value={liveName}
-              onChange={(event) => setLiveName(event.target.value)}
+            <TextArea
+              label="Mensagem"
+              name="freeMessage"
+              rows={6}
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
             />
-            {needsDate ? (
-              <Field
-                label="Data da live"
-                name="manualLiveDate"
-                value={liveDate}
-                placeholder="05/12/2026"
-                onChange={(event) => setLiveDate(event.target.value)}
-              />
+            {singleId && !windowOpen ? (
+              <p className={layout.muted}>Esta pessoa não escreveu para o Conora nas últimas 24 horas.</p>
             ) : null}
-            {needsTime ? (
-              <Field
-                label="Horário da live"
-                name="manualLiveTime"
-                value={liveTime}
-                placeholder="19h"
-                onChange={(event) => setLiveTime(event.target.value)}
-              />
-            ) : null}
-            <Field
-              label="Link da live"
-              name="manualLiveUrl"
-              value={liveUrl}
-              placeholder="https://youtu.be/…"
-              onChange={(event) => setLiveUrl(event.target.value)}
-            />
           </>
-        )}
+        ) : null}
 
         <div className={layout.formActions}>
           <Button type="submit" disabled={save.busy || selected.length === 0}>
             {save.busy ? 'Enviando…' : 'Enviar agora'}
           </Button>
+          <div className={styles.sendResult}>
+            {outcome?.ok ? (
+              <p className={layout.muted} role="status">
+                {outcome.text}
+              </p>
+            ) : (
+              <ErrorText message={outcome?.text ?? save.error} />
+            )}
+          </div>
         </div>
       </form>
     </>
@@ -830,7 +975,7 @@ function PushSection({ seedIds }: { seedIds: string[] }) {
       {users.loading && !users.data ? <Loading /> : null}
 
       <form className={styles.formWide} onSubmit={(event) => void onSend(event)}>
-        <RecipientPicker users={rows} selected={selected} onChange={setSelected} />
+        <RecipientPicker users={rows} selected={selected} onChange={setSelected} withName withType panel />
         <TextArea
           label="Mensagem"
           name="pushMessage"

@@ -1177,7 +1177,7 @@ export type ConsoleUserAccess = {
 
 export type LiveBroadcastTemplate = 'convite' | 'confirmacao' | 'lembrete' | 'agora'
 
-export type ConsoleManualWhatsAppTemplate = LiveBroadcastTemplate | 'livre'
+export type ConsoleManualWhatsAppTemplate = LiveBroadcastTemplate | 'boasvindas' | 'livre'
 
 export type ConsoleSendResult = {
   targeted: number
