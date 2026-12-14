@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { suggestEmailFix } from '../auth/emailTypo'
 import { formatCpfInput } from '../auth/loginIdentifier'
@@ -12,7 +12,7 @@ import { Button } from '../components/ui/Button'
 import { Field } from '../components/ui/Field'
 import { PasswordField } from '../components/ui/PasswordField'
 import { AuthLayout } from '../layouts/AuthLayout'
-import { ApiError } from '../api/client'
+import { ApiError, authApi } from '../api/client'
 import { confirmInfo } from '../lib/confirm'
 import styles from './auth.module.css'
 
@@ -35,6 +35,11 @@ function isAlreadyRegisteredMessage(message: string): boolean {
 
 function isValidationSent(message: string): boolean {
   return /enviamos um e-mail de validação|enviamos uma mensagem no whatsapp/i.test(message)
+}
+
+function emailInValidationMessage(message: string): string | null {
+  const match = /para\s+(\S+@\S+?)\.\s/i.exec(message)
+  return match?.[1]?.includes('@') ? match[1] : null
 }
 
 function formatPhone(value: string): string {
@@ -64,9 +69,45 @@ export function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [mailboxFull, setMailboxFull] = useState(false)
+  const [pendingDeliveryEmail, setPendingDeliveryEmail] = useState<string | null>(null)
   const [googleMessage, setGoogleMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const emailSuggestion = emailLocked ? null : suggestEmailFix(email)
+
+  useEffect(() => {
+    if (!pendingDeliveryEmail) return
+    let stopped = false
+    let attempts = 0
+
+    const tick = async () => {
+      if (stopped) return
+      attempts += 1
+      try {
+        const status = await authApi.signupDelivery(pendingDeliveryEmail)
+        if (stopped) return
+        if (status.code === 'mailbox-full') {
+          setMailboxFull(true)
+          setChannel('email')
+          setError(
+            status.message ??
+              'Não foi possível enviar o e-mail porque a caixa postal está cheia ou com problema.',
+          )
+          setPendingDeliveryEmail(null)
+          return
+        }
+      } catch {
+        // The next tick tries again. A late bounce can take a few seconds.
+      }
+      if (attempts >= 12) setPendingDeliveryEmail(null)
+    }
+
+    void tick()
+    const timer = window.setInterval(() => void tick(), 8000)
+    return () => {
+      stopped = true
+      window.clearInterval(timer)
+    }
+  }, [pendingDeliveryEmail])
 
   if (session) {
     // A new account always still has to onboard. Going straight there avoids the blank
@@ -99,6 +140,7 @@ export function RegisterPage() {
 
   async function sendByWhatsApp() {
     setChannel('whatsapp')
+    setPendingDeliveryEmail(null)
     setError(null)
     if (digitsOnly(whatsapp).length < 10) {
       setError('Informe o WhatsApp com DDD.')
@@ -125,7 +167,12 @@ export function RegisterPage() {
       return
     }
     if (isValidationSent(message)) {
-      const title = /whatsapp/i.test(message) ? 'Verifique seu WhatsApp' : 'Verifique seu e-mail'
+      const byWhatsApp = /whatsapp/i.test(message)
+      if (!byWhatsApp) {
+        const watched = emailInValidationMessage(message) ?? email.trim()
+        if (watched.includes('@')) setPendingDeliveryEmail(watched)
+      }
+      const title = byWhatsApp ? 'Verifique seu WhatsApp' : 'Verifique seu e-mail'
       await confirmInfo(message, { title })
       return
     }
@@ -144,6 +191,7 @@ export function RegisterPage() {
     event.preventDefault()
     setError(null)
     setMailboxFull(false)
+    setPendingDeliveryEmail(null)
     if (password.length < 8) {
       setError('Senha deve ter no mínimo 8 caracteres.')
       return

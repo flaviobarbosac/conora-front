@@ -7,17 +7,18 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
-    version: '26.130',
+    version: '26.131',
     date: '14/12/2026',
     items: [
-      'No cadastro, se a confirmação não sair porque a caixa de e-mail está cheia, o Conora avisa e oferece enviar pelo WhatsApp.',
+      'Se a confirmação do cadastro não chegar porque a caixa de e-mail está cheia, mesmo quando o aviso só aparece depois, o Conora mostra o aviso e oferece enviar pelo WhatsApp.',
     ],
   },
   {
-    version: '26.129',
+    version: '26.130',
     date: '14/12/2026',
     items: [
       'No cadastro, dá para escolher se a confirmação da conta chega por e-mail ou por WhatsApp. O e-mail já vem marcado. O número do WhatsApp só aparece quando essa opção é escolhida, e precisa do DDD.',
+      'Se a confirmação não sair porque a caixa de e-mail está cheia, o Conora avisa e oferece enviar pelo WhatsApp.',
       'O link para criar a conta vale 7 dias.',
       'Em Criar conta, Recuperar senha fica na tela.',
       'Em Entrar, Recuperar conta pede o CPF ou o e-mail e envia o link para definir uma senha nova.',
