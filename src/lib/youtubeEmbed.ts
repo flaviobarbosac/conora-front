@@ -62,21 +62,27 @@ export function youtubePlayerState(data: unknown): number | null {
   return null
 }
 
-/** Extract a video id from watch / shorts / youtu.be / embed URLs, or return the raw id. */
+/** Extract a video id from watch / shorts / live / youtu.be / embed URLs, or return the raw id. */
 export function youtubeVideoId(input: string): string {
-  const raw = input.trim()
+  const raw = input.trim().replace(/[.,;:!?)]+$/g, '')
   if (/^[\w-]{11}$/.test(raw)) return raw
   try {
     const url = new URL(raw)
     if (url.hostname.includes('youtu.be')) {
-      return url.pathname.split('/').filter(Boolean)[0] ?? raw
+      const id = (url.pathname.split('/').filter(Boolean)[0] ?? raw).replace(/[.,;:!?)]+$/g, '')
+      return /^[\w-]{11}$/.test(id) ? id : raw
     }
     const shorts = url.pathname.match(/\/shorts\/([\w-]{11})/)
     if (shorts?.[1]) return shorts[1]
+    const live = url.pathname.match(/\/live\/([\w-]{11})/)
+    if (live?.[1]) return live[1]
     const embed = url.pathname.match(/\/embed\/([\w-]{11})/)
     if (embed?.[1]) return embed[1]
     const v = url.searchParams.get('v')
-    if (v && /^[\w-]{11}$/.test(v)) return v
+    if (v) {
+      const id = v.trim().replace(/[.,;:!?)]+$/g, '')
+      if (/^[\w-]{11}$/.test(id)) return id
+    }
   } catch {
     /* plain id fallback */
   }

@@ -6,8 +6,10 @@ describe('youtubeEmbed', () => {
     expect(youtubeVideoId('YBFYryVE7GA')).toBe('YBFYryVE7GA')
   })
 
-  it('parses shorts and youtu.be links', () => {
+  it('parses shorts, live and youtu.be links', () => {
     expect(youtubeVideoId('https://www.youtube.com/shorts/aDJJoaIIz-M')).toBe('aDJJoaIIz-M')
+    expect(youtubeVideoId('https://www.youtube.com/live/YBFYryVE7GA')).toBe('YBFYryVE7GA')
+    expect(youtubeVideoId('https://www.youtube.com/live/Qp35jk-AvyQ.')).toBe('Qp35jk-AvyQ')
     expect(youtubeVideoId('https://youtu.be/bCv4RUEXBs4')).toBe('bCv4RUEXBs4')
   })
 
