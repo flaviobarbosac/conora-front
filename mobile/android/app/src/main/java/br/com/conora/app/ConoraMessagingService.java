@@ -11,7 +11,14 @@ import java.util.Map;
  */
 public class ConoraMessagingService extends FirebaseMessagingService {
   @Override
+  public void onCreate() {
+    super.onCreate();
+    ConoraNotificationChannels.ensureAll(this);
+  }
+
+  @Override
   public void onMessageReceived(@NonNull RemoteMessage remoteMessage) {
+    ConoraNotificationChannels.ensureAll(this);
     Map<String, String> data = remoteMessage.getData();
     String actions = data != null ? data.get("actions") : null;
     if ("daily_reminder".equals(actions) || "daily_reminder_nosnooze".equals(actions)) {

@@ -2,6 +2,8 @@ package br.com.conora.app;
 
 import android.Manifest;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import androidx.core.app.NotificationManagerCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -24,6 +26,13 @@ import com.google.firebase.messaging.FirebaseMessaging;
 )
 public class ConoraPushPlugin extends Plugin {
   static final String RECEIVE_ALIAS = "receive";
+  private static final int MAX_TOKEN_ATTEMPTS = 3;
+  private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+  @Override
+  public void load() {
+    ConoraNotificationChannels.ensureAll(getContext());
+  }
 
   @PluginMethod
   public void getPermissionStatus(PluginCall call) {
@@ -32,6 +41,7 @@ public class ConoraPushPlugin extends Plugin {
 
   @PluginMethod
   public void requestPermission(PluginCall call) {
+    ConoraNotificationChannels.ensureAll(getContext());
     if (notificationsAlreadyAllowed()) {
       call.resolve(permissionPayload());
       return;
@@ -46,12 +56,13 @@ public class ConoraPushPlugin extends Plugin {
   /** Permission + FCM token in one step for Settings / onboarding (same contract as iOS). */
   @PluginMethod
   public void activate(PluginCall call) {
+    ConoraNotificationChannels.ensureAll(getContext());
     if (notificationsAlreadyAllowed()) {
-      fetchFcmToken(call, permissionPayload());
+      fetchFcmToken(call, permissionPayload(), 1);
       return;
     }
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-      fetchFcmToken(call, permissionPayload());
+      fetchFcmToken(call, permissionPayload(), 1);
       return;
     }
     requestPermissionForAlias(RECEIVE_ALIAS, call, "activatePermissionCallback");
@@ -69,31 +80,50 @@ public class ConoraPushPlugin extends Plugin {
       call.resolve(status);
       return;
     }
-    fetchFcmToken(call, status);
+    fetchFcmToken(call, status, 1);
   }
 
-  private void fetchFcmToken(PluginCall call, JSObject status) {
+  /**
+   * Fetches the FCM token with up to {@link #MAX_TOKEN_ATTEMPTS} tries and growing delay
+   * (0.8s, 1.6s before retries 2 and 3), matching the iOS poll spirit.
+   */
+  private void fetchFcmToken(PluginCall call, JSObject status, int attempt) {
     final String receive = status.getString("receive", "denied");
-    final int authorizationStatus = status.has("authorizationStatus")
-        ? status.optInt("authorizationStatus", 0)
-        : 0;
+    final int authorizationStatus =
+        status.has("authorizationStatus") ? status.optInt("authorizationStatus", 0) : 0;
+
     FirebaseMessaging.getInstance()
         .getToken()
         .addOnCompleteListener(
             task -> {
-              JSObject result = new JSObject();
-              result.put("receive", receive);
-              result.put("authorizationStatus", authorizationStatus);
-              if (!task.isSuccessful() || task.getResult() == null || task.getResult().trim().length() < 20) {
-                result.put("token", (String) null);
-                Exception err = task.getException();
-                result.put(
-                    "tokenError",
-                    err != null && err.getMessage() != null ? err.getMessage() : "fcm-token-failed");
+              String token = null;
+              if (task.isSuccessful() && task.getResult() != null) {
+                token = task.getResult().trim();
+              }
+              if (token != null && token.length() >= 20) {
+                JSObject result = new JSObject();
+                result.put("receive", receive);
+                result.put("authorizationStatus", authorizationStatus);
+                result.put("token", token);
                 call.resolve(result);
                 return;
               }
-              result.put("token", task.getResult().trim());
+
+              if (attempt < MAX_TOKEN_ATTEMPTS) {
+                long delayMs = 800L * attempt;
+                mainHandler.postDelayed(
+                    () -> fetchFcmToken(call, status, attempt + 1), delayMs);
+                return;
+              }
+
+              JSObject result = new JSObject();
+              result.put("receive", receive);
+              result.put("authorizationStatus", authorizationStatus);
+              result.put("token", (String) null);
+              Exception err = task.getException();
+              result.put(
+                  "tokenError",
+                  err != null && err.getMessage() != null ? err.getMessage() : "fcm-token-failed");
               call.resolve(result);
             });
   }

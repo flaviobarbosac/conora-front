@@ -165,6 +165,22 @@ export async function syncPushRegistration(): Promise<'registered' | 'denied' | 
   }
 
   try {
+    // Android: same native activate() as ensurePushRegistration (no Capacitor register hang).
+    // Does not prompt — skipped unless permission is already granted.
+    if (Capacitor.getPlatform() === 'android') {
+      const status = await ConoraPush.getPermissionStatus()
+      if (status.receive === 'denied') return 'denied'
+      if (status.receive !== 'granted') return 'skipped'
+      const native = await withTimeout(ConoraPush.activate(), 18_000, 'android-sync-activate-timeout')
+      if (native.receive !== 'granted') {
+        return native.receive === 'denied' ? 'denied' : 'skipped'
+      }
+      const token = typeof native.token === 'string' ? native.token.trim() : ''
+      if (token.length < 20) return 'failed'
+      const ok = await persistToken(token)
+      return ok ? 'registered' : 'failed'
+    }
+
     const PushNotifications = await loadPlugin()
     if (!PushNotifications) return 'skipped'
 
@@ -179,7 +195,6 @@ export async function syncPushRegistration(): Promise<'registered' | 'denied' | 
   }
 }
 
-/** Asks for notification permission, then registers for FCM/APNs and POSTs the token. */
 export async function ensurePushRegistration(): Promise<'registered' | 'denied' | 'skipped' | 'failed'> {
   if (!isNativeApp() || !getAccessToken()) {
     return 'skipped'
