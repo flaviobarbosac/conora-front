@@ -114,7 +114,7 @@ export function emptyLiveTestimonialSlots(count = 3): LiveTestimonialFormItem[] 
 }
 
 export function padLiveTestimonialSlots(
-  items: LiveTestimonialFormItem[] | null | undefined,
+  items: Array<{ name?: string | null; text?: string | null; photoUrl?: string | null }> | null | undefined,
   count = 3,
 ): LiveTestimonialFormItem[] {
   const slots = emptyLiveTestimonialSlots(count)

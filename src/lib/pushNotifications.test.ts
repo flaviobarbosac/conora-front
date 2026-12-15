@@ -5,6 +5,7 @@ const requestPermissions = vi.fn()
 const register = vi.fn()
 const addListener = vi.fn()
 const registerToken = vi.fn()
+const activate = vi.fn()
 
 vi.mock('@capacitor/core', () => ({
   Capacitor: {
@@ -14,11 +15,7 @@ vi.mock('@capacitor/core', () => ({
   registerPlugin: vi.fn(() => ({
     requestPermission: vi.fn(async () => ({ receive: 'granted', authorizationStatus: 2 })),
     getPermissionStatus: vi.fn(async () => ({ receive: 'prompt', authorizationStatus: 0 })),
-    activate: vi.fn(async () => ({
-      receive: 'granted',
-      authorizationStatus: 2,
-      token: 'abcdefghijklmnopqrstuvwxyz0123456789',
-    })),
+    activate: (...args: unknown[]) => activate(...args),
   })),
 }))
 
@@ -72,6 +69,12 @@ describe('pushNotifications', () => {
     register.mockReset()
     addListener.mockReset()
     registerToken.mockReset()
+    activate.mockReset()
+    activate.mockResolvedValue({
+      receive: 'granted',
+      authorizationStatus: 2,
+      token: 'abcdefghijklmnopqrstuvwxyz0123456789',
+    })
     registerToken.mockResolvedValue({
       id: '1',
       token: 'abcdefghijklmnopqrstuvwxyz',
@@ -91,11 +94,11 @@ describe('pushNotifications', () => {
   })
 
   it('does not register token when permission is denied', async () => {
-    requestPermissions.mockResolvedValue({ receive: 'denied' })
+    activate.mockResolvedValue({ receive: 'denied', authorizationStatus: 1, token: null })
     const { ensurePushRegistration } = await import('./pushNotifications')
 
     await expect(ensurePushRegistration()).resolves.toBe('denied')
-    expect(requestPermissions).toHaveBeenCalled()
+    expect(activate).toHaveBeenCalled()
     expect(register).not.toHaveBeenCalled()
     expect(registerToken).not.toHaveBeenCalled()
   })
@@ -114,14 +117,12 @@ describe('pushNotifications', () => {
     expect(pushRouteFromData(undefined)).toBeNull()
   })
 
-  it('always requests permission then registers when granted', async () => {
-    checkPermissions.mockResolvedValue({ receive: 'denied' })
-    requestPermissions.mockResolvedValue({ receive: 'granted' })
-
+  it('on Android uses ConoraPush.activate then registers the FCM token', async () => {
     const { ensurePushRegistration } = await import('./pushNotifications')
     await expect(ensurePushRegistration()).resolves.toBe('registered')
-    expect(requestPermissions).toHaveBeenCalled()
-    expect(register).toHaveBeenCalled()
+    expect(activate).toHaveBeenCalled()
+    expect(requestPermissions).not.toHaveBeenCalled()
+    expect(register).not.toHaveBeenCalled()
     expect(registerToken).toHaveBeenCalled()
   })
 

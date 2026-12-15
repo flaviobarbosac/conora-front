@@ -186,10 +186,12 @@ export async function ensurePushRegistration(): Promise<'registered' | 'denied' 
   }
 
   try {
-    // iOS: native activate() asks UNUserNotificationCenter and returns the FCM token.
-    // Capacitor PushNotifications.register() was timing out on TestFlight after permission.
-    if (isIosApp()) {
-      const native = await withTimeout(ConoraPush.activate(), 18_000, 'ios-activate-timeout')
+    // iOS + Android: native ConoraPush.activate() returns the FCM token directly.
+    // Capacitor PushNotifications.register() can hang waiting for the registration listener.
+    // iOS Swift plugin is unchanged; Android uses ConoraPushPlugin with the same JS contract.
+    if (isIosApp() || Capacitor.getPlatform() === 'android') {
+      const label = isIosApp() ? 'ios-activate-timeout' : 'android-activate-timeout'
+      const native = await withTimeout(ConoraPush.activate(), 18_000, label)
       if (native.receive !== 'granted') {
         return 'denied'
       }
@@ -349,3 +351,4 @@ export async function clearPushRegistration(): Promise<void> {
   }
   started = false
 }
+
