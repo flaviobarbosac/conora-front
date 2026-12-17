@@ -75,11 +75,11 @@ export function compareCategorySections(a: CategorySection, b: CategorySection):
 export function sectionLabel(section: CategorySection): string {
   switch (section) {
     case 'Budget':
-      return 'Orçamento'
+      return 'Orcamento'
     case 'Expense':
       return 'Despesa'
     case 'Patrimony':
-      return 'Patrimônio'
+      return 'Patrimonio'
     case 'Income':
       return 'Renda'
     case 'Discount':
@@ -91,7 +91,7 @@ export function sectionLabel(section: CategorySection): string {
     case 'Social':
       return 'Social'
     case 'Debt':
-      return 'Dívidas e despesas financeiras'
+      return 'Dividas e despesas financeiras'
     case 'Asset':
       return 'Ativo'
     case 'Liability':

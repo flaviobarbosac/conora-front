@@ -37,9 +37,9 @@ describe('categoryOrder', () => {
   })
 
   it('labels every section', () => {
-    expect(sectionLabel('Budget')).toBe('Orçamento')
+    expect(sectionLabel('Budget')).toBe('Orcamento')
     expect(sectionLabel('Expense')).toBe('Despesa')
-    expect(sectionLabel('Debt')).toContain('Dívidas')
+    expect(sectionLabel('Debt')).toContain('Dividas')
     expect(sectionLabel('Asset')).toBe('Ativo')
   })
 
