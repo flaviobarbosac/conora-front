@@ -380,7 +380,7 @@ export function StatementImportPage() {
 
       <p className={styles.muted}>Competência {competenceYm}</p>
       <ErrorText message={action.error} />
-      {action.error && /feedback|suporte t[eé]cnico/i.test(action.error) ? (
+      {action.error && /feedback|suporte/i.test(action.error) ? (
         <div className={styles.actions}>
           <Button
             variant="secondary"

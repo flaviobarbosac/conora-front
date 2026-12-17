@@ -1,3 +1,11 @@
+/** Wait before offering a tap when locked autoplay has not started. Any device. */
+export const AUTOPLAY_GESTURE_MS = 2500
+
+/** True when playback has not started after the wait. No device check. */
+export function needsPlayGesture(started: boolean, elapsedMs: number): boolean {
+  return !started && elapsedMs >= AUTOPLAY_GESTURE_MS
+}
+
 /** Production HTTPS host for the YouTube iframe proxy (avoids Error 153 on iOS). */
 export const YOUTUBE_EMBED_PROXY =
   'https://conora.com.br/app/youtube-embed.html'
@@ -6,6 +14,11 @@ export type YoutubeEmbedOptions = {
   useProxy?: boolean
   /** Autoplay with the control bar, keyboard, and fullscreen hidden. */
   locked?: boolean
+  /**
+   * Locked playback that still shows the YouTube play control.
+   * Used after the browser blocks unmuted autoplay, so the tap lands inside the iframe.
+   */
+  interactive?: boolean
   /** Host origin required by the YouTube IFrame API when locked. */
   origin?: string
 }
@@ -23,8 +36,8 @@ export function youtubeEmbedSrc(videoId: string, options?: YoutubeEmbedOptions):
   })
   if (locked) {
     params.set('autoplay', '1')
-    params.set('controls', '0')
-    params.set('disablekb', '1')
+    params.set('controls', options?.interactive ? '1' : '0')
+    params.set('disablekb', options?.interactive ? '0' : '1')
     params.set('iv_load_policy', '3')
     params.set('enablejsapi', '1')
     if (options?.origin) params.set('origin', options.origin)

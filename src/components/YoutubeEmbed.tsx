@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { youtubeEmbedSrc, youtubePlayerState, youtubeVideoId } from '../lib/youtubeEmbed'
+import { AUTOPLAY_GESTURE_MS, needsPlayGesture, youtubeEmbedSrc, youtubePlayerState, youtubeVideoId } from '../lib/youtubeEmbed'
 import { isNativeApp } from '../lib/platform'
 import styles from './YoutubeEmbed.module.css'
 
@@ -44,9 +44,13 @@ export function YoutubeEmbed({
   const proxy = isNativeApp()
   const videoId = youtubeVideoId(video)
   const origin = typeof window === 'undefined' ? undefined : window.location.origin
+  const [needsGesture, setNeedsGesture] = useState(false)
+  const [interactive, setInteractive] = useState(false)
+  const [playing, setPlaying] = useState(false)
   const src = youtubeEmbedSrc(videoId, {
     useProxy: proxy,
     locked,
+    interactive,
     origin: locked ? origin : undefined,
   })
   const widgetId = `yt-${useId().replace(/:/g, '')}`
@@ -55,8 +59,8 @@ export function YoutubeEmbed({
   const ended = useRef(false)
   const onEndedRef = useRef(onEnded)
   onEndedRef.current = onEnded
-  const [needsGesture, setNeedsGesture] = useState(false)
   const frameClass = aspect === 'landscape' ? styles.frameLandscape : styles.framePortrait
+  const coverPlayer = locked && (!interactive || playing)
   const playRef = useRef<() => void>(() => {})
 
   function post(message: object) {
@@ -80,8 +84,8 @@ export function YoutubeEmbed({
   useEffect(() => {
     if (!locked) return
     const timer = window.setTimeout(() => {
-      if (!started.current) setNeedsGesture(true)
-    }, 2500)
+      if (needsPlayGesture(started.current, AUTOPLAY_GESTURE_MS)) setNeedsGesture(true)
+    }, AUTOPLAY_GESTURE_MS)
     return () => window.clearTimeout(timer)
   }, [locked, src])
 
@@ -94,6 +98,7 @@ export function YoutubeEmbed({
       if (state === 1) {
         started.current = true
         setNeedsGesture(false)
+        setPlaying(true)
       }
       if (state === 0 && !ended.current) {
         ended.current = true
@@ -125,12 +130,19 @@ export function YoutubeEmbed({
     playRef.current()
   }
 
+  function startFromGesture() {
+    // Autoplay did not start. The shield blocks the iframe, so the tap must
+    // reach YouTube's own play control. Same path on every device.
+    setInteractive(true)
+    setNeedsGesture(false)
+  }
+
   return (
     <div className={[frameClass, locked ? styles.locked : ''].filter(Boolean).join(' ')}>
       <iframe
         ref={iframeRef}
         id={locked ? widgetId : undefined}
-        className={[styles.player, locked ? styles.playerLocked : ''].filter(Boolean).join(' ')}
+        className={[styles.player, coverPlayer ? styles.playerLocked : ''].filter(Boolean).join(' ')}
         src={src}
         title={title}
         allow={
@@ -145,11 +157,14 @@ export function YoutubeEmbed({
         data-onboarding-video={onboardingKey}
         onLoad={onFrameLoad}
       />
-      {locked ? <div className={styles.shield} aria-hidden="true" /> : null}
-      {locked && needsGesture ? (
-        <button type="button" className={styles.start} onClick={() => playRef.current()}>
+      {coverPlayer ? <div className={styles.shield} aria-hidden="true" /> : null}
+      {locked && needsGesture && !interactive ? (
+        <button type="button" className={styles.start} onClick={startFromGesture}>
           Tocar
         </button>
+      ) : null}
+      {locked && interactive && !playing ? (
+        <p className={styles.tapHint}>Toque no play para começar.</p>
       ) : null}
     </div>
   )
