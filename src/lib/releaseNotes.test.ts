@@ -9,6 +9,8 @@ describe('release notes', () => {
     expect(current.date).toBe('17/12/2026')
     expect(current.items.join(' ')).toContain('Tocar')
     expect(current.items.join(' ')).toContain('Sicoob')
+    expect(current.items.join(' ')).toContain('menu do perfil')
+    expect(current.items.join(' ')).toContain('Onboarding')
     expect(current.items.join(' ').toLowerCase()).not.toContain('console')
     const note131 = RELEASE_NOTES.find((release) => release.version === '26.131')
     expect(note131?.date).toBe('14/12/2026')

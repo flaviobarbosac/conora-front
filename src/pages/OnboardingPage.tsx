@@ -138,8 +138,8 @@ function AccordionSection({
 export function OnboardingPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  /** Replay / "modo teste" only in Vite DEV — ignored in production builds. */
-  const replay = import.meta.env.DEV && searchParams.get('replay') === '1'
+  /** Profile menu opens /onboarding?replay=1 to walk the same steps again. */
+  const replay = searchParams.get('replay') === '1'
   const welcomeOnly = searchParams.get('welcome') === '1'
   const profile = useLoad(() => familyApi.profile(), [])
   const saveProfile = useAction()
