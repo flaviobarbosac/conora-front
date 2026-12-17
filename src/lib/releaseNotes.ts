@@ -7,6 +7,16 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.132',
+    date: '17/12/2026',
+    items: [
+      'No primeiro acesso, se o vídeo de boas-vindas não começar sozinho, aparece o botão Tocar para dar o play.',
+      'Em Registro Mensal, na importação de extrato, o PDF do Sicoob passa a ser lido. Se o arquivo for de um modelo ainda não conhecido, a tela avisa para falar com o suporte.',
+      'Na página da live, dá para confirmar a vaga e ver as perguntas frequentes e os depoimentos.',
+      'No celular Android, o aviso do Conora tenta de novo se o aparelho não registrar de primeira.',
+    ],
+  },
+  {
     version: '26.131',
     date: '14/12/2026',
     items: [

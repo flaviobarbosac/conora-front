@@ -1177,7 +1177,7 @@ export type ConsoleUserAccess = {
 
 export type LiveBroadcastTemplate = 'convite' | 'confirmacao' | 'lembrete' | 'agora'
 
-export type ConsoleManualWhatsAppTemplate = LiveBroadcastTemplate | 'livre'
+export type ConsoleManualWhatsAppTemplate = LiveBroadcastTemplate | 'boasvindas' | 'livre'
 
 export type ConsoleSendResult = {
   targeted: number
@@ -1259,6 +1259,122 @@ export type LiveBroadcastJob = {
   failed: number
   detail: string | null
   createdAt: string
+}
+
+export type LiveSessionStatus = 'Scheduled' | 'InProgress' | 'Ended' | 'Cancelled' | string
+
+export type LiveSessionIndex = {
+  clicks: number
+  confirmed: number
+  conoraUsers: number
+  nonUsers: number
+  clickToConfirmPercent: number
+  whatsAppPending: number
+  whatsAppSent: number
+  whatsAppFailed: number
+}
+
+export type LiveSessionSummary = {
+  id: string
+  code: string
+  theme: string
+  eventDate: string
+  eventTime: string
+  status: LiveSessionStatus
+  promoUrl: string
+  index: LiveSessionIndex
+}
+
+export type LiveLeadRow = {
+  id: string
+  kind: string
+  name: string
+  maskedName: string
+  email: string
+  phone: string
+  isConoraUser: boolean
+  source: string | null
+  createdAt: string
+}
+
+export type LiveFaqItem = {
+  question: string
+  answer: string
+}
+
+export type LiveTestimonialItem = {
+  name: string
+  text: string
+  photoUrl?: string | null
+}
+
+export type LiveSessionDetail = {
+  id: string
+  code: string
+  theme: string
+  headline: string
+  subheadline: string
+  urgency: string
+  guarantee: string
+  eventDate: string
+  eventTime: string
+  script: string
+  promoPath: string
+  promoUrl: string
+  externalUrl: string
+  youtubeUrl: string
+  faq: LiveFaqItem[]
+  testimonials: LiveTestimonialItem[]
+  status: LiveSessionStatus
+  index: LiveSessionIndex
+  clicks: LiveLeadRow[]
+  confirmed: LiveLeadRow[]
+}
+
+export type LiveSessionUpsertInput = {
+  code?: string
+  theme: string
+  headline?: string
+  subheadline?: string
+  urgency?: string
+  guarantee?: string
+  eventDate: string
+  eventTime: string
+  script?: string
+  promoPath?: string
+  externalUrl?: string
+  youtubeUrl?: string
+  faq?: LiveFaqItem[]
+  testimonials?: LiveTestimonialItem[]
+}
+
+export type LivePublicPage = {
+  code: string
+  theme: string
+  headline: string
+  subheadline: string
+  urgency: string
+  guarantee: string
+  eventDate: string
+  eventTime: string
+  script: string
+  youtubeUrl: string
+  faq: LiveFaqItem[]
+  testimonials: LiveTestimonialItem[]
+  externalUrlAfterConfirm: string | null
+  confirmedCount: number
+  showSocialProof: boolean
+  socialProofNames: string[]
+  isConoraUser: boolean
+  knownName: string | null
+  knownEmail: string | null
+  knownPhone: string | null
+}
+
+export type LiveConfirmResponse = {
+  confirmed: boolean
+  externalUrl: string | null
+  maskedName: string
 }
 
 export type JourneyAbandonmentRow = {

@@ -1,8 +1,8 @@
-export type ComunicacaoChannel = 'email' | 'whatsapp' | 'push'
+export type ComunicacaoChannel = 'email' | 'whatsapp' | 'push' | 'live'
 export type WhatsAppGuide = 'live' | 'manual'
 
 export function parseComunicacaoChannel(value: string | null): ComunicacaoChannel {
-  if (value === 'whatsapp' || value === 'push' || value === 'email') return value
+  if (value === 'whatsapp' || value === 'push' || value === 'email' || value === 'live') return value
   return 'email'
 }
 

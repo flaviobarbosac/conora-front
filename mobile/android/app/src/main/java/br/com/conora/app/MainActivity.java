@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
   @Override
   public void onCreate(Bundle savedInstanceState) {
     registerPlugin(ConoraMetaSdkPlugin.class);
+    registerPlugin(ConoraPushPlugin.class);
     super.onCreate(savedInstanceState);
     startMetaSdk();
     lockWebViewZoom();

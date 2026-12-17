@@ -1,13 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { YOUTUBE_EMBED_PROXY, youtubeEmbedSrc, youtubePlayerState, youtubeVideoId } from './youtubeEmbed'
+import {
+  AUTOPLAY_GESTURE_MS,
+  YOUTUBE_EMBED_PROXY,
+  needsPlayGesture,
+  youtubeEmbedSrc,
+  youtubePlayerState,
+  youtubeVideoId,
+} from './youtubeEmbed'
 
 describe('youtubeEmbed', () => {
   it('keeps a plain id', () => {
     expect(youtubeVideoId('YBFYryVE7GA')).toBe('YBFYryVE7GA')
   })
 
-  it('parses shorts and youtu.be links', () => {
+  it('parses shorts, live and youtu.be links', () => {
     expect(youtubeVideoId('https://www.youtube.com/shorts/aDJJoaIIz-M')).toBe('aDJJoaIIz-M')
+    expect(youtubeVideoId('https://www.youtube.com/live/YBFYryVE7GA')).toBe('YBFYryVE7GA')
+    expect(youtubeVideoId('https://www.youtube.com/live/Qp35jk-AvyQ.')).toBe('Qp35jk-AvyQ')
     expect(youtubeVideoId('https://youtu.be/bCv4RUEXBs4')).toBe('bCv4RUEXBs4')
   })
 
@@ -33,6 +42,20 @@ describe('youtubeEmbed', () => {
     expect(src).toContain('fs=0')
     expect(src).toContain('enablejsapi=1')
     expect(src).toContain('origin=http%3A%2F%2Flocalhost%3A5175')
+  })
+
+  it('shows Tocar on any device when autoplay has not started in 2.5s', () => {
+    expect(AUTOPLAY_GESTURE_MS).toBe(2500)
+    expect(needsPlayGesture(false, 2499)).toBe(false)
+    expect(needsPlayGesture(false, 2500)).toBe(true)
+    expect(needsPlayGesture(true, 5000)).toBe(false)
+  })
+
+  it('shows the YouTube play control when autoplay needs a tap inside the player', () => {
+    const src = youtubeEmbedSrc('YBFYryVE7GA', { locked: true, interactive: true })
+    expect(src).toContain('autoplay=1')
+    expect(src).toContain('controls=1')
+    expect(src).toContain('enablejsapi=1')
   })
 
   it('forwards the lock to the native proxy', () => {

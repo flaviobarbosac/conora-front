@@ -7,6 +7,21 @@ export type LiveTemplate = {
   needsTime: boolean
 }
 
+/** Calendar value (yyyy-mm-dd) → the day written in the WhatsApp message. */
+export function liveDateForMessage(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim())
+  if (!match) return value.trim()
+  return `${match[3]}/${match[2]}/${match[1]}`
+}
+
+/** Time value (HH:mm) → the hour written in the WhatsApp message, e.g. 19h or 19h30. */
+export function liveTimeForMessage(value: string): string {
+  const match = /^(\d{2}):(\d{2})$/.exec(value.trim())
+  if (!match) return value.trim()
+  const hour = String(Number(match[1]))
+  return match[2] === '00' ? `${hour}h` : `${hour}h${match[2]}`
+}
+
 export function formatScheduledLocal(value: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value)
   if (!match) return value

@@ -20,12 +20,22 @@ function conoraPublicSite() {
   return {
     name: 'conora-public-site',
     configureServer(server: { middlewares: { use: Function } }) {
-      server.middlewares.use((req: { method?: string; url?: string }, res: { setHeader: Function; end: Function }, next: () => void) => {
+      server.middlewares.use((req: { method?: string; url?: string }, res: { statusCode?: number; setHeader: Function; end: Function }, next: () => void) => {
         if (req.method !== 'GET' && req.method !== 'HEAD') {
           next()
           return
         }
         const path = (req.url ?? '').split('?')[0]
+        // Marketing URL conora.com.br/live/{code} → app route /app/live/{code}
+        if (path.startsWith('/live/')) {
+          const code = path.slice('/live/'.length).split('/')[0]
+          if (code && !code.includes('..')) {
+            res.statusCode = 302
+            res.setHeader('Location', `/app/live/${code}`)
+            res.end()
+            return
+          }
+        }
         const fileName = pages[path]
         let full = fileName ? join(publicSiteRoot, fileName) : ''
         if (!full && path.startsWith('/img/')) {
@@ -169,9 +179,11 @@ export default defineConfig(({ mode }) => {
           '/help',
           '/ai',
           '/whatsapp',
+          '/push',
           '/receipts',
           '/audit-events',
           '/console',
+          '/public',
         ].map((path) => [
           `^${path}(/|\\?|$)`,
           {

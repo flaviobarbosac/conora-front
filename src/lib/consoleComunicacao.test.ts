@@ -10,6 +10,7 @@ describe('consoleComunicacao', () => {
   it('reads the channel and guide from the query', () => {
     expect(parseComunicacaoChannel('push')).toBe('push')
     expect(parseComunicacaoChannel('whatsapp')).toBe('whatsapp')
+    expect(parseComunicacaoChannel('live')).toBe('live')
     expect(parseComunicacaoChannel(null)).toBe('email')
     expect(parseWhatsAppGuide('manual')).toBe('manual')
     expect(parseWhatsAppGuide(null)).toBe('live')

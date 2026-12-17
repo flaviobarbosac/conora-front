@@ -165,6 +165,22 @@ export async function syncPushRegistration(): Promise<'registered' | 'denied' | 
   }
 
   try {
+    // Android: same native activate() as ensurePushRegistration (no Capacitor register hang).
+    // Does not prompt — skipped unless permission is already granted.
+    if (Capacitor.getPlatform() === 'android') {
+      const status = await ConoraPush.getPermissionStatus()
+      if (status.receive === 'denied') return 'denied'
+      if (status.receive !== 'granted') return 'skipped'
+      const native = await withTimeout(ConoraPush.activate(), 18_000, 'android-sync-activate-timeout')
+      if (native.receive !== 'granted') {
+        return native.receive === 'denied' ? 'denied' : 'skipped'
+      }
+      const token = typeof native.token === 'string' ? native.token.trim() : ''
+      if (token.length < 20) return 'failed'
+      const ok = await persistToken(token)
+      return ok ? 'registered' : 'failed'
+    }
+
     const PushNotifications = await loadPlugin()
     if (!PushNotifications) return 'skipped'
 
@@ -179,17 +195,18 @@ export async function syncPushRegistration(): Promise<'registered' | 'denied' | 
   }
 }
 
-/** Asks for notification permission, then registers for FCM/APNs and POSTs the token. */
 export async function ensurePushRegistration(): Promise<'registered' | 'denied' | 'skipped' | 'failed'> {
   if (!isNativeApp() || !getAccessToken()) {
     return 'skipped'
   }
 
   try {
-    // iOS: native activate() asks UNUserNotificationCenter and returns the FCM token.
-    // Capacitor PushNotifications.register() was timing out on TestFlight after permission.
-    if (isIosApp()) {
-      const native = await withTimeout(ConoraPush.activate(), 18_000, 'ios-activate-timeout')
+    // iOS + Android: native ConoraPush.activate() returns the FCM token directly.
+    // Capacitor PushNotifications.register() can hang waiting for the registration listener.
+    // iOS Swift plugin is unchanged; Android uses ConoraPushPlugin with the same JS contract.
+    if (isIosApp() || Capacitor.getPlatform() === 'android') {
+      const label = isIosApp() ? 'ios-activate-timeout' : 'android-activate-timeout'
+      const native = await withTimeout(ConoraPush.activate(), 18_000, label)
       if (native.receive !== 'granted') {
         return 'denied'
       }
@@ -349,3 +366,4 @@ export async function clearPushRegistration(): Promise<void> {
   }
   started = false
 }
+

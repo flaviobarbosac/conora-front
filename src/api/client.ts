@@ -123,7 +123,12 @@ async function sessionRejected(response: Response): Promise<boolean> {
 type RequestOptions = {
   method?: string
   body?: unknown
-  auth?: boolean
+  /**
+   * true (default): require a session; refresh or throw.
+   * false: never send Authorization.
+   * 'optional': send token when available; if refresh fails, continue anonymous.
+   */
+  auth?: boolean | 'optional'
 }
 
 export class ApiError extends Error {
@@ -216,8 +221,10 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     headers.set('Content-Type', 'application/json')
   }
 
+  const authMode = options.auth === undefined ? true : options.auth
+
   const send = async (): Promise<Response> => {
-    const token = options.auth === false ? null : getAccessToken()
+    const token = authMode === false ? null : getAccessToken()
     if (token) {
       headers.set('Authorization', `Bearer ${token}`)
     } else {
@@ -231,15 +238,15 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     })
   }
 
-  if (options.auth !== false && accessTokenExpired(getAccessToken())) {
+  if (authMode !== false && accessTokenExpired(getAccessToken())) {
     const refreshed = await refreshAccessToken()
-    if (!refreshed) {
+    if (!refreshed && authMode === true) {
       throw new Error('Sessão expirada.')
     }
   }
 
   let response = await send()
-  if (options.auth !== false && (await sessionRejected(response))) {
+  if (authMode !== false && (await sessionRejected(response))) {
     const refreshed = await refreshAccessToken()
     if (refreshed) {
       response = await send()

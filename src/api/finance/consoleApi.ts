@@ -12,6 +12,11 @@ import type {
   ConsoleWhatsAppManualInput,
   JourneyAbandonmentRow,
   LiveBroadcastJob,
+  LiveConfirmResponse,
+  LivePublicPage,
+  LiveSessionDetail,
+  LiveSessionSummary,
+  LiveSessionUpsertInput,
   PlanKind,
   ScheduleLiveBroadcastInput,
   WhatsAppWindowResponse,
@@ -61,4 +66,29 @@ export const consoleApi = {
     apiFetch<ConsoleUserAccess>(`/console/users/${id}/grant`, json('POST', { indefinite, until })),
   assignPlan: (id: string, plan: PlanKind) =>
     apiFetch<ConsoleUserAccess>(`/console/users/${id}/plan`, json('POST', { plan })),
+  listLives: () => apiFetch<LiveSessionSummary[]>('/console/lives'),
+  getLive: (id: string) => apiFetch<LiveSessionDetail>(`/console/lives/${id}`),
+  createLive: (body: LiveSessionUpsertInput) =>
+    apiFetch<LiveSessionDetail>('/console/lives', json('POST', body)),
+  updateLive: (id: string, body: LiveSessionUpsertInput) =>
+    apiFetch<LiveSessionDetail>(`/console/lives/${id}`, json('PUT', body)),
+  cancelLive: (id: string) =>
+    apiFetch<LiveSessionDetail>(`/console/lives/${id}/cancel`, json('POST', {})),
+  deleteLive: (id: string) => apiFetch<void>(`/console/lives/${id}`, { method: 'DELETE' }),
+  removeLiveLead: (liveId: string, leadId: string) =>
+    apiFetch<void>(`/console/lives/${liveId}/leads/${leadId}`, { method: 'DELETE' }),
+  getPublicLive: (code: string) =>
+    apiFetch<LivePublicPage>(`/public/lives/${encodeURIComponent(code)}`, { auth: 'optional' }),
+  recordLiveClick: (code: string, source?: string) =>
+    apiFetch<{ recorded: boolean }>(`/public/lives/${encodeURIComponent(code)}/click`, {
+      method: 'POST',
+      body: { source: source ?? null },
+      auth: 'optional',
+    }),
+  confirmLive: (code: string, body: { name?: string; email?: string; phone?: string; source?: string }) =>
+    apiFetch<LiveConfirmResponse>(`/public/lives/${encodeURIComponent(code)}/confirm`, {
+      method: 'POST',
+      body,
+      auth: 'optional',
+    }),
 }

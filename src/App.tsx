@@ -23,6 +23,7 @@ import { ConsoleJornadaTiposPage } from './pages/ConsoleJornadaTiposPage'
 import { ConsoleMapPage } from './pages/ConsoleMapPage'
 import { ConsoleUsersPage } from './pages/ConsoleUsersPage'
 import { ConsoleComunicacaoPage } from './pages/ConsoleComunicacaoPage'
+import { LivePublicPage } from './pages/LivePublicPage'
 import { ConsolePage } from './pages/ConsolePage'
 import { FeedbackRespostaPage } from './pages/FeedbackRespostaPage'
 import { FeedbacksPage } from './pages/FeedbacksPage'
@@ -211,6 +212,7 @@ export default function App() {
         <Route path="/compartilhar" element={<ShareTargetPage />} />
         <Route path="/grupo/convite/:token" element={<GroupInvitePage />} />
         <Route path="/grupo/bem-vindo" element={<Navigate to="/membros" replace />} />
+        <Route path="/live/:slug" element={<LivePublicPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/grupo/owner/:token" element={<OwnerTransferPage />} />
           <Route path="/onboarding" element={<OnboardingPage />} />

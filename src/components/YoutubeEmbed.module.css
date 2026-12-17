@@ -1,7 +1,7 @@
 /* Vertical Shorts / phone-shaped clips */
 .framePortrait {
-  width: min(100%, calc(70dvh * 9 / 16));
-  max-height: 70dvh;
+  width: min(100%, calc(70svh * 9 / 16));
+  max-height: 70svh;
   margin-inline: auto;
   aspect-ratio: 9 / 16;
   border-radius: var(--radius-md);
@@ -39,6 +39,20 @@
   position: absolute;
   inset: 0;
   z-index: 1;
+}
+
+.tapHint {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  margin: 0;
+  text-align: center;
+  color: #fff;
+  font-size: 0.875rem;
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
 }
 
 .start {
