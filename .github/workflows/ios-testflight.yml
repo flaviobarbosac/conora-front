@@ -15,6 +15,11 @@ on:
         required: false
         type: string
         default: ""
+      archive_build_number:
+        description: Stamp this build number on a new archive. Empty uses the automatic number.
+        required: false
+        type: string
+        default: ""
   push:
     tags:
       - "v*"
@@ -58,8 +63,11 @@ jobs:
             MARKETING_VERSION="$(node -p "require('./package.json').version")"
           fi
           EXISTING_BUILD="${{ github.event.inputs.build_number }}"
+          PINNED_BUILD="${{ github.event.inputs.archive_build_number }}"
           if [ -n "$EXISTING_BUILD" ]; then
             BUILD_NUMBER="$EXISTING_BUILD"
+          elif [ -n "$PINNED_BUILD" ]; then
+            BUILD_NUMBER="$PINNED_BUILD"
           else
             IFS='.' read -r YEAR MINOR PATCH <<< "$MARKETING_VERSION"
             BASE=$((YEAR * 100000 + MINOR * 1000 + PATCH))
