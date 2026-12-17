@@ -20,6 +20,11 @@ on:
         required: false
         type: string
         default: Melhorias e correções.
+      promote_version_code:
+        description: Existing Play version code to move to this track. Empty builds a new one.
+        required: false
+        type: string
+        default: ""
 
 concurrency:
   group: conora-android-play
@@ -39,19 +44,54 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
+      - name: Promote existing version code
+        if: inputs.promote_version_code != ''
+        env:
+          TRACK: ${{ inputs.track || 'production' }}
+          PROMOTE_CODE: ${{ inputs.promote_version_code }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          RELEASE_NOTES: ${{ inputs.release_notes || 'Melhorias e correções.' }}
+        run: |
+          case "$PROMOTE_CODE" in
+            ''|*[!0-9]*) echo "promote_version_code must be digits."; exit 1 ;;
+          esac
+          SA="$RUNNER_TEMP/sa.json"
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$SA"
+          jq -r .private_key "$SA" > "$RUNNER_TEMP/sa.pem"
+          b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+          NOW=$(date +%s)
+          HEADER=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)
+          CLAIM=$(jq -cn --arg iss "$(jq -r .client_email "$SA")" --argjson now "$NOW" \
+            '{iss:$iss,scope:"https://www.googleapis.com/auth/androidpublisher",aud:"https://oauth2.googleapis.com/token",iat:$now,exp:($now+600)}' | b64url)
+          SIG=$(printf '%s.%s' "$HEADER" "$CLAIM" | openssl dgst -sha256 -sign "$RUNNER_TEMP/sa.pem" | b64url)
+          TOKEN=$(curl -sf https://oauth2.googleapis.com/token \
+            -d grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer -d "assertion=$HEADER.$CLAIM.$SIG" | jq -r .access_token)
+          rm -f "$SA" "$RUNNER_TEMP/sa.pem"
+          API="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$PACKAGE_NAME/edits"
+          EDIT=$(curl -sf -X POST -H "Authorization: Bearer $TOKEN" "$API" | jq -r .id)
+          BODY=$(jq -n --arg track "$TRACK" --arg code "$PROMOTE_CODE" --arg text "$RELEASE_NOTES" \
+            '{track:$track, releases:[{status:"completed", versionCodes:[$code], releaseNotes:[{language:"pt-BR", text:$text}]}]}')
+          curl -sf -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            "$API/$EDIT/tracks/$TRACK" -d "$BODY" > /dev/null
+          curl -sf -X POST -H "Authorization: Bearer $TOKEN" "$API/$EDIT:commit" > /dev/null
+          echo "Promoted Conora version code $PROMOTE_CODE to $TRACK"
+
       - name: Setup Node
+        if: inputs.promote_version_code == ''
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
 
       - name: Setup Java
+        if: inputs.promote_version_code == ''
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
 
       - name: Install dependencies
+        if: inputs.promote_version_code == ''
         run: npm ci
 
       # Same formula as iOS: version from package.json, version code
@@ -60,6 +100,7 @@ jobs:
       # (local builds may have used higher ones), so the result is raised to max + 1.
       # package.json is not rewritten and the bump is not committed.
       - name: Set version for this publication
+        if: inputs.promote_version_code == ''
         env:
           TRACK: ${{ inputs.track || 'production' }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
@@ -98,6 +139,7 @@ jobs:
 
       # Not npm run cap:sync: build:android bumps package.json.
       - name: Build web assets
+        if: inputs.promote_version_code == ''
         env:
           VITE_API_URL: https://api.conora.com.br
           VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
@@ -113,6 +155,7 @@ jobs:
           node scripts/ensure-android-push-plugin.mjs
 
       - name: Install upload keystore
+        if: inputs.promote_version_code == ''
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -133,6 +176,7 @@ jobs:
           } > mobile/android/keystore.properties
 
       - name: Build signed AAB
+        if: inputs.promote_version_code == ''
         working-directory: mobile/android
         env:
           # Meta SDK client token, read by app/build.gradle; never committed.
@@ -148,6 +192,7 @@ jobs:
           rm -f keystore.properties
 
       - name: Keep AAB as artifact
+        if: inputs.promote_version_code == ''
         uses: actions/upload-artifact@v4
         with:
           name: conora-${{ env.VERSION_NAME }}-${{ env.VERSION_CODE }}
@@ -155,7 +200,7 @@ jobs:
           retention-days: 30
 
       - name: Write release notes
-        if: inputs.release_notes != ''
+        if: inputs.promote_version_code == '' && inputs.release_notes != ''
         env:
           RELEASE_NOTES: ${{ inputs.release_notes || 'Melhorias e correções.' }}
         run: |
@@ -167,6 +212,7 @@ jobs:
       # Production: full rollout, sent for review right away (managed publishing is off,
       # so it goes live as soon as Google approves).
       - name: Upload to Google Play
+        if: inputs.promote_version_code == ''
         uses: r0adkll/upload-google-play@v1.1.3
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}

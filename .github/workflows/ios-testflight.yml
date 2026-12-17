@@ -296,7 +296,7 @@ jobs:
           APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
           MARKETING_VERSION: ${{ env.MARKETING_VERSION }}
           BUILD_NUMBER: ${{ env.BUILD_NUMBER }}
-          WHATS_NEW: "No iPhone, o vídeo de boas-vindas abre. Ao entrar de novo, quem ainda não viu esse vídeo assiste uma vez. O cadastro não precisa ser refeito."
+          WHATS_NEW: "No primeiro acesso, se o vídeo de boas-vindas não começar sozinho, aparece o botão Tocar para dar o play. No menu do perfil, Onboarding abre de novo a apresentação inicial. Em Registro Mensal, na importação de extrato, o PDF do Sicoob passa a ser lido. Se o arquivo for de um modelo ainda não conhecido, a tela avisa para falar com o suporte."
         run: |
           mkdir -p "$HOME/.private_keys"
           KEY="$HOME/.private_keys/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8"
