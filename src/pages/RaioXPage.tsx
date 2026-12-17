@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { entryDisplayDescription, monthsApi, patrimonyApi, pendingDebtsApi, type Category, type Entry } from '../api/finance'
 import { CompetencePicker } from '../components/CompetencePicker'
+import { LandscapeHint } from '../components/LandscapeHint'
 import { PageHeader } from '../components/PageHeader'
 import { SharingViewToggle } from '../components/SharingViewToggle'
 import { Button } from '../components/ui/Button'
@@ -324,6 +325,7 @@ export function RaioXPage() {
 
   return (
     <div className={`${styles.page} ${styles.raioxPage}`} onClick={clearFocus}>
+      <LandscapeHint screen="raio-x" />
       <RaioXAnchorsNav
         treeMenuOpen={treeMenuOpen}
         accounts={list}
