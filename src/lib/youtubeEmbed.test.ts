@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import {
   AUTOPLAY_GESTURE_MS,
+  PAUSE_AS_ENDED_MS,
+  PLAYBACK_STALL_MS,
   YOUTUBE_EMBED_PROXY,
   needsPlayGesture,
+  playbackSignal,
+  playbackWatchAction,
   youtubeEmbedSrc,
   youtubePlayerState,
   youtubeVideoId,
@@ -74,5 +80,36 @@ describe('youtubeEmbed', () => {
     expect(youtubePlayerState({ event: 'onReady' })).toBeNull()
     expect(youtubePlayerState({ source: 'other', event: 'onStateChange', info: 0 })).toBeNull()
     expect(youtubePlayerState({ source: 'conora-youtube', event: 'onStateChange', info: 0 })).toBe(0)
+  })
+
+  it('ends a locked clip on real end, on error after start, or when messages stop', () => {
+    expect(PAUSE_AS_ENDED_MS).toBe(2000)
+    expect(PLAYBACK_STALL_MS).toBeGreaterThan(PAUSE_AS_ENDED_MS)
+    expect(playbackSignal({ event: 'onStateChange', info: 0 })).toBe('ended')
+    expect(playbackSignal({ event: 'onStateChange', info: 2 })).toBe('paused')
+    expect(playbackSignal({ event: 'onStateChange', info: 1 })).toBe('playing')
+    expect(playbackSignal({ event: 'infoDelivery', info: { currentTime: 4 } })).toBe('heartbeat')
+    expect(playbackSignal({ event: 'onError', info: 150 })).toBe('error')
+    expect(playbackSignal({ source: 'conora-youtube', event: 'onError' })).toBe('error')
+    expect(playbackSignal({ source: 'other', event: 'onError' })).toBe('unrelated')
+
+    expect(playbackWatchAction(false, 'ended')).toBe('end')
+    expect(playbackWatchAction(true, 'ended')).toBe('end')
+    expect(playbackWatchAction(true, 'error')).toBe('end')
+    expect(playbackWatchAction(false, 'error')).toBe('ignore')
+    expect(playbackWatchAction(true, 'paused')).toBe('arm-pause')
+    expect(playbackWatchAction(false, 'paused')).toBe('ignore')
+    expect(playbackWatchAction(true, 'playing')).toBe('arm-stall')
+    expect(playbackWatchAction(true, 'buffering')).toBe('arm-stall')
+    expect(playbackWatchAction(true, 'heartbeat')).toBe('arm-stall')
+    expect(playbackWatchAction(false, 'heartbeat')).toBe('ignore')
+    expect(playbackWatchAction(true, 'unrelated')).toBe('ignore')
+  })
+
+  it('keeps the native proxy on the same fallback and does not replay a pause', () => {
+    const html = readFileSync(fileURLToPath(new URL('../../public/youtube-embed.html', import.meta.url)), 'utf8')
+    expect(html).toContain(`var PAUSE_AS_ENDED_MS = ${PAUSE_AS_ENDED_MS}`)
+    expect(html).toContain(`var PLAYBACK_STALL_MS = ${PLAYBACK_STALL_MS}`)
+    expect(html).not.toContain('if (locked && state === 2) command')
   })
 })

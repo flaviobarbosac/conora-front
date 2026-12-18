@@ -1,5 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { AUTOPLAY_GESTURE_MS, needsPlayGesture, youtubeEmbedSrc, youtubePlayerState, youtubeVideoId } from '../lib/youtubeEmbed'
+import {
+  AUTOPLAY_GESTURE_MS,
+  PAUSE_AS_ENDED_MS,
+  PLAYBACK_STALL_MS,
+  needsPlayGesture,
+  playbackSignal,
+  playbackWatchAction,
+  youtubeEmbedSrc,
+  youtubeVideoId,
+} from '../lib/youtubeEmbed'
 import { isNativeApp } from '../lib/platform'
 import styles from './YoutubeEmbed.module.css'
 
@@ -57,8 +66,11 @@ export function YoutubeEmbed({
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const started = useRef(false)
   const ended = useRef(false)
+  const pauseTimer = useRef<number | null>(null)
+  const stallTimer = useRef<number | null>(null)
   const onEndedRef = useRef(onEnded)
   onEndedRef.current = onEnded
+  const finishRef = useRef<() => void>(() => {})
   const frameClass = aspect === 'landscape' ? styles.frameLandscape : styles.framePortrait
   const coverPlayer = locked && (!interactive || playing)
   const playRef = useRef<() => void>(() => {})
@@ -91,23 +103,52 @@ export function YoutubeEmbed({
 
   useEffect(() => {
     if (!locked) return
+
+    function clearWatch() {
+      if (pauseTimer.current !== null) window.clearTimeout(pauseTimer.current)
+      if (stallTimer.current !== null) window.clearTimeout(stallTimer.current)
+      pauseTimer.current = null
+      stallTimer.current = null
+    }
+
+    function finish() {
+      if (ended.current) return
+      ended.current = true
+      clearWatch()
+      onEndedRef.current?.()
+    }
+
+    finishRef.current = finish
+
+    function armPause() {
+      clearWatch()
+      pauseTimer.current = window.setTimeout(() => finishRef.current(), PAUSE_AS_ENDED_MS)
+    }
+
+    function armStall() {
+      clearWatch()
+      stallTimer.current = window.setTimeout(() => finishRef.current(), PLAYBACK_STALL_MS)
+    }
+
     function onMessage(event: MessageEvent) {
-      if (event.source !== iframeRef.current?.contentWindow) return
-      const state = youtubePlayerState(parseMessage(event.data))
-      if (state === null) return
-      if (state === 1) {
+      if (event.source !== iframeRef.current?.contentWindow || ended.current) return
+      const signal = playbackSignal(parseMessage(event.data))
+      if (signal === 'playing') {
         started.current = true
         setNeedsGesture(false)
         setPlaying(true)
       }
-      if (state === 0 && !ended.current) {
-        ended.current = true
-        onEndedRef.current?.()
-      }
-      if (state === 2 && started.current && !ended.current) playRef.current()
+      const action = playbackWatchAction(started.current, signal)
+      if (action === 'end') finish()
+      else if (action === 'arm-pause') armPause()
+      else if (action === 'arm-stall') armStall()
     }
+
     window.addEventListener('message', onMessage)
-    return () => window.removeEventListener('message', onMessage)
+    return () => {
+      window.removeEventListener('message', onMessage)
+      clearWatch()
+    }
   }, [locked])
 
   useEffect(() => {
@@ -115,8 +156,7 @@ export function YoutubeEmbed({
     function onSkip(event: Event) {
       const detail = (event as CustomEvent<string>).detail
       if (detail !== onboardingKey || ended.current) return
-      ended.current = true
-      onEndedRef.current?.()
+      finishRef.current()
     }
     window.addEventListener('conora:onboarding-video-ended', onSkip)
     return () => window.removeEventListener('conora:onboarding-video-ended', onSkip)
