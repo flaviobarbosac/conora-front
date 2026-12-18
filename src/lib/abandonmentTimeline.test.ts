@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchesPersonName, timelineLine } from './abandonmentTimeline'
+import { matchesAbandonmentPerson, matchesPersonName, timelineLine } from './abandonmentTimeline'
 
 describe('timelineLine', () => {
   it('joins the screen with the journey action and keeps a business action on its own', () => {
@@ -24,5 +24,20 @@ describe('matchesPersonName', () => {
     expect(matchesPersonName('João Souza', 'maria')).toBe(false)
     expect(matchesPersonName('João Souza', 'orçamento')).toBe(false)
     expect(matchesPersonName('', 'joao')).toBe(false)
+  })
+})
+
+describe('matchesAbandonmentPerson', () => {
+  const joao = { usuarioId: 'u1', name: 'João Souza' }
+
+  it('keeps the person by id even when the name would match others', () => {
+    expect(matchesAbandonmentPerson(joao, { usuarioId: 'u1', name: 'ana' })).toBe(true)
+    expect(matchesAbandonmentPerson(joao, { usuarioId: 'u2', name: 'João' })).toBe(false)
+  })
+
+  it('falls back to the name when there is no id', () => {
+    expect(matchesAbandonmentPerson(joao, { name: 'joao' })).toBe(true)
+    expect(matchesAbandonmentPerson(joao, { name: 'maria' })).toBe(false)
+    expect(matchesAbandonmentPerson(joao, {})).toBe(true)
   })
 })

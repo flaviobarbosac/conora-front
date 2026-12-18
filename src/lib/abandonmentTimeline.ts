@@ -100,3 +100,13 @@ export function matchesPersonName(name: string, query: string): boolean {
   if (!needle) return true
   return foldName(name).includes(needle)
 }
+
+/** Id wins when present. Otherwise the name query applies, and an empty query keeps everyone. */
+export function matchesAbandonmentPerson(
+  row: { usuarioId: string; name: string },
+  filter: { usuarioId?: string; name?: string },
+): boolean {
+  const id = filter.usuarioId?.trim() ?? ''
+  if (id) return row.usuarioId === id
+  return matchesPersonName(row.name, filter.name ?? '')
+}
