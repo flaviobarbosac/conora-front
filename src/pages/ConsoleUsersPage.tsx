@@ -555,6 +555,21 @@ export function ConsoleUsersPage() {
                           >
                             Enviar notificação push
                           </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            className={styles.menuItem}
+                            onClick={() => {
+                              closeMenu()
+                              const query = new URLSearchParams()
+                              query.set('usuario', user.id)
+                              const nome = (user.name || '').trim()
+                              if (nome) query.set('nome', nome)
+                              navigate(`/console/abandonamento?${query.toString()}`)
+                            }}
+                          >
+                            Abandono-timeline
+                          </button>
                           {(user.sharedMonths ?? []).length > 0 && panel !== 'plan' ? (
                             <button
                               type="button"
