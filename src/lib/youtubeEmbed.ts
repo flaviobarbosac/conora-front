@@ -53,7 +53,11 @@ export function youtubeEmbedSrc(videoId: string, options?: YoutubeEmbedOptions):
     params.set('disablekb', options?.interactive ? '0' : '1')
     params.set('iv_load_policy', '3')
     params.set('enablejsapi', '1')
-    if (options?.origin) params.set('origin', options.origin)
+  }
+  // Any embed we watch (onboarding, help, tutorial, live) needs the player API.
+  if (options?.origin) {
+    params.set('enablejsapi', '1')
+    params.set('origin', options.origin)
   }
   if (options?.useProxy) {
     // Capacitor WKWebView omits Referer; YouTube then returns Error 153.
@@ -107,15 +111,29 @@ export function playbackSignal(data: unknown): PlaybackSignal {
 
 export type PlaybackWatch = 'end' | 'arm-pause' | 'arm-stall' | 'ignore'
 
+/** YouTube embed error when the player rejects the host (missing referer). */
+export const YOUTUBE_EMBED_BLOCKED = 153
+
+/** Player error code, `proxy` when our embed page failed, or null. */
+export function youtubeErrorCode(data: unknown): number | 'proxy' | null {
+  if (!data || typeof data !== 'object') return null
+  const record = data as { event?: unknown; info?: unknown; source?: unknown }
+  if (record.source !== undefined && record.source !== 'conora-youtube') return null
+  if (record.event !== 'onError') return null
+  if (record.info === 'proxy') return 'proxy'
+  if (typeof record.info === 'number' && Number.isFinite(record.info)) return record.info
+  return null
+}
+
 /**
- * Locked playback watch. A real end always finishes the clip.
- * Pause, stall heartbeats, and errors only count after playback has started.
+ * Playback watch for every in-app player.
+ * A real end or a player error finishes the clip, even if playback never started.
+ * Pause and stall only count after playback has started.
  */
 export function playbackWatchAction(started: boolean, signal: PlaybackSignal): PlaybackWatch {
   if (signal === 'unrelated') return 'ignore'
-  if (signal === 'ended') return 'end'
+  if (signal === 'ended' || signal === 'error') return 'end'
   if (!started) return 'ignore'
-  if (signal === 'error') return 'end'
   if (signal === 'paused') return 'arm-pause'
   return 'arm-stall'
 }

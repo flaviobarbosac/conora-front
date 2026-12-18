@@ -24,6 +24,7 @@
       var q = new URLSearchParams(location.search)
       var id = (q.get('v') || '').trim()
       if (!/^[\w-]{11}$/.test(id)) {
+        parent.postMessage(JSON.stringify({ source: 'conora-youtube', event: 'onError', info: 'proxy' }), '*')
         document.body.textContent = 'Vídeo inválido.'
         return
       }
@@ -43,12 +44,6 @@
       var playerReady = false
       var wantPlay = locked || q.get('autoplay') === '1'
       var started = false
-      var ended = false
-      var pauseTimer = null
-      var stallTimer = null
-      // Same values as PAUSE_AS_ENDED_MS and PLAYBACK_STALL_MS in src/lib/youtubeEmbed.ts.
-      var PAUSE_AS_ENDED_MS = 2000
-      var PLAYBACK_STALL_MS = 12000
       function parse(data) {
         if (!data) return null
         if (typeof data === 'string') {
@@ -66,31 +61,11 @@
           channel: 'widget',
         }), '*')
       }
-      function clearWatch() {
-        if (pauseTimer) clearTimeout(pauseTimer)
-        if (stallTimer) clearTimeout(stallTimer)
-        pauseTimer = null
-        stallTimer = null
-      }
       function postParent(message) {
         parent.postMessage(JSON.stringify(message), '*')
       }
       function emitState(state) {
         postParent({ source: 'conora-youtube', event: 'onStateChange', info: state })
-      }
-      function emitEnded() {
-        if (ended) return
-        ended = true
-        clearWatch()
-        emitState(0)
-      }
-      function armPause() {
-        clearWatch()
-        pauseTimer = setTimeout(emitEnded, PAUSE_AS_ENDED_MS)
-      }
-      function armStall() {
-        clearWatch()
-        stallTimer = setTimeout(emitEnded, PLAYBACK_STALL_MS)
       }
       frame.addEventListener('load', function () {
         frame.contentWindow.postMessage(JSON.stringify({
@@ -107,7 +82,7 @@
           if (playerReady) command(data.func)
           return
         }
-        if (event.source !== frame.contentWindow || ended) return
+        if (event.source !== frame.contentWindow) return
         var state = null
         if (data.event === 'onReady') playerReady = true
         if (data.event === 'onStateChange') {
@@ -120,18 +95,12 @@
           started = true
           wantPlay = false
         }
-        if (state === 0) {
-          emitEnded()
-          return
-        }
         if (data.event === 'onError') {
-          if (locked && started) emitEnded()
+          postParent({ source: 'conora-youtube', event: 'onError', info: data.info })
           return
         }
-        if (locked && started && state === 2) armPause()
-        else if (locked && started) armStall()
-        if (state !== null) emitState(state)
-        else if (locked && started) postParent({ source: 'conora-youtube', event: 'infoDelivery', info: {} })
+        if (typeof state === 'number') emitState(state)
+        else if (started) postParent({ source: 'conora-youtube', event: 'infoDelivery', info: {} })
       })
       frame.src =
         'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?' + params.toString()

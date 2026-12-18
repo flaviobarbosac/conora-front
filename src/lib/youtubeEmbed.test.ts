@@ -10,6 +10,7 @@ import {
   playbackSignal,
   playbackWatchAction,
   youtubeEmbedSrc,
+  youtubeErrorCode,
   youtubePlayerState,
   youtubeVideoId,
 } from './youtubeEmbed'
@@ -96,7 +97,10 @@ describe('youtubeEmbed', () => {
     expect(playbackWatchAction(false, 'ended')).toBe('end')
     expect(playbackWatchAction(true, 'ended')).toBe('end')
     expect(playbackWatchAction(true, 'error')).toBe('end')
-    expect(playbackWatchAction(false, 'error')).toBe('ignore')
+    expect(playbackWatchAction(false, 'error')).toBe('end')
+    expect(youtubeErrorCode({ event: 'onError', info: 153 })).toBe(153)
+    expect(youtubeErrorCode({ source: 'conora-youtube', event: 'onError', info: 'proxy' })).toBe('proxy')
+    expect(youtubeErrorCode({ source: 'other', event: 'onError', info: 153 })).toBeNull()
     expect(playbackWatchAction(true, 'paused')).toBe('arm-pause')
     expect(playbackWatchAction(false, 'paused')).toBe('ignore')
     expect(playbackWatchAction(true, 'playing')).toBe('arm-stall')
@@ -106,10 +110,17 @@ describe('youtubeEmbed', () => {
     expect(playbackWatchAction(true, 'unrelated')).toBe('ignore')
   })
 
-  it('keeps the native proxy on the same fallback and does not replay a pause', () => {
+  it('turns the player API on for help and live embeds when the origin is known', () => {
+    const src = youtubeEmbedSrc('YBFYryVE7GA', { origin: 'https://conora.com.br' })
+    expect(src).toContain('enablejsapi=1')
+    expect(src).toContain('origin=https%3A%2F%2Fconora.com.br')
+    expect(src).not.toContain('controls=0')
+  })
+
+  it('keeps the native proxy from replaying a pause and forwards player errors', () => {
     const html = readFileSync(fileURLToPath(new URL('../../public/youtube-embed.html', import.meta.url)), 'utf8')
-    expect(html).toContain(`var PAUSE_AS_ENDED_MS = ${PAUSE_AS_ENDED_MS}`)
-    expect(html).toContain(`var PLAYBACK_STALL_MS = ${PLAYBACK_STALL_MS}`)
-    expect(html).not.toContain('if (locked && state === 2) command')
+    expect(html).toContain("event: 'onError', info: 'proxy'")
+    expect(html).toContain("event: 'onError', info: data.info")
+    expect(html).not.toContain('state === 2) command')
   })
 })

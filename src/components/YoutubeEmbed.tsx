@@ -3,12 +3,15 @@ import {
   AUTOPLAY_GESTURE_MS,
   PAUSE_AS_ENDED_MS,
   PLAYBACK_STALL_MS,
+  YOUTUBE_EMBED_BLOCKED,
   needsPlayGesture,
   playbackSignal,
   playbackWatchAction,
   youtubeEmbedSrc,
+  youtubeErrorCode,
   youtubeVideoId,
 } from '../lib/youtubeEmbed'
+import { trackVideoIssue, type VideoIssue } from '../lib/journeyTrack'
 import { isNativeApp } from '../lib/platform'
 import styles from './YoutubeEmbed.module.css'
 
@@ -56,11 +59,12 @@ export function YoutubeEmbed({
   const [needsGesture, setNeedsGesture] = useState(false)
   const [interactive, setInteractive] = useState(false)
   const [playing, setPlaying] = useState(false)
+  const [unresponsive, setUnresponsive] = useState(false)
   const src = youtubeEmbedSrc(videoId, {
     useProxy: proxy,
     locked,
     interactive,
-    origin: locked ? origin : undefined,
+    origin,
   })
   const widgetId = `yt-${useId().replace(/:/g, '')}`
   const iframeRef = useRef<HTMLIFrameElement>(null)
@@ -68,15 +72,27 @@ export function YoutubeEmbed({
   const ended = useRef(false)
   const pauseTimer = useRef<number | null>(null)
   const stallTimer = useRef<number | null>(null)
+  const loaded = useRef(false)
+  const reported = useRef(new Set<VideoIssue>())
   const onEndedRef = useRef(onEnded)
   onEndedRef.current = onEnded
+  const phaseRef = useRef(onboardingKey)
+  phaseRef.current = onboardingKey
   const finishRef = useRef<() => void>(() => {})
+  const reportRef = useRef<(issue: VideoIssue) => void>(() => {})
   const frameClass = aspect === 'landscape' ? styles.frameLandscape : styles.framePortrait
   const coverPlayer = locked && (!interactive || playing)
   const playRef = useRef<() => void>(() => {})
 
   function post(message: object) {
     iframeRef.current?.contentWindow?.postMessage(JSON.stringify(message), '*')
+  }
+
+  reportRef.current = (issue) => {
+    if (reported.current.has(issue)) return
+    reported.current.add(issue)
+    const screen = typeof window === 'undefined' ? '/' : window.location.pathname || '/'
+    trackVideoIssue(screen, issue, phaseRef.current)
   }
 
   playRef.current = () => {
@@ -96,14 +112,15 @@ export function YoutubeEmbed({
   useEffect(() => {
     if (!locked) return
     const timer = window.setTimeout(() => {
-      if (needsPlayGesture(started.current, AUTOPLAY_GESTURE_MS)) setNeedsGesture(true)
+      if (!needsPlayGesture(started.current, AUTOPLAY_GESTURE_MS) || ended.current) return
+      setNeedsGesture(true)
+      reportRef.current(proxy && !loaded.current ? 'proxy' : 'noplay')
+      finishRef.current()
     }, AUTOPLAY_GESTURE_MS)
     return () => window.clearTimeout(timer)
-  }, [locked, src])
+  }, [locked, src, proxy])
 
   useEffect(() => {
-    if (!locked) return
-
     function clearWatch() {
       if (pauseTimer.current !== null) window.clearTimeout(pauseTimer.current)
       if (stallTimer.current !== null) window.clearTimeout(stallTimer.current)
@@ -120,23 +137,37 @@ export function YoutubeEmbed({
 
     finishRef.current = finish
 
+    function note(issue?: VideoIssue) {
+      if (issue) reportRef.current(issue)
+      if (locked || onEndedRef.current) finish()
+      else setUnresponsive(true)
+    }
+
     function armPause() {
       clearWatch()
-      pauseTimer.current = window.setTimeout(() => finishRef.current(), PAUSE_AS_ENDED_MS)
+      pauseTimer.current = window.setTimeout(() => note(), PAUSE_AS_ENDED_MS)
     }
 
     function armStall() {
       clearWatch()
-      stallTimer.current = window.setTimeout(() => finishRef.current(), PLAYBACK_STALL_MS)
+      stallTimer.current = window.setTimeout(() => note('stall'), PLAYBACK_STALL_MS)
     }
 
     function onMessage(event: MessageEvent) {
       if (event.source !== iframeRef.current?.contentWindow || ended.current) return
-      const signal = playbackSignal(parseMessage(event.data))
+      const data = parseMessage(event.data)
+      const signal = playbackSignal(data)
       if (signal === 'playing') {
         started.current = true
         setNeedsGesture(false)
         setPlaying(true)
+        setUnresponsive(false)
+      }
+      if (signal === 'error') {
+        const code = youtubeErrorCode(data)
+        const issue = code === YOUTUBE_EMBED_BLOCKED ? 'yt153' : code === 'proxy' ? 'proxy' : undefined
+        note(issue)
+        return
       }
       const action = playbackWatchAction(started.current, signal)
       if (action === 'end') finish()
@@ -163,11 +194,18 @@ export function YoutubeEmbed({
   }, [locked, onboardingKey])
 
   function onFrameLoad() {
-    if (!locked) return
+    loaded.current = true
     if (!proxy) {
       post({ event: 'listening', id: widgetId, channel: 'widget' })
     }
-    playRef.current()
+    if (locked) playRef.current()
+  }
+
+  function onFrameError() {
+    if (!proxy || ended.current) return
+    reportRef.current('proxy')
+    finishRef.current()
+    if (!locked && !onEndedRef.current) setUnresponsive(true)
   }
 
   function startFromGesture() {
@@ -178,33 +216,39 @@ export function YoutubeEmbed({
   }
 
   return (
-    <div className={[frameClass, locked ? styles.locked : ''].filter(Boolean).join(' ')}>
-      <iframe
-        ref={iframeRef}
-        id={locked ? widgetId : undefined}
-        className={[styles.player, coverPlayer ? styles.playerLocked : ''].filter(Boolean).join(' ')}
-        src={src}
-        title={title}
-        allow={
-          locked
-            ? 'autoplay; encrypted-media'
-            : 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
-        }
-        allowFullScreen={!locked}
-        referrerPolicy="strict-origin-when-cross-origin"
-        loading={locked ? 'eager' : 'lazy'}
-        tabIndex={locked ? -1 : undefined}
-        data-onboarding-video={onboardingKey}
-        onLoad={onFrameLoad}
-      />
-      {coverPlayer ? <div className={styles.shield} aria-hidden="true" /> : null}
-      {locked && needsGesture && !interactive ? (
-        <button type="button" className={styles.start} onClick={startFromGesture}>
-          Tocar
-        </button>
-      ) : null}
-      {locked && interactive && !playing ? (
-        <p className={styles.tapHint}>Toque no play para começar.</p>
+    <div>
+      <div className={[frameClass, locked ? styles.locked : ''].filter(Boolean).join(' ')}>
+        <iframe
+          ref={iframeRef}
+          id={widgetId}
+          className={[styles.player, coverPlayer ? styles.playerLocked : ''].filter(Boolean).join(' ')}
+          src={src}
+          title={title}
+          allow={
+            locked
+              ? 'autoplay; encrypted-media'
+              : 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
+          }
+          allowFullScreen={!locked}
+          referrerPolicy="strict-origin-when-cross-origin"
+          loading={locked ? 'eager' : 'lazy'}
+          tabIndex={locked ? -1 : undefined}
+          data-onboarding-video={onboardingKey}
+          onLoad={onFrameLoad}
+          onError={onFrameError}
+        />
+        {coverPlayer ? <div className={styles.shield} aria-hidden="true" /> : null}
+        {locked && needsGesture && !interactive ? (
+          <button type="button" className={styles.start} onClick={startFromGesture}>
+            Tocar
+          </button>
+        ) : null}
+        {locked && interactive && !playing ? (
+          <p className={styles.tapHint}>Toque no play para começar.</p>
+        ) : null}
+      </div>
+      {unresponsive ? (
+        <p className={styles.problem}>O vídeo não respondeu. Toque no play para tentar de novo.</p>
       ) : null}
     </div>
   )

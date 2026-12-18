@@ -1,5 +1,6 @@
 /* Vertical Shorts / phone-shaped clips */
 .framePortrait {
+  position: relative;
   width: min(100%, calc(70svh * 9 / 16));
   max-height: 70svh;
   margin-inline: auto;
@@ -11,6 +12,7 @@
 
 /* Regular YouTube (16:9) — e.g. Help “Visão geral” */
 .frameLandscape {
+  position: relative;
   width: 100%;
   max-width: 52rem;
   margin: var(--space-5) auto 0;
@@ -53,6 +55,13 @@
   font-size: 0.875rem;
   text-shadow: 0 1px 2px #000;
   pointer-events: none;
+}
+
+.problem {
+  margin: 8px 0 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.875rem;
 }
 
 .start {
