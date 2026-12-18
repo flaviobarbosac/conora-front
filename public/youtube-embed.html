@@ -24,6 +24,7 @@
       var q = new URLSearchParams(location.search)
       var id = (q.get('v') || '').trim()
       if (!/^[\w-]{11}$/.test(id)) {
+        parent.postMessage(JSON.stringify({ source: 'conora-youtube', event: 'onError', info: 'proxy' }), '*')
         document.body.textContent = 'Vídeo inválido.'
         return
       }
@@ -42,6 +43,7 @@
       var frame = document.getElementById('player')
       var playerReady = false
       var wantPlay = locked || q.get('autoplay') === '1'
+      var started = false
       function parse(data) {
         if (!data) return null
         if (typeof data === 'string') {
@@ -58,6 +60,12 @@
           id: 'player',
           channel: 'widget',
         }), '*')
+      }
+      function postParent(message) {
+        parent.postMessage(JSON.stringify(message), '*')
+      }
+      function emitState(state) {
+        postParent({ source: 'conora-youtube', event: 'onStateChange', info: state })
       }
       frame.addEventListener('load', function () {
         frame.contentWindow.postMessage(JSON.stringify({
@@ -83,15 +91,16 @@
           state = data.info.playerState
         }
         if (playerReady && wantPlay && data.event === 'onReady') command('playVideo')
-        if (state === 1) wantPlay = false
-        if (locked && state === 2) command('playVideo')
-        if (state !== null) {
-          parent.postMessage(JSON.stringify({
-            source: 'conora-youtube',
-            event: 'onStateChange',
-            info: state,
-          }), '*')
+        if (state === 1) {
+          started = true
+          wantPlay = false
         }
+        if (data.event === 'onError') {
+          postParent({ source: 'conora-youtube', event: 'onError', info: data.info })
+          return
+        }
+        if (typeof state === 'number') emitState(state)
+        else if (started) postParent({ source: 'conora-youtube', event: 'infoDelivery', info: {} })
       })
       frame.src =
         'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?' + params.toString()

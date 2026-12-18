@@ -1,6 +1,19 @@
 /** Wait before offering a tap when locked autoplay has not started. Any device. */
 export const AUTOPLAY_GESTURE_MS = 2500
 
+/**
+ * After playback has started, a pause this long counts as the end.
+ * Some Android WebViews (Motorola) report the end of a locked clip as
+ * paused (state 2) and never send ended (state 0).
+ */
+export const PAUSE_AS_ENDED_MS = 2_000
+
+/**
+ * No further player message for this long, after playback started, counts as a freeze.
+ * Keep in sync with PLAYBACK_STALL_MS in public/youtube-embed.html.
+ */
+export const PLAYBACK_STALL_MS = 12_000
+
 /** True when playback has not started after the wait. No device check. */
 export function needsPlayGesture(started: boolean, elapsedMs: number): boolean {
   return !started && elapsedMs >= AUTOPLAY_GESTURE_MS
@@ -40,7 +53,11 @@ export function youtubeEmbedSrc(videoId: string, options?: YoutubeEmbedOptions):
     params.set('disablekb', options?.interactive ? '0' : '1')
     params.set('iv_load_policy', '3')
     params.set('enablejsapi', '1')
-    if (options?.origin) params.set('origin', options.origin)
+  }
+  // Any embed we watch (onboarding, help, tutorial, live) needs the player API.
+  if (options?.origin) {
+    params.set('enablejsapi', '1')
+    params.set('origin', options.origin)
   }
   if (options?.useProxy) {
     // Capacitor WKWebView omits Referer; YouTube then returns Error 153.
@@ -73,6 +90,52 @@ export function youtubePlayerState(data: unknown): number | null {
     return (info as { playerState: number }).playerState
   }
   return null
+}
+
+export type PlaybackSignal = 'playing' | 'paused' | 'buffering' | 'ended' | 'error' | 'heartbeat' | 'unrelated'
+
+/** Classify a YouTube (or proxy) postMessage for the locked onboarding player. */
+export function playbackSignal(data: unknown): PlaybackSignal {
+  if (!data || typeof data !== 'object') return 'unrelated'
+  const record = data as { event?: unknown; source?: unknown }
+  if (record.source !== undefined && record.source !== 'conora-youtube') return 'unrelated'
+  if (record.event === 'onError') return 'error'
+  const state = youtubePlayerState(data)
+  if (state === 0) return 'ended'
+  if (state === 1) return 'playing'
+  if (state === 2) return 'paused'
+  if (state === 3) return 'buffering'
+  if (typeof record.event === 'string') return 'heartbeat'
+  return 'unrelated'
+}
+
+export type PlaybackWatch = 'end' | 'arm-pause' | 'arm-stall' | 'ignore'
+
+/** YouTube embed error when the player rejects the host (missing referer). */
+export const YOUTUBE_EMBED_BLOCKED = 153
+
+/** Player error code, `proxy` when our embed page failed, or null. */
+export function youtubeErrorCode(data: unknown): number | 'proxy' | null {
+  if (!data || typeof data !== 'object') return null
+  const record = data as { event?: unknown; info?: unknown; source?: unknown }
+  if (record.source !== undefined && record.source !== 'conora-youtube') return null
+  if (record.event !== 'onError') return null
+  if (record.info === 'proxy') return 'proxy'
+  if (typeof record.info === 'number' && Number.isFinite(record.info)) return record.info
+  return null
+}
+
+/**
+ * Playback watch for every in-app player.
+ * A real end or a player error finishes the clip, even if playback never started.
+ * Pause and stall only count after playback has started.
+ */
+export function playbackWatchAction(started: boolean, signal: PlaybackSignal): PlaybackWatch {
+  if (signal === 'unrelated') return 'ignore'
+  if (signal === 'ended' || signal === 'error') return 'end'
+  if (!started) return 'ignore'
+  if (signal === 'paused') return 'arm-pause'
+  return 'arm-stall'
 }
 
 /** Extract a video id from watch / shorts / live / youtu.be / embed URLs, or return the raw id. */
