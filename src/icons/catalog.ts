@@ -28,6 +28,7 @@ export type IconName =
   | 'mic'
   | 'pen'
   | 'archive'
+  | 'phone'
   | 'console'
 
 type IconDef = {
@@ -186,6 +187,11 @@ export const ICON_CATALOG: Record<IconName, IconDef> = {
     label: 'Arquivar',
     base: ['M3 7h18v3H3z', 'M5 10v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9'],
     accent: ['M10 14h4'],
+  },
+  phone: {
+    label: 'Virar o celular',
+    base: ['M8 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'M10 18h2'],
+    accent: ['M17 6.5a5 5 0 0 1 3.5 3.2', 'M20.5 6.2V10H17'],
   },
   console: {
     label: 'Console',

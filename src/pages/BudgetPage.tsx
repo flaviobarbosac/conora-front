@@ -29,6 +29,7 @@ import { isNativeApp } from '../lib/platform'
 import { scanReceipt, fileFromPending } from '../camera/scanReceipt'
 import { shrinkReceiptFile } from '../lib/receiptImage'
 import { CompetencePicker } from '../components/CompetencePicker'
+import { LandscapeHint } from '../components/LandscapeHint'
 import { PageHeader } from '../components/PageHeader'
 import { ScanPurposeSheet, type ScanPurposeChoice } from '../components/ScanPurposeSheet'
 import { Button } from '../components/ui/Button'
@@ -300,6 +301,7 @@ export function BudgetPage() {
 
   return (
     <div className={styles.page}>
+      <LandscapeHint screen="orcamento" />
       <div className={styles.budgetTop}>
       <PageHeader
         kicker="Planejamento"

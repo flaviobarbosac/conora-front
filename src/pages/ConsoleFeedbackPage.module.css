@@ -23,8 +23,7 @@
 }
 
 .pill,
-.pillWarn,
-.pillOk {
+.pillWarn {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -44,11 +43,6 @@
 .pillWarn {
   background: #fff4e6;
   color: #c05600;
-}
-
-.pillOk {
-  background: #ebfbee;
-  color: #2b8a3e;
 }
 
 .filters {

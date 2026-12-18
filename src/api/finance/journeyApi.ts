@@ -1,6 +1,6 @@
 import { apiFetch } from '../client'
 import { json } from './helpers'
 export const journeyApi = {
-  track: (path: string, kind: 'Login' | 'Navigate' | 'Register' = 'Navigate') =>
+  track: (path: string, kind = 'Navigate') =>
     apiFetch<void>('/journey', json('POST', { path, kind })),
 }

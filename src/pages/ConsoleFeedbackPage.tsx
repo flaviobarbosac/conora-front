@@ -98,10 +98,6 @@ export function ConsoleFeedbackPage() {
       }),
     [usuarioId, status, fromDate, toDate, nota],
   )
-  const allOpen = useLoad(
-    () => feedbackApi.listConsole({ status: 'Novo', take: 200 }),
-    [],
-  )
   const detail = useLoad(
     () => (selectedId ? feedbackApi.getConsole(selectedId) : Promise.resolve(null)),
     [selectedId],
@@ -119,15 +115,13 @@ export function ConsoleFeedbackPage() {
   useEffect(() => {
     if (detail.data) {
       list.reload()
-      allOpen.reload()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail.data?.status])
 
   const items = list.data ?? []
   const selected = detail.data
-  const novoCount = allOpen.data?.length ?? 0
-  const respondedInView = items.filter((i) => i.status === 'Respondido').length
+  const pendingInList = items.filter((item) => item.status === 'Novo').length
 
   const visibleTemplates = REPLY_TEMPLATES.filter((template) =>
     selected && selected.nota >= 1 && selected.nota <= 5
@@ -150,7 +144,6 @@ export function ConsoleFeedbackPage() {
       showSaveToast('Resposta enviada. O usuário verá ao abrir o app.')
       detail.reload()
       list.reload()
-      allOpen.reload()
     }
   }
 
@@ -165,11 +158,9 @@ export function ConsoleFeedbackPage() {
       </div>
 
       <div className={styles.summary} aria-live="polite">
-        <span className={novoCount > 0 ? styles.pillWarn : styles.pill}>
-          {novoCount} pendente{novoCount === 1 ? '' : 's'}
+        <span className={pendingInList > 0 ? styles.pillWarn : styles.pill}>
+          {pendingInList} pendente{pendingInList === 1 ? '' : 's'} nesta lista
         </span>
-        <span className={styles.pill}>{items.length} nesta lista</span>
-        <span className={styles.pillOk}>{respondedInView} respondido{respondedInView === 1 ? '' : 's'} na visão</span>
       </div>
 
       <div className={styles.filters}>
