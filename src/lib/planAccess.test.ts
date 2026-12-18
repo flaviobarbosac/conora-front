@@ -83,6 +83,12 @@ describe('planAccess', () => {
     expect(
       familyInviteLimit(plan({ phase: 'Trial', plan: 'FamilyMonthly', tier: 'Family' })).maxExtra,
     ).toBe(0)
+    expect(
+      familyInviteLimit(plan({ phase: 'Granted', plan: 'FamilyMonthly', tier: 'Family' })).maxExtra,
+    ).toBe(1)
+    expect(
+      familyInviteLimit(plan({ phase: 'Granted', plan: 'FamilyPlusYearly', tier: 'FamilyPlus' })).maxExtra,
+    ).toBe(5)
   })
 
   it('summarizes plan phases', () => {
