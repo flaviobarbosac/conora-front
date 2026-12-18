@@ -2,16 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { latestRelease, RELEASE_NOTES } from './releaseNotes'
 
 describe('release notes', () => {
-  it('starts with 26.132 and keeps the shared-month note and 26.100', () => {
+  it('starts with 26.133 and keeps the shared-month note and 26.100', () => {
     const current = latestRelease()
     expect(RELEASE_NOTES[0]).toBe(current)
-    expect(current.version).toBe('26.132')
-    expect(current.date).toBe('17/12/2026')
-    expect(current.items.join(' ')).toContain('Tocar')
-    expect(current.items.join(' ')).toContain('Sicoob')
-    expect(current.items.join(' ')).toContain('menu do perfil')
-    expect(current.items.join(' ')).toContain('Onboarding')
+    expect(current.version).toBe('26.133')
+    expect(current.date).toBe('18/12/2026')
+    expect(current.items).toEqual(['otimização de layout', 'melhorias no processo de onboard'])
+    expect(current.items.join(' ').toLowerCase()).not.toContain('métodos')
     expect(current.items.join(' ').toLowerCase()).not.toContain('console')
+    const note132 = RELEASE_NOTES.find((release) => release.version === '26.132')
+    expect(note132?.date).toBe('17/12/2026')
+    expect(note132?.items.join(' ')).toContain('Tocar')
+    expect(note132?.items.join(' ')).toContain('Sicoob')
+    expect(note132?.items.join(' ')).toContain('menu do perfil')
+    expect(note132?.items.join(' ')).toContain('Onboarding')
     const note131 = RELEASE_NOTES.find((release) => release.version === '26.131')
     expect(note131?.date).toBe('14/12/2026')
     expect(note131?.items.join(' ')).toContain('caixa de e-mail')
