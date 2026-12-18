@@ -84,3 +84,19 @@ export function timelineLine(step: Pick<TimelineStep, 'kind' | 'path'>): string 
   if (!step.path) return action
   return `${action} · ${screenName(step.path)}`
 }
+
+function foldName(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLocaleLowerCase('pt-BR')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** True when the query is empty or contained in the person's name. Ignores case and accents. */
+export function matchesPersonName(name: string, query: string): boolean {
+  const needle = foldName(query)
+  if (!needle) return true
+  return foldName(name).includes(needle)
+}

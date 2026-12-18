@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { consoleApi, type JourneyAbandonmentRow } from '../api/finance'
 import { ErrorText, Loading, Empty } from '../components/ui/Feedback'
+import { Field } from '../components/ui/Field'
 import { useLoad } from '../hooks/useLoad'
-import { screenName, timelineLine } from '../lib/abandonmentTimeline'
+import { matchesPersonName, screenName, timelineLine } from '../lib/abandonmentTimeline'
 import { formatDateTime } from '../lib/format'
 import layout from './pageStyles'
 import styles from './ConsoleAbandonmentPage.module.css'
@@ -60,9 +62,12 @@ function Group({ title, rows }: { title: string; rows: JourneyAbandonmentRow[] }
 /** Console view: who browsed in 30 days, where they stopped, and whether they posted an entry. */
 export function ConsoleAbandonmentPage() {
   const data = useLoad(() => consoleApi.abandonment(), [])
+  const [nameQuery, setNameQuery] = useState('')
   const rows = data.data ?? []
-  const stopped = rows.filter((row) => !row.hasEntry)
-  const launched = rows.filter((row) => row.hasEntry)
+  const visible = rows.filter((row) => matchesPersonName(row.name, nameQuery))
+  const stopped = visible.filter((row) => !row.hasEntry)
+  const launched = visible.filter((row) => row.hasEntry)
+  const searching = nameQuery.trim().length > 0
 
   return (
     <div className={`${layout.page} ${styles.page}`}>
@@ -73,16 +78,31 @@ export function ConsoleAbandonmentPage() {
         </div>
       </header>
 
+      {rows.length > 0 ? (
+        <div className={styles.search}>
+          <Field
+            label="Buscar por nome"
+            name="abandonmentName"
+            type="search"
+            placeholder="Nome da pessoa"
+            value={nameQuery}
+            onChange={(event) => setNameQuery(event.target.value)}
+            autoComplete="off"
+          />
+        </div>
+      ) : null}
+
       <ErrorText message={data.error} />
       {data.loading && !data.data ? <Loading /> : null}
       {data.data && rows.length === 0 ? <Empty>Nenhum rastro de jornada ainda.</Empty> : null}
+      {searching && visible.length === 0 ? <Empty>Nenhuma pessoa com esse nome.</Empty> : null}
 
-      {rows.length > 0 ? (
+      {visible.length > 0 ? (
         <>
           <div className={styles.totals}>
             <div className={styles.total}>
               <span>Pessoas</span>
-              <strong>{rows.length}</strong>
+              <strong>{visible.length}</strong>
             </div>
             <div className={styles.total}>
               <span>Sem lançamento</span>
