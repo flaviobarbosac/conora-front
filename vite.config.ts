@@ -47,6 +47,14 @@ function conoraPublicSite() {
           full = join(publicSiteRoot, 'img', rel)
         }
         if (!full || !existsSync(full)) {
+          // Sem o site de marketing ao lado, `/` caía no redirect do Vite para `/app/`
+          // e `/login` respondia 404 por causa da base `/app/`.
+          if (path === '/' || path === '/login') {
+            res.statusCode = 302
+            res.setHeader('Location', '/app/login')
+            res.end()
+            return
+          }
           next()
           return
         }
