@@ -140,7 +140,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
     date: '01/12/2026',
     items: [
       'No primeiro acesso, o vídeo de boas-vindas e o de instruções abrem dentro do Conora.',
-      'Na Central de ajuda, a Visão geral e os tutoriais de Dívidas, WhatsApp e Convidar o cônjuge abrem em vídeo dentro do app.',
+      'Na Central de ajuda, a Visão geral e os tutoriais de Dívidas, WhatsApp e Convidar para o grupo abrem em vídeo dentro do app.',
       'Na Central de ajuda, os assuntos ficam em ordem mais clara, com busca e atalho de vídeo nos temas que têm tutorial.',
     ],
   },

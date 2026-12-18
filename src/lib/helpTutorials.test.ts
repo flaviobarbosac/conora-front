@@ -7,6 +7,8 @@ describe('helpTutorials', () => {
     expect(helpTutorialBySlug('dividas')?.videoId).toBe('JhqjVyqzKAE')
     expect(helpTutorialBySlug('whatsapp')?.videoId).toBe('ZXoziJ_6UDo')
     expect(helpTutorialBySlug('convidar-conjuge')?.videoId).toBe('rwqPg34jujM')
+    expect(helpTutorialBySlug('convidar-conjuge')?.title).toBe('Tutorial: Convidar para o grupo')
+    expect(helpTutorialBySlug('convidar-conjuge')?.blurb).not.toMatch(/cônjuge/i)
   })
 
   it('maps modules to tutorials', () => {

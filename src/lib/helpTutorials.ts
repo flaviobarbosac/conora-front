@@ -26,8 +26,8 @@ export const HELP_TUTORIALS: readonly HelpTutorial[] = [
   {
     slug: 'convidar-conjuge',
     videoId: 'rwqPg34jujM',
-    title: 'Tutorial: Convidar o cônjuge',
-    blurb: 'Clara mostra como convidar o cônjuge para o grupo familiar.',
+    title: 'Tutorial: Convidar para o grupo',
+    blurb: 'Clara mostra como convidar para o grupo familiar.',
     moduleKey: 'membros',
   },
 ] as const
