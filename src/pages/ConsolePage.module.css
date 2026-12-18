@@ -93,6 +93,35 @@
   font-size: var(--text-sm);
 }
 
+.failureFilter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-1);
+  background: var(--bg-app);
+  border-radius: var(--radius-md);
+}
+
+.failureFilter button {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.failureFilter button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
 .seriesSwatch {
   width: 0.7rem;
   height: 0.7rem;

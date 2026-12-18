@@ -1041,12 +1041,25 @@ export type ConsoleWeek = {
   errors: number
 }
 
+export type ConsoleFailureKind = 'fix' | 'expected'
+
 export type ConsoleErrorRow = {
   day: string
   statusCode: number
   title: string
   area: string
   count: number
+  kind: ConsoleFailureKind
+}
+
+export type ConsoleFailureClass = {
+  kind: ConsoleFailureKind
+  errors7d: number
+  errors30d: number
+  errorDays: ConsoleMetric[]
+  errorsByStatus: ConsoleMetric[]
+  errorsByArea: ConsoleMetric[]
+  errorRows: ConsoleErrorRow[]
 }
 
 export type ConsoleMonth = {
@@ -1093,6 +1106,7 @@ export type ConsoleKpis = {
   errorsByArea: ConsoleMetric[]
   errorRows: ConsoleErrorRow[]
   months: ConsoleMonth[]
+  failureClasses: ConsoleFailureClass[]
   trialUsers: number
   payingUsers: number
   grantedUsers: number
