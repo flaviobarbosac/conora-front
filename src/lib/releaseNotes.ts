@@ -7,6 +7,13 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.134',
+    date: '18/12/2026',
+    items: [
+      'Em Cadastro, Membros, o convite por e-mail e o QR code ficam liberados no plano Família anual e no Duo.',
+    ],
+  },
+  {
     version: '26.133',
     date: '18/12/2026',
     items: ['otimização de layout', 'melhorias no processo de onboard'],

@@ -45,7 +45,7 @@ export type PlanKind =
 
 export type PlanTier = 'Individual' | 'Family' | 'FamilyPlus'
 
-export type AccessPhase = 'Trial' | 'Subscribed' | 'Grace' | 'Expired' | 'Blocked'
+export type AccessPhase = 'Trial' | 'Subscribed' | 'Grace' | 'Expired' | 'Blocked' | 'Granted'
 
 export type SubscriptionStatus = 'Active' | 'Expired' | 'ReadOnly'
 

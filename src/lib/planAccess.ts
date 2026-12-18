@@ -43,6 +43,7 @@ export const PHASE_LABEL: Record<AccessPhase, string> = {
   Grace: 'Somente leitura',
   Expired: 'Vencido',
   Blocked: 'Bloqueada',
+  Granted: 'Ativo',
 }
 
 const LEGACY_KINDS: ReadonlyArray<PlanKind> = ['Monthly1490', 'Yearly14990']
@@ -90,11 +91,16 @@ export function planKindLabel(kind: PlanKind): string {
   return `${TIER_INFO[tier].title} ${cycle}`
 }
 
-/** Active subscribed tier from kind; null when not on a paid personal plan. */
+/** Stored Duo or Família tier. A console concession does not hide it. Trial has none. */
 export function subscribedTier(plan: Plan | null | undefined): PlanTier | null {
-  if (!plan || plan.phase !== 'Subscribed' || !plan.plan) return null
-  if (plan.coveredByFamily) return tierOfKind(plan.plan)
-  return LEGACY_KINDS.includes(plan.plan) ? 'Individual' : tierOfKind(plan.plan)
+  if (!plan?.plan || (plan.phase !== 'Subscribed' && plan.phase !== 'Granted')) return null
+  const tier = plan.coveredByFamily
+    ? tierOfKind(plan.plan)
+    : LEGACY_KINDS.includes(plan.plan)
+      ? 'Individual'
+      : tierOfKind(plan.plan)
+  if (plan.phase === 'Granted' && tier === 'Individual') return null
+  return tier
 }
 
 /** One-line summary for settings, profile and menus. Always derived from `plan.plan`. */
