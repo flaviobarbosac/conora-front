@@ -7,6 +7,11 @@ export type ReleaseNote = {
 /** Newest first. Add the next published version at the top. */
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: '26.133',
+    date: '18/12/2026',
+    items: ['otimização de layout', 'melhorias no processo de onboard'],
+  },
+  {
     version: '26.132',
     date: '17/12/2026',
     items: [
