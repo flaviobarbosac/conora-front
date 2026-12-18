@@ -1377,6 +1377,12 @@ export type LiveConfirmResponse = {
   maskedName: string
 }
 
+export type JourneyTimelineStep = {
+  at: string
+  kind: string
+  path: string | null
+}
+
 export type JourneyAbandonmentRow = {
   usuarioId: string
   email: string
@@ -1388,4 +1394,5 @@ export type JourneyAbandonmentRow = {
   hasEntry: boolean
   onboardingCompleted: boolean
   pathTrail: string[]
+  timeline: JourneyTimelineStep[]
 }
