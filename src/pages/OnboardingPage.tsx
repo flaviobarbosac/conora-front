@@ -22,6 +22,7 @@ import {
   needsWelcomeVideoCatchUp,
   type OnboardingStep,
 } from '../lib/onboardingFlow'
+import { setOnboardingPhaseHeader } from '../lib/onboardingPhase'
 import { addressReady, formatCep, type AddressDraft } from '../lib/cep'
 import {
   ONBOARDING_INSTRUCTIONS_VIDEO_ID,
@@ -156,6 +157,12 @@ export function OnboardingPage() {
   const [hasDiagnostico, setHasDiagnostico] = useState(false)
   const [hydrated, setHydrated] = useState(false)
 
+  useEffect(() => {
+    const open = !replay && !profile.data?.onboardingCompleted
+    setOnboardingPhaseHeader(open ? step : null)
+    return () => setOnboardingPhaseHeader(null)
+  }, [replay, profile.data?.onboardingCompleted, step])
+
   const profileName = (profile.data?.name ?? '').trim()
   const profileReady =
     digitsOnly(profile.data?.phone ?? phone).length >= 10 && addressReady(profile.data ?? address)
@@ -285,6 +292,7 @@ export function OnboardingPage() {
     if (!(await complete.run(() => familyApi.completeOnboarding()))) {
       return
     }
+    setOnboardingPhaseHeader(null)
     const prefs = profile.data
     if (prefs) {
       try {
