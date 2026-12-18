@@ -334,7 +334,7 @@ export function HelpPage() {
             <section id="tutoriais" className={`${styles.section} ${help.group}`}>
               <h2 className={styles.sectionTitle}>Tutoriais em vídeo</h2>
               <p className={help.lead}>
-                Vídeos curtos sobre dívidas, WhatsApp e convite do cônjuge. Abrem dentro do Conora.
+                Vídeos curtos sobre dívidas, WhatsApp e convite para o grupo. Abrem dentro do Conora.
               </p>
               <ul className={help.tutorialList}>
                 {visibleTutorials.map((item) => (
