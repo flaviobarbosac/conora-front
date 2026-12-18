@@ -1,39 +1,10 @@
 import { consoleApi, type JourneyAbandonmentRow } from '../api/finance'
 import { ErrorText, Loading, Empty } from '../components/ui/Feedback'
 import { useLoad } from '../hooks/useLoad'
+import { screenName, timelineLine } from '../lib/abandonmentTimeline'
 import { formatDateTime } from '../lib/format'
 import layout from './pageStyles'
 import styles from './ConsoleAbandonmentPage.module.css'
-
-const SCREENS: ReadonlyArray<readonly [string, string]> = [
-  ['/lancamentos', 'Lançamentos'],
-  ['/raio-x', 'Raio-X'],
-  ['/orcamento', 'Orçamento'],
-  ['/onboarding', 'Onboarding'],
-  ['/contas', 'Contas'],
-  ['/cartoes', 'Cartões'],
-  ['/projetos', 'Projetos'],
-  ['/diagnostico', 'Diagnóstico'],
-  ['/categorias', 'Categorias'],
-  ['/plano', 'Planos'],
-  ['/perfil', 'Perfil'],
-  ['/membros', 'Grupo'],
-  ['/mes', 'Mês'],
-  ['/console', 'Console'],
-  ['/importar', 'Importar'],
-  ['/relatorios', 'Relatórios'],
-  ['/configuracoes', 'Configurações'],
-  ['/', 'Início'],
-]
-
-function screenName(path: string | null): string {
-  if (!path) return 'Sem tela'
-  const clean = path.replace(/^\/app(?=\/|$)/, '') || '/'
-  const hit = SCREENS.find(([prefix]) =>
-    prefix === '/' ? clean === '/' : clean === prefix || clean.startsWith(`${prefix}/`),
-  )
-  return hit?.[1] ?? clean
-}
 
 function Person({ row }: { row: JourneyAbandonmentRow }) {
   const when = [
@@ -41,13 +12,31 @@ function Person({ row }: { row: JourneyAbandonmentRow }) {
     row.lastSeenAt ? `último ${formatDateTime(row.lastSeenAt)}` : null,
     row.onboardingCompleted ? null : 'onboarding incompleto',
   ].filter(Boolean)
+  const timeline = row.timeline ?? []
 
   return (
     <li className={styles.person}>
-      <strong>{row.name || row.email}</strong>
-      <p className={styles.stop}>Parou em {screenName(row.lastPath)}</p>
-      <p className={styles.meta}>Entrou por {screenName(row.firstPath)}</p>
-      <p className={styles.meta}>{when.join(' · ')}</p>
+      <details className={styles.details}>
+        <summary className={styles.summary}>
+          <strong>{row.name || row.email}</strong>
+          <p className={styles.stop}>Parou em {screenName(row.lastPath)}</p>
+          <p className={styles.meta}>Entrou por {screenName(row.firstPath)}</p>
+          <p className={styles.meta}>{when.join(' · ')}</p>
+          <p className={styles.hint}>Ver linha do tempo</p>
+        </summary>
+        {timeline.length === 0 ? (
+          <p className={styles.meta}>Sem eventos neste período.</p>
+        ) : (
+          <ol className={styles.timeline}>
+            {timeline.map((step, index) => (
+              <li key={`${step.at}-${step.kind}-${index}`}>
+                <span className={styles.when}>{formatDateTime(step.at)}</span>
+                <span>{timelineLine(step)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </details>
     </li>
   )
 }
