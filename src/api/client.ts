@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { clearSharedMonth, readSharedClient } from '../lib/consultantSession'
 import { markKnownAccount } from '../lib/deviceIdentity'
+import { ONBOARDING_PHASE_HEADER, onboardingPhaseHeader } from '../lib/onboardingPhase'
 
 const ACCESS_KEY = 'conora.accessToken'
 const REFRESH_KEY = 'conora.refreshToken'
@@ -230,6 +231,9 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     } else {
       headers.delete('Authorization')
     }
+    const phase = onboardingPhaseHeader()
+    if (phase) headers.set(ONBOARDING_PHASE_HEADER, phase)
+    else headers.delete(ONBOARDING_PHASE_HEADER)
 
     return fetch(`${apiBase()}${path}`, {
       method: options.method ?? 'GET',
@@ -273,6 +277,8 @@ export async function apiFormData<T>(path: string, form: FormData, method = 'POS
     if (token) {
       headers.set('Authorization', `Bearer ${token}`)
     }
+    const phase = onboardingPhaseHeader()
+    if (phase) headers.set(ONBOARDING_PHASE_HEADER, phase)
     return fetch(`${apiBase()}${path}`, { method, headers, body: form })
   }
 
