@@ -10,6 +10,13 @@ import {
 import { KpiBarChart, KpiLineChart, KpiMultiLineChart, KpiPieChart, type KpiPoint, type KpiSeries } from '../components/charts/KpiCharts'
 import { ErrorText, Loading } from '../components/ui/Feedback'
 import { useLoad } from '../hooks/useLoad'
+import {
+  HEALTH_FAILURE_FILTER_DEFAULT,
+  HEALTH_FAILURE_FILTERS,
+  healthFailureKindLabel,
+  healthFailureView,
+  type HealthFailureFilter,
+} from '../lib/consoleHealth'
 import type { ConsoleSectionId } from '../lib/consoleNav'
 import layout from './pageStyles'
 import styles from './ConsolePage.module.css'
@@ -35,7 +42,7 @@ const SECTION_INTRO: Record<MetricsSection, { title: string; text: string }> = {
   },
   saude: {
     title: 'Saúde',
-    text: 'Falhas da API sem nome de usuário e sem a mensagem original.',
+    text: 'Falhas da API em 7 e 30 dias, sem nome de usuário e sem a mensagem original. O detalhe abre nos erros que pedem correção.',
   },
 }
 
@@ -94,11 +101,11 @@ const HINTS: Record<string, string> = {
   'previous-over':
     'Entre os meses anteriores já fechados, quantos passaram do previsto. A base é quem fechou.',
   'error-day':
-    'Falhas de API neste dia. O índice é a quantidade do dia dividida pelos erros dos últimos 30 dias. O histórico começa nesta versão.',
+    'Falhas de API neste dia, no filtro escolhido. O índice é a quantidade do dia dividida pelos erros dos últimos 30 dias desse filtro. O histórico começa nesta versão.',
   'error-status':
-    'Falhas agrupadas pelo código e pelo título curto. A mensagem original e o usuário não entram. A base é o total de erros em 30 dias.',
+    'Falhas agrupadas pelo código e pelo título curto, no filtro escolhido. A mensagem original e o usuário não entram. A base é o total de erros em 30 dias desse filtro.',
   'error-area':
-    'Falhas agrupadas pela área da API, o primeiro trecho do endereço. A base é o total de erros em 30 dias.',
+    'Falhas agrupadas pela área da API, o primeiro trecho do endereço, no filtro escolhido. A base é o total de erros em 30 dias desse filtro.',
 }
 
 const FEATURE_HINTS: Record<string, string> = {
@@ -140,8 +147,8 @@ const STAT_HINTS = {
   withoutBudget: 'Usuários ativos sem orçamento nesta competência. É o total de usuários menos quem já orçou.',
   within:
     'Entre quem tem orçamento neste mês: o previsto de todas as linhas é maior que zero e o gasto nas seções do método não passou desse previsto. O índice usa como base quem orçou, não todos os usuários.',
-  errors7: 'Falhas de API nos últimos 7 dias. Sem nome de usuário e sem a mensagem original. O histórico começa nesta versão.',
-  errors30: 'Falhas de API nos últimos 30 dias. Sem nome de usuário e sem a mensagem original.',
+  errors7: 'Falhas de API nos últimos 7 dias, no filtro escolhido. Sem nome de usuário e sem a mensagem original. O histórico começa nesta versão.',
+  errors30: 'Falhas de API nos últimos 30 dias, no filtro escolhido. Sem nome de usuário e sem a mensagem original.',
 }
 
 function count(value: number): string {
@@ -447,30 +454,57 @@ function EvolutionTab({
   )
 }
 
+function failureKindHint(kind: string): string {
+  return kind === 'expected'
+    ? 'Validação 400 (Requisição inválida ou Erro de negócio) ou 401 de senha ou token recusado. Não pede correção.'
+    : 'Falha que pede correção.'
+}
+
 function ErrorsTab({ data }: { data: ConsoleKpis }) {
+  const [filter, setFilter] = useState<HealthFailureFilter>(HEALTH_FAILURE_FILTER_DEFAULT)
+  const view = healthFailureView(data, filter)
+
   return (
     <div className={styles.stack}>
+      <div className={styles.failureFilter} role="group" aria-label="Filtro das falhas">
+        {HEALTH_FAILURE_FILTERS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={filter === item.id}
+            onClick={() => setFilter(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
       <div className={`${layout.grid3} ${styles.stats}`}>
-        <Stat label="Erros em 7 dias" value={count(data.errors7d)} hint={STAT_HINTS.errors7} />
-        <Stat label="Erros em 30 dias" value={count(data.errors30d)} hint={STAT_HINTS.errors30} />
+        <Stat label="Erros em 7 dias" value={count(view.errors7d)} hint={STAT_HINTS.errors7} />
+        <Stat label="Erros em 30 dias" value={count(view.errors30d)} hint={STAT_HINTS.errors30} />
       </div>
       <div className={styles.board}>
-        <Panel title="Erros por dia" hint="Últimos 14 dias. O histórico começa a contar a partir desta versão." wide>
-          <KpiLineChart points={points(data.errorDays, 'count')} />
-          <MetricTable rows={data.errorDays} quantity="Erros" />
+        <Panel title="Erros por dia" hint="Últimos 14 dias, no filtro escolhido. O histórico começa a contar a partir desta versão." wide>
+          <KpiLineChart points={points(view.errorDays, 'count')} />
+          <MetricTable rows={view.errorDays} quantity="Erros" />
         </Panel>
-        <Panel title="Erros por funcionalidade" hint="Últimos 30 dias, agrupados pela área da API.">
-          <KpiBarChart points={points(data.errorsByArea, 'count')} />
-          <MetricTable rows={data.errorsByArea} quantity="Erros" />
+        <Panel title="Erros por funcionalidade" hint="Últimos 30 dias, no filtro escolhido, agrupados pela área da API.">
+          <KpiBarChart points={points(view.errorsByArea, 'count')} />
+          <MetricTable rows={view.errorsByArea} quantity="Erros" />
         </Panel>
-        <Panel title="Erros por tipo" hint="Código e título, sem a mensagem original.">
-          <KpiBarChart points={points(data.errorsByStatus, 'count')} />
-          <MetricTable rows={data.errorsByStatus} quantity="Erros" />
+        <Panel title="Erros por tipo" hint="Código e título do filtro escolhido, sem a mensagem original.">
+          <KpiBarChart points={points(view.errorsByStatus, 'count')} />
+          <MetricTable rows={view.errorsByStatus} quantity="Erros" />
         </Panel>
-        <Panel title="Detalhe dos erros" hint="Quantidade por dia, tipo e área." wide>
+        <Panel title="Detalhe dos erros" hint="Abre só no que pede correção. Validação e senha recusada entram em Todos ou no filtro delas." wide>
           <SimpleTable
-            headers={['Dia', 'Tipo', 'Área', 'Quantidade']}
-            rows={data.errorRows.map((row) => [row.day, `${row.statusCode} ${row.title}`, row.area, count(row.count)])}
+            headers={['Dia', 'Tipo', 'Área', 'Classe', 'Quantidade']}
+            rows={view.errorRows.map((row) => [
+              row.day,
+              `${row.statusCode} ${row.title}`,
+              row.area,
+              { text: healthFailureKindLabel(row.kind), hint: failureKindHint(row.kind) },
+              count(row.count),
+            ])}
           />
         </Panel>
       </div>
